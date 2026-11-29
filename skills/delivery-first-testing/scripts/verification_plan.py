@@ -146,10 +146,12 @@ def receipts(plan, observations):
     sha(observations["treeDigest"]);sha(observations["environmentDigest"])
     checks={c["id"]:c for c in plan["checks"]}
     scoped={}
+    proof_ids=set()
     for p in rows(proofs):
         obj(p,("id","checkDigest","fromTreeDigest","toTreeDigest","previousDependencyDigest","currentDependencyDigest","complete","proofRef"))
         cid=txt(p["id"])
-        if cid not in checks or cid in scoped:raise ValueError("unknown or duplicate scope proof")
+        if cid not in checks or cid in proof_ids:raise ValueError("unknown or duplicate scope proof")
+        proof_ids.add(cid)
         for k in ("checkDigest","fromTreeDigest","toTreeDigest","previousDependencyDigest","currentDependencyDigest"):sha(p[k])
         if type(p["complete"]) is not bool:raise ValueError("invalid proof completeness")
         txt(p["proofRef"])
@@ -184,11 +186,11 @@ def receipts(plan, observations):
             "authorized":False,"runtimeVerified":False}
 
 def replan(payload):
-    """Reuse exact, current evidence across plans without minting a verdict.
+    """Reuse current or explicitly scope-proven evidence without minting a verdict.
 
-    The host supplies the original plan/observations and the current input.
-    No scoped proof is transported across plan changes; mandatory checks
-    remain selected and independent checks retain their original role.
+    Original receipts keep their actual execution tree. Scope proofs may be
+    carried only between bounded plans for identical checks and guarantees.
+    Mandatory, global and independent checks cannot cross trees.
     """
     obj(payload, ("input", "previousPlan", "observations"))
     v, old, obs = payload["input"], payload["previousPlan"], payload["observations"]
@@ -199,7 +201,8 @@ def replan(payload):
     old_checks = {c["id"]: c for c in old["checks"]}
     old_guarantees = {g["id"]: g for g in old["guarantees"]}
     new_guarantees = {g["id"]: g for g in draft["guarantees"]}
-    new_candidates = {c["id"]: c for c in v["candidates"]}
+    new_candidates = {c["id"]: {k: value for k,value in c.items() if k != "globalGate" or value} for c in v["candidates"]}
+    proofs = {p["id"]: p for p in obs.get("scopeProofs",[])}
     reusable = {}
     failures = []
     for r in obs["receipts"]:
@@ -208,18 +211,24 @@ def replan(payload):
             failures.append({"id": cid, "outcome": r["outcome"], "runnerRef": r["runnerRef"]})
         old_check = old_checks[cid]
         if (assessment["checks"][cid] == "REUSABLE_CANDIDATE"
-                and r["treeDigest"] == obs["treeDigest"]
                 and new_candidates.get(cid) == old_check
-                and all(old_guarantees[g] == new_guarantees.get(g) for g in old_check["covers"])):
+                and all(old_guarantees[g] == new_guarantees.get(g) for g in old_check["covers"])
+                and (r["treeDigest"] == obs["treeDigest"]
+                     or (old["scope"] == draft["scope"] == "bounded" and cid in proofs))):
             reusable[cid] = r
     plan = compile_plan(v, preferred=reusable)
     rebound = {"schemaVersion": 1, "kind": "verification-observations",
                "planDigest": digest(plan), "treeDigest": obs["treeDigest"],
                "environmentDigest": obs["environmentDigest"],
                "receipts": [reusable[c["id"]] for c in plan["checks"] if c["id"] in reusable]}
+    carried = [proofs[r["id"]] for r in rebound["receipts"]
+               if r["treeDigest"] != obs["treeDigest"]]
+    if carried:
+        rebound["scopeProofs"] = carried
+    result = receipts(plan, rebound) if plan["status"] == "PLANNED" else None
     return {"schemaVersion": 1, "kind": "verification-replan",
-            "plan": plan, "observations": rebound,
-            "assessment": receipts(plan, rebound) if plan["status"] == "PLANNED" else None,
+            "plan": plan, "observations": rebound, "assessment": result,
+            "requiresFailureTriage": bool(failures),
             "unresolvedFailures": failures, "authorized": False, "runtimeVerified": False}
 
 def main():

@@ -91,3 +91,38 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(r["assessment"]["status"],"NEEDS_EVIDENCE")
         with self.assertRaises(ValueError):
             replan(dict(input=f|{"taskId":"other"},previousPlan=p,observations=o))
+
+    def test_replan_carries_only_bounded_scope_proven_receipts(self):
+        inp=fixture(); old=compile_plan(inp)
+        before="1"*64; after="2"*64; dep="3"*64
+        obs=dict(schemaVersion=1,kind="verification-observations",
+                 planDigest=digest(old),treeDigest=after,environmentDigest="4"*64,
+                 receipts=[],scopeProofs=[])
+        for c in old["checks"]:
+            obs["receipts"].append(dict(id=c["id"],treeDigest=before,
+                environmentDigest=obs["environmentDigest"],outcome="PASS",runnerRef="run:old",
+                executed=1,failed=0,skipped=0,role="worker"))
+            obs["scopeProofs"].append(dict(id=c["id"],checkDigest=digest(c),
+                fromTreeDigest=before,toTreeDigest=after,previousDependencyDigest=dep,
+                currentDependencyDigest=dep,complete=True,proofRef="host:impact"))
+        new=inp|{"baseRevision":"b"*40,"budgetMs":200}
+        result=replan(dict(input=new,previousPlan=old,observations=obs))
+        self.assertEqual([r["id"] for r in result["observations"]["receipts"]],["both"])
+        self.assertEqual(result["observations"]["receipts"][0]["treeDigest"],before)
+        self.assertEqual(result["assessment"]["checks"]["critical"],"NOT_RUN")
+        self.assertEqual(result["assessment"]["checks"]["both"],"REUSABLE_CANDIDATE")
+        for update in ({"complete":False},{"currentDependencyDigest":"5"*64},{"checkDigest":"6"*64}):
+            changed=obs|{"scopeProofs":[p|update for p in obs["scopeProofs"]]}
+            r=replan(dict(input=new,previousPlan=old,observations=changed))
+            self.assertEqual(r["observations"]["receipts"],[])
+        r=replan(dict(input=new|{"scope":"docs"},previousPlan=old,observations=obs))
+        self.assertEqual(r["observations"]["receipts"],[])
+
+    def test_duplicate_invalid_scope_proof_rejected(self):
+        p=compile_plan(fixture())
+        proof=dict(id="both",checkDigest=digest(p["checks"][0]),fromTreeDigest="1"*64,
+                   toTreeDigest="2"*64,previousDependencyDigest="3"*64,
+                   currentDependencyDigest="4"*64,complete=False,proofRef="host:impact")
+        obs=dict(schemaVersion=1,kind="verification-observations",planDigest=digest(p),
+                 treeDigest="2"*64,environmentDigest="5"*64,receipts=[],scopeProofs=[proof,proof])
+        with self.assertRaises(ValueError):receipts(p,obs)
