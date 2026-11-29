@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -85,13 +86,36 @@ def manifest():
     pairs=[dict(case=c["id"],id=f"r{i+1}",order=variants[i:]+variants[:i]) for c in cases for i in range(len(variants))]
     return {"schemaVersion":2,"kind":"delegated-loop-evaluation","cases":cases,
             "variants":variants,"candidate":"delegated-task-loop","pairs":pairs}
+def workflow_manifest(before, after, repetitions=2):
+    """Plan paired real-code trials of two immutable workflow revisions."""
+    if (not all(isinstance(v,str) and re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})",v)
+                for v in (before,after)) or before==after
+            or type(repetitions) is not int or not 2<=repetitions<=16 or repetitions%2):
+        raise ValueError("distinct full revisions and even repetitions (2..16) required")
+    cases=manifest()["cases"]
+    variants=["workflow-before@"+before,"workflow-after@"+after]
+    pairs=[dict(case=c["id"],id=f"r{i+1}",order=variants if i%2==0 else variants[::-1])
+           for c in cases for i in range(repetitions)]
+    return {"schemaVersion":2,"kind":"delegated-loop-evaluation","cases":cases,
+            "variants":variants,"candidate":variants[1],"pairs":pairs}
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("operation",choices=("plan","baseline-check","verify"))
     p.add_argument("--checkout",type=Path)
     p.add_argument("--case",choices=ORACLES)
+    p.add_argument("--workflow-before", help="Full baseline skill commit for paired plan")
+    p.add_argument("--workflow-after", help="Full candidate skill commit for paired plan")
+    p.add_argument("--repetitions", type=int, default=2)
     a=p.parse_args()
     try:
+        if a.workflow_before or a.workflow_after:
+            if a.operation!="plan" or a.case or a.checkout:
+                raise ValueError("workflow revisions are for a full paired plan only")
+            result=workflow_manifest(a.workflow_before,a.workflow_after,a.repetitions)
+            print(json.dumps(result,sort_keys=True));return 0
+        if a.repetitions!=2:
+            raise ValueError("repetitions require workflow revisions")
         if a.operation=="plan":
             print(json.dumps(manifest(),sort_keys=True));return 0
         if a.checkout is None:raise ValueError("checkout required")

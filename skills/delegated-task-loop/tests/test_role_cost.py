@@ -22,3 +22,23 @@ class RoleCostTests(unittest.TestCase):
     def test_basis_mismatch(self):
         f=fixture();f["observations"][0]["usageBasis"]="other"
         with self.assertRaises(ValueError):aggregate(f)
+
+    def test_timing_union_and_missingness(self):
+        f=fixture()
+        f["timing"]=dict(windowStartMs=100,windowEndMs=220,inventoryComplete=True,evidenceRef="host:clock",intervals=[
+            dict(sessionId="s",clock="coordination",startMs=100,endMs=140,evidenceRef="host:event"),
+            dict(sessionId="w1",clock="verification",startMs=110,endMs=160,evidenceRef="host:event"),
+            dict(sessionId="w2",clock="verification",startMs=130,endMs=180,evidenceRef="host:event"),
+            dict(sessionId="w1",clock="queue",startMs=160,endMs=180,evidenceRef="host:event")])
+        r=aggregate(f)
+        self.assertEqual(r["timing"]["observedSessionMs"]["verification"],100)
+        self.assertEqual(r["metrics"]["verificationWallMs"],70)
+        self.assertEqual(r["metrics"]["queueWallMs"],20)
+        self.assertEqual(r["timing"]["classifiedWallMs"],80)
+        self.assertEqual(r["timing"]["unclassifiedWallMs"],40)
+        f["timing"]["inventoryComplete"]=False
+        r=aggregate(f)
+        self.assertNotIn("verificationWallMs",r["metrics"])
+        self.assertIsNone(r["timing"]["completeWallMs"])
+        f["timing"]["intervals"][3]["startMs"]=150
+        with self.assertRaises(ValueError):aggregate(f)

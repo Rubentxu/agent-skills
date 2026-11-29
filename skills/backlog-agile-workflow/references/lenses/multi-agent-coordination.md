@@ -41,3 +41,9 @@ El mismo protocolo de comentarios v1 añade DELIVER, ADOPT, COMPLETE. Actualizar
 ## Routing del workflow sin otra autoridad
 
 El scheduler proyecta workflowHint desde una etiqueta workflow:* explícita del task-view; una sola conocida propone perfil, varias o desconocidas requieren selección. No deduce riesgo de texto ni concede autorización; una tarea sin dependencias satisfechas, claim vigente o recursos compatibles sigue sin ser asignable. El supervisor de una skill de delegación puede usar ese hint para elegir ruta y pedir al especialista solo las decisiones pendientes. La etiqueta no cambia la precedencia de prioridades ni satisface AC. Registrar cambios materiales mediante CLI/CAS existente; no añadir un comentario por llamada de herramienta.
+
+## Economía de lectura de la autoridad
+
+El cliente conserva clone aislado y push fast-forward no forzado en cada mutación. Dos opciones deliberadamente opt-in: --shallow-authority limita la descarga al tip (solo cuando la versión de Backlog, sus hooks y la política no requieren historial); --read-jobs N (1..8, por defecto 1) paraleliza las vistas nativas de tareas en claim/adopt/triage cuando el host confirma lecturas concurrentes seguras. No se omite ninguna vista ni se confía en etiquetas para probar ausencia de propietario. En caso de fallo, diagnosticar y usar el camino completo autorizado; no relanzar una mutación de resultado indeterminado con otro eventId. No usar shallow para afirmar ancestralidad de candidatos de producto; esos repos siguen sus comprobaciones originales.
+
+--measure añade timing al JSON, con checkoutMs, operationMs, elapsedMs medidos mediante reloj monotónico (no incluye limpieza final del clone), readJobs y shallowRequested. Comparar lecturas dry-run/triage sobre la misma autoridad y entorno antes de activar aceleradores. No inferir ahorro a partir de la configuración. Sin nueva caché compartida, sin desactivar CAS, sin modificar configuración de Backlog.

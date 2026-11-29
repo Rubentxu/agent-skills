@@ -110,6 +110,27 @@ class DistributedSmoke(unittest.TestCase):
         self.assertEqual(other.returncode,0,other.stderr+other.stdout)
         self.assertEqual(json.loads(other.stdout)["generation"],2)
 
+    def test_opt_in_shallow_parallel_views_preserve_cas_and_observe_timing(self):
+        initial = self.root / "initial"
+        path = initial / "backlog/tasks/task-1.json"
+        second = json.loads(path.read_text())
+        second.update(id="TASK-2", path="backlog/tasks/task-2.json")
+        (path.parent / "task-2.json").write_text(json.dumps(second))
+        git("add", ".", cwd=initial)
+        git("commit", "-m", "second task", cwd=initial)
+        git("push", "origin", "main", cwd=initial)
+        common = dict(actor="worker", harness="test", lease_until="2026-11-22T11:30:00Z",
+                      resource=["repo://p/shared"], shallow_authority=True, read_jobs=2, measure=True)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(lambda tid: self.cli_call("claim", task=tid, claim_id="claim-"+tid, event_id="event-"+tid, **common), ("TASK-1","TASK-2")))
+        self.assertEqual(sum(r.returncode == 0 for r in results), 1, [(r.returncode, r.stdout, r.stderr) for r in results])
+        ok = json.loads(next(r.stdout for r in results if r.returncode == 0))
+        self.assertEqual(ok["result"], "CONFIRMED")
+        self.assertGreaterEqual(ok["timing"]["elapsedMs"], ok["timing"]["checkoutMs"])
+        self.assertEqual(ok["timing"]["readJobs"], 2)
+        self.assertTrue(ok["timing"]["shallowRequested"])
+        self.assertNotEqual(self.cli_call("triage", read_jobs=9).returncode, 0)
+
     def test_retry_same_event_id_is_idempotent(self):
         arguments=dict(task="TASK-1", actor="agent-a", harness="codex", claim_id="c-1",
                        event_id="evt-1", lease_until="2026-11-22T11:30:00Z",
