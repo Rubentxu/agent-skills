@@ -76,7 +76,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual({c["id"] for c in r["plan"]["checks"]},{"both","critical"})
         self.assertEqual(r["assessment"]["remainingChecks"],[])
         self.assertFalse(r["authorized"])
-        f["guarantees"][0]["statement"]="changed guarantee"
+        f["guarantees"]=[g | {"statement":"changed guarantee"} if g["id"]=="AC1" else g for g in f["guarantees"]]
         r=replan(dict(input=f,previousPlan=p,observations=o))
         self.assertIn("cheaper",{c["id"] for c in r["assessment"]["remainingChecks"]})
 

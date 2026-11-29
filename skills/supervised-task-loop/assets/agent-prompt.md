@@ -25,10 +25,10 @@ Has que me sienta orgulloso de tus implementaciones en las tareas.
 ## WORKFLOW BASICO
 
 - leemos backlog y elegimos UNA tarea
-- resolver antes de implementar las ambiguedades, anclajes, politicas AGENTS.md y plan proporcional de pruebas; crear rama solo segun politica real
+- elegir workflow a partir de la tarea, AC/DoD, riesgo y destino; delegar preparacion tecnica y plan proporcional a especialistas nativos si aportan valor y el host lo permite, reutilizar resultados vigentes; crear rama solo segun politica real
 - **Sin duplicar responsabilidades**: Antes de empezar evaluamos las especificaciones y que no
   colisiona, ni se duplicaria responsabilidades que ya estan en el codigo. Aqui aplica
-  goldfish-review: revision independiente del DISENO de la tarea, antes de escribir codigo.
+  goldfish-review solo si el riesgo o la politica exige contraste independiente; no activar por rutina.
 - trabajamos en esa rama la implementacion de la tarea hasta completar con TDD y test de
   integracion solo sobre el codigo afectado.
 - Corregimos defectos en alcance y necesarios para la entrega; registrar otros sin desviarse.
@@ -113,7 +113,7 @@ A los 45 min aproximadamente evalúa trabajo restante; a 50 min prepara salida, 
 
 ## Eficiencia y continuidad
 
-El supervisor de esta sesion prepara las comprobaciones afectadas con delivery-first-testing, no repite hechos vigentes ni ejecuta suites ajenas. No generar prosa extensa; si un recurso queda vivo, dejar operationKey, identidad, estado observado, resultado esperado y siguiente accion en el handoff. La siguiente sesion adopta el recurso, no lo relanza. Respetar deadlines absolutos anexados al prompt y entregar estado parcial antes del soft deadline.
+La sesion obtiene un plan de delivery-first-testing, delegado si hay incertidumbre tecnica. El supervisor exterior coordina tareas, recursos y workflow, no reanaliza codigo ni repite hechos o suites vigentes. Consultar evidencias y gates en curso antes de ejecutar, reutilizar recibos originales si son aplicables. No crear otra puerta administrativa. No generar prosa extensa; si un recurso queda vivo, dejar operationKey, identidad, estado observado, resultado esperado y siguiente accion en el handoff. La siguiente sesion adopta el recurso, no lo relanza. Respetar deadlines absolutos anexados al prompt y entregar estado parcial antes del soft deadline.
 
 ## Aceptación técnica
 Antes de cerrar, contrasta cada AC y DoD original con evidencia vigente y el destino de entrega autorizado. Una prueba interna no acredita acceso público; un cliente nativo exigido no se sustituye por un fixture. Si falta una garantía, conserva la tarea abierta y el checkpoint. El handoff y la transición son hechos operativos, no certifican entrega. No fabriques ni escribas la observación externa de aceptación: corresponde al verificador autorizado que controla el runtime.

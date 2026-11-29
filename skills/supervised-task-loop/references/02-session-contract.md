@@ -103,3 +103,7 @@ dejó vivo (un daemon, un clúster, un worktree) es ruido para la siguiente y un
 máquina. Por eso "lo que se usa, se libera" es parte del contrato y no una buena intención.
 
 Para ejecuciones concurrentes, el host fija AGENT_EXPECTED_TASK, AGENT_HANDOFF_DOC_ID (documento existente de handoff exclusivo de ese intento, título contiene handoff) y AGENT_STATE separado. El runtime conserva la identidad en el artefacto del intento y filtra otros cambios del tablero; no usa el doc global para atribuir una entrega. El host debe asegurar exclusividad de documento, claim y ruta. La ejecución secuencial conserva el descubrimiento anterior. No interpretar el cierre de otra tarea como propio ni activar publicación implícita.
+
+## Composición portable y entrega proporcional
+
+El driver conserva su contrato y no sustituye el router ni la aceptación técnica de las skills instaladas. La sesión puede usar delegación nativa si el host demuestra capacidad; no crear procesos de otros agentes desde delegated-task-loop. Elegir el workflow desde la tarea, consultar el plan de verificación y adoptar evidencia/operaciones vigentes. El supervisor exterior observa el resultado, no recompila ni reevalúa código. Un handoff existente es referencia de continuidad, no una segunda autoridad ni un gate. No declarar cierre sobre una espera viva ni detener trabajo independiente por papeleo.

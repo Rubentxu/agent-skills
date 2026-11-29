@@ -193,7 +193,7 @@ def replan(payload):
     obj(payload, ("input", "previousPlan", "observations"))
     v, old, obs = payload["input"], payload["previousPlan"], payload["observations"]
     draft = compile_plan(v)
-    if old.get("taskId") != draft["taskId"] or old.get("repository") != draft["repository"]:
+    if not isinstance(old, dict) or old.get("taskId") != draft["taskId"] or old.get("repository") != draft["repository"]:
         raise ValueError("replan task or repository mismatch")
     assessment = receipts(old, obs)
     old_checks = {c["id"]: c for c in old["checks"]}

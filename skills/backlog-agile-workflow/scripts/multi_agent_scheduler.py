@@ -95,6 +95,20 @@ def _graph(tasks: list[dict[str, Any]]) -> tuple[dict[str, list[str]], dict[str,
     return next_tasks, depth, []
 
 
+def _workflow_hint(task: dict[str, Any]) -> dict[str, Any]:
+    """Project explicit task labels; never infer authority or technical risk."""
+    labels = task.get("labels", [])
+    if not isinstance(labels, list) or any(not isinstance(label, str) for label in labels):
+        raise InvalidPlan("Invalid task labels")
+    values = {label.split(":", 1)[1] for label in labels if label.startswith("workflow:")}
+    if not values:
+        return {}
+    known = {"fast", "standard", "critical", "research", "release", "recovery"}
+    if len(values) == 1 and values <= known:
+        return {"workflowHint": {"profile": next(iter(values)), "source": "task-label", "authorized": False}}
+    return {"workflowHint": {"profile": None, "source": "conflicting-or-unknown-label", "authorized": False}}
+
+
 def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict) or payload.get("kind") != "multi-agent-plan-v1":
         raise InvalidPlan("Expected multi-agent-plan-v1")
@@ -206,7 +220,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         remaining[chosen["id"]] -= 1
         occupied.extend(scopes)
         assignments.append({"taskId": tid, "agentId": chosen["id"], "resources": scopes,
-                            "authority": "PROPOSAL_ONLY"})
+                            "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
     return {"kind": "multi-agent-proposal-v1", "status": "PROPOSAL_ONLY",
             "assignments": assignments, "skipped": skipped, "integrationCandidates": integration, "pendingIntegrations": pending, "_links": [
                 {"rel": "claim", "href": "references/lenses/multi-agent-coordination.md"},
