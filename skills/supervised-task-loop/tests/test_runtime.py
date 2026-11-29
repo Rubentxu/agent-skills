@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
 SCRIPTS = SKILL / "scripts"
@@ -21,6 +22,7 @@ ASSETS = SKILL / "assets"
 sys.path.insert(0, str(SCRIPTS))
 import agent_config  # noqa: E402
 import agent_handoff  # noqa: E402
+import await_verdict  # noqa: E402
 
 SCRIPTS_ESPERADOS = [
     "agent_config.py",
@@ -125,9 +127,25 @@ class AwaitVerdictTests(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
     def test_sin_veredicto_da_dos(self):
-        # Nunca un verde por timeout: un 2 es "no pude medir".
-        r = self.esperar()
+        # Never a green for timeout. Test the CLI without a real idle wait.
+        r = self.esperar("--timeout", "0")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+
+        # Exercise the actual backoff with a controlled monotonic clock:
+        # a 10s deadline must not schedule the former 5s + 10s wait.
+        elapsed = 0
+        sleeps = []
+
+        def sleep(seconds):
+            nonlocal elapsed
+            sleeps.append(seconds)
+            elapsed += seconds
+
+        with patch.object(await_verdict.time, "monotonic", side_effect=lambda: elapsed), \
+                patch.object(await_verdict.time, "sleep", side_effect=sleep):
+            self.assertFalse(await_verdict.esperar(self.estado, 10))
+        self.assertEqual(sleeps, [5, 5])
+        self.assertEqual(elapsed, 10)
 
 
 class RenderTests(unittest.TestCase):
