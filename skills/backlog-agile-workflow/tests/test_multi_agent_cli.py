@@ -122,8 +122,8 @@ class DistributedSmoke(unittest.TestCase):
         common = dict(actor="worker", harness="test", lease_until="2026-11-22T11:30:00Z",
                       resource=["repo://p/shared"], shallow_authority=True, read_jobs=2, measure=True)
         with ThreadPoolExecutor(max_workers=2) as executor:
-            results = list(executor.map(lambda tid: self.cli_call("claim", task=tid, **common), ("TASK-1","TASK-2")))
-        self.assertEqual(sum(r.returncode == 0 for r in results), 1)
+            results = list(executor.map(lambda tid: self.cli_call("claim", task=tid, claim_id="claim-"+tid, event_id="event-"+tid, **common), ("TASK-1","TASK-2")))
+        self.assertEqual(sum(r.returncode == 0 for r in results), 1, [(r.returncode, r.stdout, r.stderr) for r in results])
         ok = json.loads(next(r.stdout for r in results if r.returncode == 0))
         self.assertEqual(ok["result"], "CONFIRMED")
         self.assertGreaterEqual(ok["timing"]["elapsedMs"], ok["timing"]["checkoutMs"])
