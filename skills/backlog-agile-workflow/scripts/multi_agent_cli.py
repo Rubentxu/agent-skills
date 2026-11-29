@@ -9,6 +9,7 @@ Only cooperative writers that use the same branch/protocol are coordinated.
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
 import hashlib
@@ -18,6 +19,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 
 from multi_agent import (COORD_LABELS, Conflict, conflict_with_active, contract_digest, candidate_payload, delivery_intent,
@@ -33,31 +35,37 @@ def cmd(argv: list[str], cwd: str | Path, check: bool = True) -> subprocess.Comp
     return proc
 
 
-def read_backlog(root: Path, binary: str) -> tuple[list[dict], dict[str, dict]]:
+def read_backlog(root: Path, binary: str, jobs: int = 1) -> tuple[list[dict], dict[str, dict]]:
     payload = json.loads(cmd([binary, "task", "list", "--json"], root).stdout)
     if (not isinstance(payload, dict) or payload.get("kind") != "task-list"
             or payload.get("schemaVersion") != 1 or not isinstance(payload.get("tasks"), list)
             or payload.get("nextSkip") is not None or len(payload["tasks"]) > 20000):
         raise ValueError("Incomplete or unexpected task-list snapshot; fail closed")
     rows = payload["tasks"]
+    if any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
+        raise ValueError("Malformed task row")
     if len({row.get("id") for row in rows}) != len(rows):
         raise ValueError("Duplicate task identities")
     details: dict[str, dict] = {}
     # Correctness first: task-list does not expose comment metadata. Never infer
     # another owner's absence from list labels alone.
-    for row in rows:
-        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
-            raise ValueError("Malformed task row")
-        detail = json.loads(cmd([binary, "task", "view", row["id"], "--json"], root).stdout)
-        if detail.get("kind") != "task-view" or detail.get("schemaVersion") != 1:
-            raise ValueError("Invalid task-view")
-        task = detail.get("task")
-        if not isinstance(task, dict) or task.get("id") != row["id"]:
-            raise ValueError("Task identity mismatch")
+    if type(jobs) is not int or not 1 <= jobs <= 8:
+        raise ValueError("Invalid task-view concurrency")
+
+    def view(row):
+        task = read_task(root, binary, row["id"])
         for key in ("archived", "isReady", "status", "assignees"):
             if task.get(key) != row.get(key):
                 raise ValueError("Inconsistent board/task snapshot: " + key)
-        details[row["id"]] = task
+        return row["id"], task
+
+    # Opt-in only: the host must confirm that its Backlog CLI supports
+    # concurrent read-only views. Every task is still read, never labels alone.
+    if jobs == 1:
+        details.update(map(view, rows))
+    else:
+        with ThreadPoolExecutor(max_workers=jobs) as executor:
+            details.update(executor.map(view, rows))
     return rows, details
 
 
@@ -262,7 +270,7 @@ def _apply(opts: argparse.Namespace, root: Path) -> dict:
     # Only a new claim must examine every other task's resources. Renew,
     # checkpoint, release and takeover transitions are task-local.
     if opts.action in {"claim", "adopt"}:
-        _, details = read_backlog(root, binary)
+        _, details = read_backlog(root, binary, opts.read_jobs)
         if opts.task not in details:
             raise ValueError("Task not found in authoritative Backlog.md")
         task = details[opts.task]
@@ -395,7 +403,15 @@ def main() -> None:
     parser.add_argument("--target-remote")
     parser.add_argument("--terminal-status")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--read-jobs", type=int, default=1,
+                        help="Bounded concurrent task views; only for a confirmed read-safe CLI")
+    parser.add_argument("--shallow-authority", action="store_true",
+                        help="Fetch only the authority tip; opt in only if board/hook policy needs no history")
+    parser.add_argument("--measure", action="store_true",
+                        help="Include observed checkout and operation timings in JSON output")
     opts = parser.parse_args()
+    if not 1 <= opts.read_jobs <= 8:
+        parser.error("--read-jobs must be between 1 and 8")
     if not revalidate_ref(opts.ref):
         parser.error("Invalid authority ref")
     opts.at = opts.at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -412,9 +428,15 @@ def main() -> None:
     try:
         with tempfile.TemporaryDirectory(prefix="backlog-coordination-") as tmp:
             root = Path(tmp) / "home"
-            cmd(["git", "clone", "--quiet", "--single-branch", "--branch", opts.ref, "--", opts.remote, str(root)], tmp)
+            checkout_start = time.monotonic_ns()
+            clone = ["git", "clone", "--quiet", "--single-branch", "--branch", opts.ref]
+            if opts.shallow_authority:
+                # --no-local makes depth effective even for a local bare authority.
+                clone += ["--depth", "1", "--no-local"]
+            cmd(clone + ["--", opts.remote, str(root)], tmp)
+            operation_start = time.monotonic_ns()
             if opts.action == "triage":
-                _, details = read_backlog(root, opts.backlog)
+                _, details = read_backlog(root, opts.backlog, opts.read_jobs)
                 out = triage(list(details.values()), opts.at)
             elif opts.action == "verify":
                 if opts.generation is None or not opts.claim_id:
@@ -432,6 +454,12 @@ def main() -> None:
                        "notice": "Point-in-time check only; target-side publication must fence again"}
             else:
                 out = _apply(opts, root)
+            if opts.measure:
+                end = time.monotonic_ns()
+                out["timing"] = {"checkoutMs": (operation_start-checkout_start)//1_000_000,
+                                 "operationMs": (end-operation_start)//1_000_000,
+                                 "elapsedMs": (end-checkout_start)//1_000_000,
+                                 "readJobs": opts.read_jobs, "shallowRequested": opts.shallow_authority}
             print(json.dumps(out, ensure_ascii=False, indent=2))
             if out.get("result") == "UNCONFIRMED_OR_CONFLICT":
                 sys.exit(3)
