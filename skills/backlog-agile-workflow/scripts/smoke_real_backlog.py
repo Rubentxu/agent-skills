@@ -41,9 +41,11 @@ def main():
         run(["git", "config", "user.email", "canary@example.invalid"], home)
         run([backlog, "init", "Multiagent Canary", "--defaults", "--no-git"], home)
         run([backlog, "task", "create", "A safe test task", "--ac", "Show coordination"], home)
+        run([backlog, "task", "create", "Independent task", "--ac", "Preserve resource fencing"], home)
         data = json.loads(run([backlog, "task", "list", "--json"], home).stdout)
-        assert data["kind"] == "task-list" and len(data["tasks"]) == 1
-        tid = data["tasks"][0]["id"]
+        assert data["kind"] == "task-list" and len(data["tasks"]) == 2
+        ids = {row["title"]: row["id"] for row in data["tasks"]}
+        tid, other_tid = ids["A safe test task"], ids["Independent task"]
         run(["git", "add", "."], home)
         run(["git", "commit", "-m", "initialize disposable home backlog"], home)
         run(["git", "remote", "add", "origin", str(remote)], home)
@@ -52,10 +54,10 @@ def main():
         at = utc(now)
         lease = utc(now + timedelta(minutes=30))
 
-        def command(action, actor, eid, extra, expect_success=True):
+        def command(action, actor, eid, extra, expect_success=True, task_id=tid):
             args = [sys.executable, str(CLIENT), action, "--remote", str(remote),
                     "--ref", "main", "--backlog", backlog, "--at", at,
-                    "--actor", actor, "--task", tid, "--event-id", eid] + extra
+                    "--actor", actor, "--task", task_id, "--event-id", eid] + extra
             result = run(args, okay=True)
             if expect_success and result.returncode:
                 raise AssertionError(f"{action} unexpectedly failed: {result.stderr}\n{result.stdout}")
@@ -63,12 +65,26 @@ def main():
                 raise AssertionError(f"{action} unexpectedly succeeded: {result.stdout}")
             return json.loads(result.stdout or result.stderr)
 
+        # Compare both modes on the exact same disposable authority.
+        # No latency threshold: two tasks and a local remote are not a scale benchmark.
+        optimized = ["--shallow-authority", "--read-jobs", "2", "--measure"]
+        original_tip = run(["git", "--git-dir", str(remote), "rev-parse", "main"]).stdout.strip()
+        baseline = command("triage", "observer", "read-base", ["--measure"])
+        accelerated = command("triage", "observer", "read-opt", optimized)
+        base_timing = baseline.pop("timing")
+        opt_timing = accelerated.pop("timing")
+        assert baseline == accelerated and baseline["total"] == 2, (baseline, accelerated)
+        assert run(["git", "--git-dir", str(remote), "rev-parse", "main"]).stdout.strip() == original_tip
         first = command("claim", "agent-a", "evt-1", ["--harness", "codex", "--claim-id", "claim-1",
                  "--lease-until", lease, "--resource", "repo://canary/src",
                  "--working-status", "In Progress"])
         assert first["result"] == "CONFIRMED", first
         command("claim", "agent-b", "evt-2", ["--harness", "claude", "--claim-id", "claim-2",
                 "--lease-until", lease, "--resource", "repo://canary/src"], False)
+        denied = command("claim", "agent-b", "evt-conflict-other", ["--harness", "claude",
+                         "--claim-id", "claim-other", "--lease-until", lease,
+                         "--resource", "repo://canary/src"] + optimized, False, task_id=other_tid)
+        assert denied["result"] == "REFUSED" and "Resource scopes conflict" in denied["reason"], denied
         command("verify", "agent-a", "evt-3", ["--claim-id", "claim-1", "--generation", "1"])
         command("yield-request", "supervisor", "evt-4", ["--reason", "quota_exhausted", "--generation", "1"])
         command("verify", "agent-a", "evt-5", ["--claim-id", "claim-1", "--generation", "1"], False)
@@ -80,10 +96,16 @@ def main():
                                                   "--resources-clear", "--evidence-ref", "stop-verified",
                                                   ])
         second = command("claim", "agent-b", "evt-9", ["--harness", "claude", "--claim-id", "claim-2",
-                 "--lease-until", lease, "--resource", "repo://canary/src"])
+                 "--lease-until", lease, "--resource", "repo://canary/src"] + optimized)
         assert second["result"] == "CONFIRMED" and second["generation"] == 2, second
         print(json.dumps({"status": "PASS", "taskId": tid, "generation": 2,
-                          "events": 9, "authority": str(remote)}, indent=2))
+                          "events": 9, "authority": str(remote),
+                          "optimizedReadEquivalence": True,
+                          "optimizedCrossTaskConflictRefused": True,
+                          "optimizedClaimConfirmed": True,
+                          "measurementScope": "local-disposable-bare-authority-two-tasks",
+                          "triageTimings": {"baseline": base_timing, "optimized": opt_timing},
+                          "optimizedClaimTiming": second["timing"]}, indent=2))
 
 
 if __name__ == "__main__":
