@@ -11,3 +11,9 @@
 `board_crud.py` propone argumentos; sus simulaciones optativas de WIP o evidencia no sustituyen la CLI ni el juicio técnico.
 
 En terminal, los contadores completos son necesarios, no suficientes. Contrastar alcance de entrega, AC/DoD originales y evidencia primaria vigente. Si hay discrepancia, no proponer ni ejecutar cierre; preservar trabajo parcial y consultar verificación. No archivar como completado un cierre contradicho.
+
+## Estado de producto y estado operativo
+
+Respetar columnas configuradas. Si el equipo quiere más visibilidad, usar etiquetas opcionales de vocabulario cerrado: workflow:fast|standard|critical|research|release|recovery; phase:refinement|planning|implementation|verification|review|integration|certification; wait:gate|resource|dependency|authority|review. Eliminar etiquetas obsoletas al cambiar fase/espera, conservar etiquetas ajenas; si no hay información, no inferirla. Una etiqueta no satisface dependencias, no otorga autoridad ni libera un claim. Usar borradores nativos para refinamiento; no exigir columnas nuevas.
+
+AC/DoD son el contrato, plan/notes contienen enfoque y hechos materiales, references contienen punteros a candidato y evidencia, final-summary expresa valor y límites. Registrar fase, causa de espera y próxima acción cuando cambie la decisión disponible; no escribir por cada lectura o heartbeat. Los eventos existentes de coordinación gobiernan reservas y candidatos. Agrupar cambios compatibles dentro del CAS existente; si no hay coordinación global, usar CLI nativa autorizada. No modificar frontmatter manualmente. Un refiner puede proponer cambios de alcance; solo autoridad efectiva los aprueba. Una aceptación técnica delegada se contrasta y registra por quien tenga permiso; nunca Done por etiqueta.

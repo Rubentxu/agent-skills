@@ -15,6 +15,10 @@ Intenciones autodescubiertas: `coordinate-work|schedule-work|claim-task|yield-ta
 
 Si `available_skills` confirma `delegated-task-loop` o `supervised-task-loop`, navegar a ellas para journal, relevo y observación de workers. No duplicar sus contratos ni instalar servicios. Un timeout no demuestra parada; `QUARANTINED` sigue reservando recursos hasta recuperación con evidencia.
 
+## La tarea dirige el workflow
+
+Usar [transiciones](references/lenses/board-transitions.md) y [coordinación](references/lenses/multi-agent-coordination.md) para registrar valor y estado operativo en la tarea. AC/DoD y destino guían el perfil del workflow; etiquetas phase:*, wait:* y workflow:* son índices opcionales, no locks ni permisos. Delegar refinamiento, plan y contraste técnico mediante las skills instaladas; el supervisor coordina. Registrar únicamente cambios materiales, referencias a resultados y próxima acción. No migrar columnas ni añadir eventos incompatibles sin acuerdo.
+
 ## Principios obligatorios: valor antes que burocracia
 
 1. **Entrega de valor continuo como mantra:** completar incrementos funcionales pequeños y verificables, y cerrar tareas tan pronto como cumplan sus garantías. **No pasar horas sin entregar ni tomar una decisión de desbloqueo.** Minimizar el coste administrativo, nunca añadir ceremonias que retrasen el producto.

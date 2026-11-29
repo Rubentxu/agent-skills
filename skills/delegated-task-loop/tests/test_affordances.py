@@ -104,6 +104,22 @@ class RouterTests(unittest.TestCase):
         self.assertNotIn("request-independent-review", rels(route(s)))
         self.assertIn("request-independent-review", rels(route(s | {"capabilities": {"fresh": True, "reviewReadOnly": True}})))
 
+    def test_task_driven_delegation_preserves_preflight_and_acceptance(self):
+        caps = {"fresh": True, "explorationReadOnly": True, "reviewReadOnly": True}
+        s = state(workflowProfile="standard", capabilities=caps)
+        r = route(s)
+        self.assertEqual(r["decision"], "DELEGATE_PREPARATION")
+        self.assertEqual(rels(r), {"delegate-technical-preparation"})
+        self.assertNotIn("delegate-technical-preparation", rels(route(s | {"resourceState": "unknown"})))
+        self.assertNotIn("delegate-technical-preparation", rels(route(s | {"ownership": "active"})))
+        self.assertEqual(rels(route(s | {"preflight": "prepared", "preflightRef": "brief"})), {"delegate-after-preflight"})
+        v = s | {"phase": "verify", "ownership": "terminated", "evidence": "unknown"}
+        self.assertIn("delegate-technical-verification", rels(route(v)))
+        self.assertNotIn("accept-after-authority-check", rels(route(v | {"phase": "accept"})))
+        self.assertNotIn("delegate-technical-verification", rels(route(v | {"capabilities": {"fresh": True}})))
+        self.assertIn("accept-after-authority-check", rels(route(v | {"phase": "accept", "evidence": "sufficient", "review": "none"})))
+        with self.assertRaises(ValueError): route(s | {"workflowProfile": "invented"})
+
     def test_strict_inputs(self):
         for change in ({"capabilities": {"fresh": "yes"}}, {"phase": []}, {"budgetRemaining": True}, {"taskId": None, "phase": "running"}, {"schemaVersion": True}, {"extra": 1}):
             with self.assertRaises(ValueError):
