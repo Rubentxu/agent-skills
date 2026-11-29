@@ -24,3 +24,7 @@ Referencias públicas: [backlog-agile-workflow](https://github.com/Rubentxu/agen
 Si delivery-first-testing no está instalada, no inventar resultado de su compilador. Preparar manualmente plan proporcional con comandos y autoridad observados, identificar limitación y no declarar un selector verificado. No impedir trabajo técnicamente independiente por una dependencia opcional.
 
 Handoff compiler: usar outputs públicos observados, no importar código de proveedores. La información de autoridad y los digests son referencias de contexto; no permiten ejecutar ni certificar.
+
+## Supervisor coordinador
+
+Las consultas técnicas del cuadro son responsabilidades de sus proveedores y especialistas delegados, no pasos que el supervisor deba volver a ejecutar. Usar workflowHint del scheduler si existe, comprobar objetivo/autoridad y elegir workflowProfile. Reutilizar preflight y verificación vigentes; pedir solo la decisión pendiente. No instalar proveedores ni abrir roles extra si un resultado suficiente existe. El mismo criterio vale en proyectos sin PipelineK; usar el runner observado.

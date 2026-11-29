@@ -50,3 +50,7 @@ Evaluación reproducible con documentos existentes (no código):
 El manifest define paths seleccionados, etiquetas de relevancia y aristas curadas. Lee únicamente Markdown explícito, no el checkout del proyecto investigado por CogniCode. Registra digest de cada documento. Las ocho preguntas son una primera evaluación de recuperación sobre documentos reales de la colección; no un benchmark de agentes LLM, ni una muestra representativa de otros repositorios.
 
 Decisión de diseño basada en la primera evaluación de ocho documentos: la expansión indiscriminada conservó recall@5 pero penalizó MRR/nDCG y bytes frente al ranking directo. Por ello auto sin anclajes usa ranking, mientras que la navegación activa sigue disponible cuando interesa conocer relaciones, conflictos e impacto. Es una regla determinista revisable, no un algoritmo aprendido ni una afirmación de mejora generalizada.
+
+## Contexto para especialistas
+
+El supervisor entrega referencias y pregunta concreta, no reconstruye el mapa técnico. El preparador delegado recupera los packs relevantes y pins de dependencias, contratos y hechos ya contrastados; usa quick cuando alcance, amplía solo por incógnita material. Una revisión distinta exige revalidación del impacto con el proveedor autorizado; un mapa parcial no habilita selección reducida de gates. Conservar únicamente hechos duraderos mediante el checkpoint existente, nunca obligar a enriquecer conocimiento para cerrar una entrega.

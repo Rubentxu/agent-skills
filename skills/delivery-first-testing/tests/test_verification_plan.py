@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from verification_plan import compile_plan, receipts, digest
+from verification_plan import compile_plan, receipts, digest, replan
 
 def candidate(i,covers,stage="worker",mandatory=False,cost=10,independent=False):
     return dict(id=i,argv=["test",i],cwd=".",covers=covers,stage=stage,mandatory=mandatory,independent=independent,costMs=cost,sourceRef="observed:harness")
@@ -63,3 +63,31 @@ class PlanTests(unittest.TestCase):
         o["scopeProofs"][0]["complete"]=False
         self.assertEqual(receipts(p,o)["status"],"NEEDS_EVIDENCE")
         self.assertFalse(receipts(p,o)["authorized"])
+
+    def test_replan_prefers_existing_current_evidence(self):
+        f=fixture()
+        p=compile_plan(f)
+        o=dict(schemaVersion=1,kind="verification-observations",planDigest=digest(p),treeDigest="a"*64,environmentDigest="b"*64,receipts=[])
+        for c in p["checks"]:
+            o["receipts"].append(dict(id=c["id"],treeDigest="a"*64,environmentDigest="b"*64,outcome="PASS",runnerRef="run:1",executed=1,failed=0,skipped=0,role="worker"))
+        f["candidates"].append(candidate("cheaper",["AC1","AC2"],cost=1))
+        self.assertIn("cheaper",{c["id"] for c in compile_plan(f)["checks"]})
+        r=replan(dict(input=f,previousPlan=p,observations=o))
+        self.assertEqual({c["id"] for c in r["plan"]["checks"]},{"both","critical"})
+        self.assertEqual(r["assessment"]["remainingChecks"],[])
+        self.assertFalse(r["authorized"])
+        f["guarantees"]=[g | {"statement":"changed guarantee"} if g["id"]=="AC1" else g for g in f["guarantees"]]
+        r=replan(dict(input=f,previousPlan=p,observations=o))
+        self.assertIn("cheaper",{c["id"] for c in r["assessment"]["remainingChecks"]})
+
+    def test_replan_never_carries_old_tree_or_hides_failure(self):
+        f=fixture(); p=compile_plan(f)
+        o=dict(schemaVersion=1,kind="verification-observations",planDigest=digest(p),treeDigest="c"*64,environmentDigest="b"*64,receipts=[
+            dict(id="both",treeDigest="a"*64,environmentDigest="b"*64,outcome="PASS",runnerRef="run:1",executed=1,failed=0,skipped=0,role="worker"),
+            dict(id="critical",treeDigest="c"*64,environmentDigest="b"*64,outcome="FAIL",runnerRef="run:2",executed=1,failed=1,skipped=0,role="worker")])
+        r=replan(dict(input=f,previousPlan=p,observations=o))
+        self.assertEqual(r["observations"]["receipts"],[])
+        self.assertEqual(r["unresolvedFailures"][0]["id"],"critical")
+        self.assertEqual(r["assessment"]["status"],"NEEDS_EVIDENCE")
+        with self.assertRaises(ValueError):
+            replan(dict(input=f|{"taskId":"other"},previousPlan=p,observations=o))

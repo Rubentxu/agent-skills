@@ -37,7 +37,7 @@ def integer(v, maxv=10**9):
         raise ValueError("invalid number")
     return v
 
-def compile_plan(v):
+def compile_plan(v, *, preferred=()):
     obj(v, ("schemaVersion","kind","taskId","repository","baseRevision","scope","impactRef","selector",
             "budgetMs","guarantees","candidates"))
     if type(v["schemaVersion"]) is not int or v["schemaVersion"]!=1 or v["kind"]!="verification-plan-input":
@@ -102,6 +102,12 @@ def compile_plan(v):
         if c["mandatory"] or c["independent"]:
             selected.add(cid)
             uncovered-=set(c["covers"])
+    # Reuse preferences are supplied only by replan after matching original
+    # observations, unchanged check definitions and covered guarantees.
+    for cid in sorted(set(preferred) & set(candidates)):
+        if uncovered.intersection(candidates[cid]["covers"]):
+            selected.add(cid)
+            uncovered -= set(candidates[cid]["covers"])
     while uncovered:
         options=[c for cid,c in candidates.items() if cid not in selected and uncovered.intersection(c["covers"])]
         if not options:
@@ -177,12 +183,56 @@ def receipts(plan, observations):
             "reuseCandidates":[{"id":r["id"],"runnerRef":r["runnerRef"],"scopeProofRequired":r["treeDigest"]!=observations["treeDigest"]} for r in observations["receipts"] if seen.get(r["id"])=="REUSABLE_CANDIDATE"],
             "authorized":False,"runtimeVerified":False}
 
+def replan(payload):
+    """Reuse exact, current evidence across plans without minting a verdict.
+
+    The host supplies the original plan/observations and the current input.
+    No scoped proof is transported across plan changes; mandatory checks
+    remain selected and independent checks retain their original role.
+    """
+    obj(payload, ("input", "previousPlan", "observations"))
+    v, old, obs = payload["input"], payload["previousPlan"], payload["observations"]
+    draft = compile_plan(v)
+    if not isinstance(old, dict) or old.get("taskId") != draft["taskId"] or old.get("repository") != draft["repository"]:
+        raise ValueError("replan task or repository mismatch")
+    assessment = receipts(old, obs)
+    old_checks = {c["id"]: c for c in old["checks"]}
+    old_guarantees = {g["id"]: g for g in old["guarantees"]}
+    new_guarantees = {g["id"]: g for g in draft["guarantees"]}
+    new_candidates = {c["id"]: c for c in v["candidates"]}
+    reusable = {}
+    failures = []
+    for r in obs["receipts"]:
+        cid = r["id"]
+        if r["outcome"] in ("FAIL", "BLOCKED"):
+            failures.append({"id": cid, "outcome": r["outcome"], "runnerRef": r["runnerRef"]})
+        old_check = old_checks[cid]
+        if (assessment["checks"][cid] == "REUSABLE_CANDIDATE"
+                and r["treeDigest"] == obs["treeDigest"]
+                and new_candidates.get(cid) == old_check
+                and all(old_guarantees[g] == new_guarantees.get(g) for g in old_check["covers"])):
+            reusable[cid] = r
+    plan = compile_plan(v, preferred=reusable)
+    rebound = {"schemaVersion": 1, "kind": "verification-observations",
+               "planDigest": digest(plan), "treeDigest": obs["treeDigest"],
+               "environmentDigest": obs["environmentDigest"],
+               "receipts": [reusable[c["id"]] for c in plan["checks"] if c["id"] in reusable]}
+    return {"schemaVersion": 1, "kind": "verification-replan",
+            "plan": plan, "observations": rebound,
+            "assessment": receipts(plan, rebound) if plan["status"] == "PLANNED" else None,
+            "unresolvedFailures": failures, "authorized": False, "runtimeVerified": False}
+
 def main():
     try:
         raw=sys.stdin.buffer.read(MAX+1)
         if len(raw)>MAX: raise ValueError("input too large")
         v=json.loads(raw)
-        result=receipts(v["plan"],v["observations"]) if isinstance(v,dict) and set(v)=={"plan","observations"} else compile_plan(v)
+        if isinstance(v,dict) and set(v)=={"input","previousPlan","observations"}:
+            result=replan(v)
+        elif isinstance(v,dict) and set(v)=={"plan","observations"}:
+            result=receipts(v["plan"],v["observations"])
+        else:
+            result=compile_plan(v)
         print(json.dumps(result,ensure_ascii=False,sort_keys=True))
         return 0
     except (ValueError,TypeError,KeyError,OSError) as e:

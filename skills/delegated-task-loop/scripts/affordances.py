@@ -10,18 +10,20 @@ KNOWLEDGE = "software-knowledge"
 GOLDFISH = "goldfish-review"
 TESTING = "delivery-first-testing"
 PHASES = {"discover", "ready", "running", "verify", "review", "accept", "learn", "release", "interrupted", "stopped"}
-CAPS = {"fresh", "background", "notify", "progress", "steer", "cancel", "resume", "reviewReadOnly"}
+CAPS = {"fresh", "background", "notify", "progress", "steer", "cancel", "resume", "reviewReadOnly", "explorationReadOnly"}
 SIGNALS = {"normal", "repeated-failure", "stalled", "budget-exhausted", "context-pressure", "scope-drift", "question", "result", "pending", "silence", "resource-drift","relay-assess","relay-checkpoint","relay-deadline"}
 
 def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
         raise ValueError("missing or unexpected state fields")
+    if "workflowProfile" in s and s["workflowProfile"] not in ("fast","standard","critical","research","release","recovery"):
+        raise ValueError("invalid workflow profile")
     preflight=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     if preflight not in ("unknown","needs-refinement","prepared") or resources not in ("unknown","clear","live","adoptable"):
@@ -55,6 +57,7 @@ def route(s):
     phase, ownership, signal = s["phase"], s["ownership"], s["signal"]
     prepared=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
+    profile = s.get("workflowProfile")
     links, lenses, limits = [], [], []
     decision = "READY"
 
@@ -108,6 +111,10 @@ def route(s):
         elif prepared=="prepared":
             lenses.append("references/handoff-engineering.md")
             native("delegate-after-preflight", "fresh")
+        elif profile and caps.get("explorationReadOnly"):
+            decision="DELEGATE_PREPARATION"
+            lenses.append("references/task-driven-workflow.md")
+            link("delegate-technical-preparation", capability="fresh", requires=["explorationReadOnly"], profile=profile)
         else:
             decision="NEEDS_REFINEMENT" if prepared=="needs-refinement" else "PREPARE"
             lenses.extend(["references/handoff-engineering.md", "references/skill-composition.md"])
@@ -214,8 +221,11 @@ def route(s):
             link("reconcile-live-resources")
         else:
             lenses.append("references/proportional-verification.md")
-            if phase == "verify" or s["evidence"] != "sufficient":
-                provider("verify-evidence", BACKLOG, "verify")
+            if s["evidence"] != "sufficient" or (phase == "verify" and not profile):
+                if profile and caps.get("fresh") and caps.get("reviewReadOnly") and BACKLOG in skills:
+                    link("delegate-technical-verification", capability="fresh", requires=["reviewReadOnly"], profile=profile)
+                else:
+                    provider("verify-evidence", BACKLOG, "verify")
                 if s["evidence"] != "sufficient":
                     decision = "NEEDS_EVIDENCE"
             if s["review"] in {"required", "not-run"}:

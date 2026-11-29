@@ -19,6 +19,10 @@ Si el host descubre `backlog-agile-workflow` en `available_skills`, consultar [g
 4. Ejecutar el router puro con un objeto de estado observado: `python3 scripts/affordances.py -`. Ver [navegación](references/workflow-navigation.md). Leer como máximo dos lentes relevantes; recalcular al cambiar estado. Los enlaces son recomendaciones, no autorización ni ejecución.
 5. Recuperar cualquier intento activo antes de crear otro. Usar [estado operativo](references/run-state.md) para reservar, adjuntar handle y reconciliar sin doble escritor. No abrir dos escritores sobre el mismo recurso. [Adoptar operaciones](references/resource-adoption.md) antes de sustituir o liberar. Si no hay subagentes nativos con contexto nuevo, declarar NOT_RUN; nunca lanzar otra instancia del agente.
 
+## Workflow dirigido por tarea
+
+El supervisor coordina, no absorbe el trabajo técnico. Elegir el [perfil de workflow](references/task-driven-workflow.md) según objetivo y riesgo de la tarea; delegar refinamiento, planificación de gates y verificación técnica si hay incertidumbre y capacidades nativas observadas. Usar resultados existentes antes de abrir otro subagente. Mantener la aceptación autorizada y las reservas; el supervisor valida procedencia y suficiencia del veredicto, no vuelve a investigar código por costumbre. El router admite workflowProfile opcional y capacidades de lectura observadas; conserva el flujo anterior si no se aportan.
+
 ## Bucle de entrega
 
 - **Seleccionar** una tarea lista de valor, con AC y DoD, desde backlog-agile-workflow. Dimensionar por valor observable, dividir oversized cuando sea viable. Antes del claim confirmar anclajes y resolver dudas materiales con readiness técnica; mantener un trabajador escritor. Para investigaciones independientes y permisos probados, consultar [fan-out de lectura](references/parallel-read.md). La reserva protege de escritores concurrentes, no impone un gate WIP al tablero.

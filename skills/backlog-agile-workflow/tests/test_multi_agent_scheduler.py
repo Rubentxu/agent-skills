@@ -47,6 +47,17 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual([(x['taskId'],x['agentId']) for x in result['assignments']],
                          [('B','worker-b'),('A','worker-a')])
 
+    def test_workflow_hint_is_only_a_projection(self):
+        for labels, expected in ((["workflow:critical"], "critical"),
+                                 (["workflow:fast", "workflow:critical"], None),
+                                 (["workflow:unknown"], None)):
+            packet = plan([row("A", labels=labels)], {"A":["repo://p/a"]})
+            assignment = schedule(packet)["assignments"][0]
+            self.assertEqual(assignment["workflowHint"]["profile"], expected)
+            self.assertFalse(assignment["workflowHint"]["authorized"])
+        packet = plan([row("A", ready=False, labels=["workflow:fast"])], {"A":["repo://p/a"]})
+        self.assertEqual(schedule(packet)["assignments"], [])
+
     def test_custom_claimable_column(self):
         task=row("A",status="Pendiente")
         packet=plan([task],{"A":["repo://p/a"]})
