@@ -82,3 +82,7 @@ Si `backlog-agile-workflow` está disponible, enlazar IDs de tarea/decisión y s
 ## Delegación con plan proporcional
 
 Cuando un supervisor delega, usar [plan de verificación transferible](references/lenses/verification-plan.md) antes de abrir el worker. El mismo plan sirve a agente único. No volver a seleccionar ni repetir pruebas si la revisión, entorno, alcance y evidencia siguen vigentes; ampliar solo por impacto descubierto. Un presupuesto nunca elimina garantías obligatorias.
+
+## Gate Planner bajo demanda
+
+Usar la lente de impacto y el [plan transferible](references/lenses/verification-plan.md) como un rol técnico delegable de solo lectura. AC/DoD y destino autorizado son entradas; identificar garantías nuevas, adoptar recibos originales y operaciones vivas antes de proponer ejecuciones. No abrir un agente adicional para cada cambio conocido. Gate Optimizer es la lente [economía](references/lenses/harness-economics.md) fuera del camino de entrega, no otra puerta. El supervisor coordina el resultado, no repite el análisis técnico.
