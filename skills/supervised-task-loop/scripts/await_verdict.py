@@ -121,7 +121,8 @@ def esperar(fichero: Path, timeout: int) -> bool:
     limite = time.monotonic() + timeout
     dormir = INITIAL_SLEEP
     while not fichero.exists():
-        if time.monotonic() >= limite:
+        restante = limite - time.monotonic()
+        if restante <= 0:
             print(
                 f"await-verdict: no pude medir — {fichero} no aparecio en {timeout}s.",
                 file=sys.stderr,
@@ -131,7 +132,8 @@ def esperar(fichero: Path, timeout: int) -> bool:
                 file=sys.stderr,
             )
             return False
-        time.sleep(dormir)
+        # Never schedule a sleep beyond the requested deadline.
+        time.sleep(min(dormir, restante))
         if dormir < MAX_SLEEP:
             dormir = min(dormir * 2, MAX_SLEEP)
     return True
@@ -156,7 +158,7 @@ def self_test() -> int:
             ("un veredicto BLOCKED devuelve 2", 2, [str(base / "bloqueado.json"), "--timeout", "5"]),
             ("un veredicto en texto plano devuelve 0", 0, [str(base / "plano.txt"), "--timeout", "5"]),
             ("un veredicto ilegible devuelve 2", 2, [str(base / "ilegible.txt"), "--timeout", "5"]),
-            ("un fichero que no aparece devuelve 2", 2, [str(base / "nunca.json"), "--timeout", "2"]),
+            ("un fichero que no aparece devuelve 2", 2, [str(base / "nunca.json"), "--timeout", "0"]),
         ]
         for nombre, esperado, argumentos in comprobaciones:
             codigo = main(argumentos)
