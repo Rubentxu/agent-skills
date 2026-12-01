@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from verification_plan import compile_plan, receipts, digest, replan
+from verification_plan import compile_plan, receipts, digest, replan, flow_observation
 
 def candidate(i,covers,stage="worker",mandatory=False,cost=10,independent=False):
     return dict(id=i,argv=["test",i],cwd=".",covers=covers,stage=stage,mandatory=mandatory,independent=independent,costMs=cost,sourceRef="observed:harness")
@@ -37,6 +37,26 @@ class PlanTests(unittest.TestCase):
         o["receipts"][0]["executed"]=1
         o["treeDigest"]="c"*64
         self.assertEqual(receipts(p,o)["status"],"NEEDS_EVIDENCE")
+    def test_flow_observation_keeps_failed_checks_and_unknown_costs(self):
+        p=compile_plan(fixture())
+        o=dict(schemaVersion=1,kind="verification-observations",planDigest=digest(p),treeDigest="a"*64,
+               environmentDigest="b"*64,receipts=[])
+        context=dict(taskId="T1",generation=2,contractDigest="sha256:"+"c"*64,evidenceRef="host:assessment")
+        result=flow_observation(dict(plan=p,observations=o,flowContext=context))
+        self.assertEqual(result["observation"]["kind"],"remaining-verification")
+        self.assertEqual(set(result["observation"]["remainingChecks"]),{"both","critical"})
+        self.assertFalse(result["authorized"])
+        for c in p["checks"]:
+            o["receipts"].append(dict(id=c["id"],treeDigest="a"*64,environmentDigest="b"*64,
+                outcome="PASS",runnerRef="run:1",executed=1,failed=0,skipped=0,role="worker"))
+        self.assertEqual(flow_observation(dict(plan=p,observations=o,flowContext=context))["observation"]["kind"],"ready-to-close")
+        o["receipts"][0].update(outcome="FAIL",failed=1)
+        result=flow_observation(dict(plan=p,observations=o,flowContext=context))
+        self.assertEqual(result["observation"]["kind"],"stalled")
+        self.assertEqual(len(result["failures"]),1)
+        with self.assertRaises(ValueError):
+            flow_observation(dict(plan=p,observations=o,flowContext=context|{"taskId":"other"}))
+
     def test_independent_not_satisfied_by_worker(self):
         f=fixture()
         f["candidates"].append(candidate("oracle",["AC1"],stage="supervisor",independent=True))

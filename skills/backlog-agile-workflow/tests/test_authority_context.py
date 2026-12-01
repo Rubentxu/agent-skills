@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from authority_context import validate
+from authority_context import validate, assess_alternative
 from owner_memory import recall, feedback
 from context_handoff import prepare, receive
 from context_exchange import export, inspect
@@ -41,6 +41,28 @@ class AuthorityTests(unittest.TestCase):
         result = validate(a, m, d)
         self.assertEqual(result["records"][0]["verdict"], "VERIFIED")
         self.assertFalse(result["records"][0]["canAuthorizeExecution"])
+
+    def test_temporary_alternative_is_scoped_and_never_grants_publication(self):
+        a, m, d = sample()
+        record = a["records"][0]
+        record["scope"].append("TASK-42")
+        record["alternative"] = dict(taskId="TASK-42", purpose="consumer-verification",
+            coordinate="example:0.1-rc2", artifactDigest="sha256:"+"a"*64,
+            allowed=["compile","verify"], forbidden=["publish","retag","promote"],
+            expiresWhen="stable published", reconciliation="remeasure consumer")
+        q = dict(schemaVersion=1, kind="temporary-alternative-request",
+                 authorityRecordId=record["id"], taskId="TASK-42", purpose="consumer-verification",
+                 coordinate="example:0.1-rc2", artifactDigest="sha256:"+"a"*64,
+                 operation="verify", expiryState="active", conditionRef="host:condition",
+                 bindingRef="host:review-of-human-scope")
+        accepted = assess_alternative(a,m,d,q)
+        self.assertEqual(accepted["status"],"REVIEW_CANDIDATE")
+        self.assertFalse(accepted["authorized"])
+        for update in ({"operation":"publish"}, {"artifactDigest":"sha256:"+"b"*64},
+                       {"expiryState":"unknown"}, {"expiryState":"expired"}, {"taskId":"TASK-43"}):
+            self.assertEqual(assess_alternative(a,m,d,q|update)["status"],"RECONCILE_REQUIRED")
+        m["messages"][0]["authorKind"]="agent"
+        self.assertEqual(assess_alternative(a,m,d,q)["status"],"RECONCILE_REQUIRED")
 
     def test_missing_message_is_unverified(self):
         a, m, d = sample()

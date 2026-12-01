@@ -144,3 +144,27 @@ reservas; recover exige inventario completo. Deliver/complete/release
 requieren reconciliar primero los scopes temporales. Un scope de fase es
 exclusión cooperativa, no un semáforo del sistema operativo: el host/destino
 debe imponerla y observar el final de cada operación antes de liberar.
+
+
+### Coste restante y espera sin inanición dentro de prioridad
+
+Opcionalmente aportar executionHints por tarea objetivo con generation,
+contractDigest, evidenceRef, readyWaitMs? y remainingCostMs?. Solo
+observaciones del host (no estimaciones del LLM); las obsoletas se ignoran.
+Con readyWaitLimitMs explícito en goal, un candidato que ha esperado al
+menos ese tiempo obtiene preferencia dentro de su prioridad de producto;
+unlockFirst explícito permite variar esa precedencia. No se convierte en
+SLA ni garantiza ausencia de inanición entre prioridades humanas distintas.
+Entre candidatos de igual impacto y profundidad se prefiere menor coste
+restante conocido; desconocido no equivale a cero. Nada modifica prioridades
+del tablero ni elude restricciones, recursos o claims.
+
+
+El canario real existente incluye snapshot/replan de una operación local
+viva, exclusión temporal y selección independiente; tras observar el fin
+del proceso, verifica cambio de frontera. También intenta la consulta
+y claim de una dependencia archivada contra la versión de CLI instalada.
+Un CLI que no observe la vista o readiness se registra como
+NOT_RUN_NATIVE_VIEW_OR_READINESS y conserva denegación. El canario no
+simula una ejecución de LLM ni mide productividad. La activación en
+proyectos reales exige capacidades y políticas observadas.

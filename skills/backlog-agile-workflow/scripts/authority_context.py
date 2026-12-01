@@ -146,6 +146,56 @@ def validate(claims: dict, messages: dict, decisions: dict, *,
             "warning": "Evidence JSON is not authenticated by this validator; enforce permissions in the host."}
 
 
+def assess_alternative(claims, messages, decisions, request, *, now=None):
+    """Match a temporary alternative to verified provenance, never issue permission."""
+    fields = {"schemaVersion", "kind", "authorityRecordId", "taskId", "purpose",
+              "coordinate", "artifactDigest", "operation", "expiryState", "conditionRef", "bindingRef"}
+    require(isinstance(request, dict) and set(request) == fields and
+            type(request["schemaVersion"]) is int and request["schemaVersion"] == 1 and
+            request["kind"] == "temporary-alternative-request", "invalid alternative request")
+    for k in ("authorityRecordId", "taskId", "purpose", "coordinate", "operation", "conditionRef", "bindingRef"):
+        require(isinstance(request[k], str) and 0 < len(request[k]) <= 1024 and request[k].strip(), "invalid " + k)
+    require(isinstance(request["artifactDigest"], str) and DIGEST.fullmatch(request["artifactDigest"]),
+            "exact observed artifact digest required")
+    require(request["expiryState"] in ("active", "expired", "unknown"), "invalid expiry observation")
+    assessment = validate(claims, messages, decisions, now=now)
+    record = next((r for r in claims["records"] if r["id"] == request["authorityRecordId"]), None)
+    proof = next((r for r in assessment["records"] if r["id"] == request["authorityRecordId"]), None)
+    reasons = []
+    if not record or proof["verdict"] != "VERIFIED" or record["state"] != "approved":
+        reasons.append("APPROVAL_NOT_VERIFIED")
+    spec = record.get("alternative") if record else None
+    expected = {"taskId", "purpose", "coordinate", "artifactDigest", "allowed", "forbidden",
+                "expiresWhen", "reconciliation"}
+    if not isinstance(spec, dict) or set(spec) != expected:
+        reasons.append("ALTERNATIVE_SCOPE_NOT_BOUND")
+    else:
+        for k in ("taskId", "purpose", "coordinate", "artifactDigest", "expiresWhen", "reconciliation"):
+            require(isinstance(spec[k], str) and spec[k].strip() and len(spec[k]) <= 1024, "invalid " + k)
+        for k in ("allowed", "forbidden"):
+            values = spec[k]
+            require(isinstance(values, list) and 0 < len(values) <= 32 and
+                    all(isinstance(v, str) and ID.fullmatch(v) for v in values) and
+                    len(set(values)) == len(values), "invalid operation set")
+        require(not set(spec["allowed"]) & set(spec["forbidden"]), "conflicting operation sets")
+        if any(request[k] != spec[k] for k in ("taskId", "purpose", "coordinate", "artifactDigest")) or request["taskId"] not in record["scope"]:
+            reasons.append("ALTERNATIVE_SCOPE_MISMATCH")
+        # A temporary verification alternative is not a publication mechanism.
+        if (request["operation"] not in spec["allowed"] or request["operation"] in spec["forbidden"] or
+                request["operation"] not in {"prepare", "compile", "verify", "inspect"}):
+            reasons.append("OPERATION_NOT_PERMITTED")
+    if request["expiryState"] != "active":
+        reasons.append("EXPIRY_NOT_ACTIVE")
+    return {"schemaVersion": 1, "kind": "temporary-alternative-assessment",
+            "status": "REVIEW_CANDIDATE" if not reasons else "RECONCILE_REQUIRED",
+            "reasons": reasons, "authorityRecordId": request["authorityRecordId"],
+            "taskId": request["taskId"], "artifactDigest": request["artifactDigest"],
+            "conditionRef": request["conditionRef"], "bindingRef": request["bindingRef"],
+            "reconciliation": spec.get("reconciliation") if isinstance(spec, dict) else None,
+            "authorized": False, "runtimeVerified": False,
+            "warning": "Host must verify semantic binding of the human decision, artifact bytes, condition and actual permissions."}
+
+
 def read(path: str) -> dict:
     value = json.loads(Path(path).read_text(encoding="utf-8"))
     require(isinstance(value, dict), "expected JSON object")
@@ -157,10 +207,13 @@ def main() -> int:
     parser.add_argument("claims")
     parser.add_argument("messages")
     parser.add_argument("decisions")
+    parser.add_argument("--alternative-request", help="Assess temporary compile/verify alternative")
     args = parser.parse_args()
     try:
-        print(json.dumps(validate(read(args.claims), read(args.messages), read(args.decisions)),
-                         ensure_ascii=False, indent=2))
+        claims, messages, decisions = read(args.claims), read(args.messages), read(args.decisions)
+        result = (assess_alternative(claims, messages, decisions, read(args.alternative_request))
+                  if args.alternative_request else validate(claims, messages, decisions))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (ValueError, OSError, json.JSONDecodeError) as exc:
         parser.exit(2, "BLOCKED: " + str(exc) + "\n")

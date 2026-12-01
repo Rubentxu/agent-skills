@@ -208,6 +208,33 @@ class FlowGoalTests(unittest.TestCase):
         packet["dependencyViews"]["OLD"]["assignees"] = ["other"]
         self.assertEqual(schedule(packet)["assignments"], [])
 
+    def test_observed_age_prevents_starvation_within_product_priority(self):
+        from multi_agent import contract_digest
+        packet = self.goal([row("A"), row("B"), row("C", ["A"], ready=False)],
+                           readyWaitLimitMs=1000)
+        packet["agents"] = [{"id":"w","capacity":1,"skills":[]}]
+        for detail in packet["details"].values():
+            detail.update(description="Deliver", acceptanceCriteria=["observable"], definitionOfDone=[])
+        packet["executionHints"] = {"B":{"generation":0, "contractDigest":contract_digest(packet["details"]["B"]),
+                                             "evidenceRef":"host:age", "readyWaitMs":1500}}
+        self.assertEqual(schedule(packet)["assignments"][0]["taskId"],"B")
+        packet["taskList"]["tasks"][0]["priority"]="high"
+        self.assertEqual(schedule(packet)["assignments"][0]["taskId"],"A")
+        packet["taskList"]["tasks"][0]["priority"]="medium"
+        packet["executionHints"]["B"]["generation"]=1
+        self.assertEqual(schedule(packet)["assignments"][0]["taskId"],"A")
+
+    def test_observed_remaining_cost_breaks_equal_rank(self):
+        from multi_agent import contract_digest
+        packet = self.goal([row("A"), row("B")])
+        packet["agents"] = [{"id":"w","capacity":1,"skills":[]}]
+        for detail in packet["details"].values():
+            detail.update(description="Deliver", acceptanceCriteria=["observable"], definitionOfDone=[])
+        packet["executionHints"] = {tid:{"generation":0,"contractDigest":contract_digest(packet["details"][tid]),
+                                          "evidenceRef":"host:measurement","remainingCostMs":cost}
+                                    for tid,cost in (("A",1000),("B",10))}
+        self.assertEqual(schedule(packet)["assignments"][0]["taskId"],"B")
+
     def test_preserve_specialist(self):
         packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
         packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},

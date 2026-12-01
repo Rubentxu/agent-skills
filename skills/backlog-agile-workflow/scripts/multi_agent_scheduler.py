@@ -118,7 +118,7 @@ def _goal(payload, ids):
     goal = payload.get("goal")
     if goal is None:
         return None
-    if not isinstance(goal, dict) or set(goal) - {"mode", "taskIds", "terminalStatuses", "unlockFirst", "finalTaskIds"}:
+    if not isinstance(goal, dict) or set(goal) - {"mode", "taskIds", "terminalStatuses", "unlockFirst", "finalTaskIds", "readyWaitLimitMs"}:
         raise InvalidPlan("Invalid flow goal")
     if goal.get("mode") not in {"task", "milestone", "drain-backlog", "unblock", "release", "continuous"}:
         raise InvalidPlan("Invalid goal mode")
@@ -133,6 +133,9 @@ def _goal(payload, ids):
     if (not isinstance(finals, list) or any(not isinstance(t, str) or t not in targets for t in finals)
             or len(set(finals)) != len(finals)):
         raise InvalidPlan("Final tasks must be unique members of the goal")
+    limit = goal.get("readyWaitLimitMs")
+    if limit is not None and (type(limit) is not int or limit <= 0):
+        raise InvalidPlan("Invalid observed ready-wait threshold")
     if type(goal.get("unlockFirst", False)) is not bool:
         raise InvalidPlan("Invalid unlockFirst")
     return goal
@@ -245,6 +248,50 @@ def _observations(payload, targets, states, details):
         result[tid] = (row if current else
                        {"kind": "stale-observation", "generation": states[tid]["generation"]})
     return result
+
+
+def _execution_hints(payload, targets, states, details):
+    """Optional observed costs and waiting ages, never invented estimates."""
+    rows = payload.get("executionHints", {})
+    if not isinstance(rows, dict) or set(rows) - targets:
+        raise InvalidPlan("Execution hints must refer to scoped tasks")
+    valid = {}
+    for tid, row in rows.items():
+        required = {"generation", "contractDigest", "evidenceRef"}
+        optional = {"readyWaitMs", "remainingCostMs"}
+        if not isinstance(row, dict) or required - set(row) or set(row) - required - optional:
+            raise InvalidPlan("Invalid execution hint")
+        if type(row["generation"]) is not int or row["generation"] < 0:
+            raise InvalidPlan("Invalid hint generation")
+        pin = row["contractDigest"]
+        if not isinstance(pin, str) or len(pin) != 71 or not pin.startswith("sha256:") or any(c not in "0123456789abcdef" for c in pin[7:]):
+            raise InvalidPlan("Invalid hint contract")
+        ref = row["evidenceRef"]
+        if not isinstance(ref, str) or not ref.strip() or len(ref) > 1024:
+            raise InvalidPlan("Execution hint needs observation")
+        for key in optional:
+            n = row.get(key)
+            if n is not None and (type(n) is not int or n < 0 or n > 2**53-1):
+                raise InvalidPlan("Invalid measured execution hint")
+        try:
+            current = contract_digest(details[tid])
+        except ValueError:
+            current = None
+        if row["generation"] == states[tid]["generation"] and pin == current:
+            valid[tid] = row
+    return valid
+
+
+def _execution_rank(goal, priority, impact, depth, order, hint):
+    wait = hint.get("readyWaitMs")
+    cost = hint.get("remainingCostMs")
+    limit = goal.get("readyWaitLimitMs")
+    aged = limit is not None and wait is not None and wait >= limit
+    # Preserve the product-priority boundary unless unlockFirst is explicit.
+    # An aged candidate competes before new impact within that boundary.
+    age_rank = (not aged, -(wait or 0) if aged else 0)
+    primary = (*age_rank, -impact, priority) if goal.get("unlockFirst") else (priority, *age_rank, -impact)
+    return (*primary, -depth, cost is None, cost or 0, order)
 
 
 def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external):
@@ -418,7 +465,8 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     targets = set(goal["taskIds"]) if goal else set(ids)
     outstanding = _outstanding(goal, tasks, states) if goal else set()
     observations = _observations(payload, targets, states, details) if goal else {}
-    if not goal and "flowObservations" in payload:
+    hints = _execution_hints(payload, targets, states, details) if goal else {}
+    if not goal and ("flowObservations" in payload or "executionHints" in payload):
         raise InvalidPlan("Flow observations require a scoped goal")
     impact = _impact(tasks, next_tasks, depth, outstanding) if goal else {}
     deferred = _deferred(goal, outstanding) if goal else set()
@@ -477,13 +525,14 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         priority = task.get("priority")
         # Existing product priority dominates optimization; when absent use CLI order.
         priority_index = {"critical": 0, "high": 1, "medium": 2, "low": 3}.get(str(priority).lower(), 2)
-        rank_key = (-impact[tid], priority_index) if goal and goal.get("unlockFirst") else (priority_index, -impact[tid] if goal else -len(next_tasks[tid]))
-        candidates.append((*rank_key, -depth[tid], rank, tid, scopes, set(needs)))
+        rank_key = (_execution_rank(goal, priority_index, impact[tid], depth[tid], rank, hints.get(tid, {}))
+                    if goal else (priority_index, -len(next_tasks[tid]), -depth[tid], rank))
+        candidates.append((rank_key, tid, scopes, set(needs)))
     candidates.sort()
     occupied = []
     assignments = []
     remaining = {a["id"]: a["capacity"] for a in agents}
-    for _, _, _, _, tid, scopes, needs in candidates:
+    for _, tid, scopes, needs in candidates:
         if any(scope_conflict(a, b) for a in scopes for b in occupied):
             skipped.append({"taskId": tid, "reason": "BATCH_CONFLICT"})
             continue
@@ -498,6 +547,14 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         occupied.extend(scopes)
         assignments.append({"taskId": tid, "agentId": chosen["id"], "resources": scopes,
                             "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
+        if tid in hints:
+            # Expose the reason, not the ticking time, in the material frontier.
+            limit = goal.get("readyWaitLimitMs")
+            wait = hints[tid].get("readyWaitMs")
+            assignments[-1]["executionHint"] = {
+                "aged": limit is not None and wait is not None and wait >= limit,
+                "remainingCostMs": hints[tid].get("remainingCostMs"),
+                "evidenceRef": hints[tid]["evidenceRef"]}
     flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external),
             "cycles": cycles} if goal else {}
     previous = payload.get("previousFrontierDigest")
