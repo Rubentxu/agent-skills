@@ -22,7 +22,7 @@ import tempfile
 import time
 import uuid
 
-from multi_agent import (COORD_LABELS, Conflict, conflict_with_active, contract_digest, candidate_payload, delivery_intent,
+from multi_agent import (COORD_LABELS, TASK_ID, Conflict, archived_dependency_delivered, conflict_with_active, contract_digest, candidate_payload, delivery_intent,
                          labels_for_phase, make_event, parse_comments,
                          replay, task_candidate, task_state, triage, utc)
 
@@ -71,12 +71,29 @@ def read_backlog(root: Path, binary: str, jobs: int = 1) -> tuple[list[dict], di
 
 def read_task(root: Path, binary: str, task_id: str) -> dict:
     """Single-task path for non-claim transitions. Claim still scans all owners."""
+    if not isinstance(task_id, str) or not TASK_ID.fullmatch(task_id):
+        raise ValueError("Invalid task identity")
     doc = json.loads(cmd([binary, "task", "view", task_id, "--json"], root).stdout)
     task = doc.get("task")
     if (doc.get("kind") != "task-view" or doc.get("schemaVersion") != 1
             or not isinstance(task, dict) or task.get("id") != task_id):
         raise ValueError("Invalid authoritative task view")
     return task
+
+
+def read_missing_dependencies(root, binary, rows, details):
+    """Read direct missing IDs against the same immutable authority checkout."""
+    missing = sorted({d for row in rows for d in (row.get("dependencies") or [])
+                      if d not in details})
+    if len(missing) > 20000:
+        raise ValueError("Too many missing dependency references")
+    observed, unresolved = {}, []
+    for dep in missing:
+        try:
+            observed[dep] = read_task(root, binary, dep)
+        except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired):
+            unresolved.append(dep)
+    return observed, unresolved
 
 
 def read_object(path):
@@ -148,7 +165,7 @@ def _retry_matches(existing: dict, action: str, opts: argparse.Namespace) -> boo
     kinds = {"claim": "CLAIM", "renew": "HEARTBEAT", "progress": "PROGRESS",
              "yield-request": "YIELD_REQUESTED", "yield-ack": "YIELD_ACK",
              "yield-defer": "YIELD_DEFERRED", "checkpoint": "CHECKPOINT_READY",
-             "release": "RELEASE", "quarantine": "QUARANTINE", "recover": "RECOVER", "deliver": "DELIVER", "adopt": "ADOPT", "complete": "COMPLETE"}
+             "release": "RELEASE", "quarantine": "QUARANTINE", "recover": "RECOVER", "deliver": "DELIVER", "adopt": "ADOPT", "complete": "COMPLETE", "acquire-scopes": "ACQUIRE_SCOPES", "release-scopes": "RELEASE_SCOPES"}
     if existing["type"] != kinds[action] or existing["actor"] != opts.actor:
         return False
     required = {
@@ -160,6 +177,10 @@ def _retry_matches(existing: dict, action: str, opts: argparse.Namespace) -> boo
         "yield-ack": {"claimId": opts.claim_id, "inReplyTo": opts.request_id},
         "yield-defer": {"claimId": opts.claim_id, "inReplyTo": opts.request_id},
         "checkpoint": {"claimId": opts.claim_id, "evidenceRef": opts.evidence_ref},
+        "acquire-scopes": {"claimId": opts.claim_id, "resources": sorted(opts.resource),
+                           "evidenceRef": opts.evidence_ref},
+        "release-scopes": {"claimId": opts.claim_id, "resources": sorted(opts.resource),
+                           "evidenceRef": opts.evidence_ref, "resourcesClear": opts.resources_clear},
         "release": {"claimId": opts.claim_id, "evidenceRef": opts.evidence_ref,
                     "resourcesClear": opts.resources_clear},
         "quarantine": {"reason": opts.reason, "evidenceRef": opts.evidence_ref},
@@ -192,7 +213,7 @@ def _event_for(action: str, opts: argparse.Namespace, state: dict, now: str,
     kind = {"claim": "CLAIM", "renew": "HEARTBEAT", "progress": "PROGRESS",
             "yield-request": "YIELD_REQUESTED", "yield-ack": "YIELD_ACK",
             "yield-defer": "YIELD_DEFERRED", "checkpoint": "CHECKPOINT_READY",
-            "release": "RELEASE", "quarantine": "QUARANTINE", "recover": "RECOVER", "deliver": "DELIVER", "adopt": "ADOPT", "complete": "COMPLETE"}[action]
+            "release": "RELEASE", "quarantine": "QUARANTINE", "recover": "RECOVER", "deliver": "DELIVER", "adopt": "ADOPT", "complete": "COMPLETE", "acquire-scopes": "ACQUIRE_SCOPES", "release-scopes": "RELEASE_SCOPES"}[action]
     fields: dict = {}
     generation = state["generation"]
     if action in {"claim", "adopt"}:
@@ -224,7 +245,7 @@ def _event_for(action: str, opts: argparse.Namespace, state: dict, now: str,
                 observe_candidate(state["candidate"], opts.product_repo, opts.target_remote)
             else:
                 observe_candidate(state["candidate"], opts.product_repo)
-    elif action in {"renew", "progress", "yield-ack", "yield-defer", "checkpoint", "release", "deliver", "complete"}:
+    elif action in {"renew", "progress", "yield-ack", "yield-defer", "checkpoint", "release", "deliver", "complete", "acquire-scopes", "release-scopes"}:
         if not opts.claim_id or opts.claim_id != state["claimId"]:
             raise Conflict("Owner must provide the observed claimId")
         fields = {"claimId": opts.claim_id}
@@ -234,6 +255,10 @@ def _event_for(action: str, opts: argparse.Namespace, state: dict, now: str,
             fields["leaseUntil"] = opts.lease_until
         if action in {"progress", "checkpoint"}:
             fields["evidenceRef"] = opts.evidence_ref
+        if action in {"acquire-scopes", "release-scopes"}:
+            fields.update(resources=sorted(opts.resource), evidenceRef=opts.evidence_ref)
+            if action == "release-scopes":
+                fields["resourcesClear"] = opts.resources_clear
         if action in {"release", "deliver", "complete"}:
             fields.update(resourcesClear=opts.resources_clear, evidenceRef=opts.evidence_ref)
         if action in {"deliver", "complete"}:
@@ -269,7 +294,7 @@ def _apply(opts: argparse.Namespace, root: Path) -> dict:
     binary = opts.backlog
     # Only a new claim must examine every other task's resources. Renew,
     # checkpoint, release and takeover transitions are task-local.
-    if opts.action in {"claim", "adopt"}:
+    if opts.action in {"claim", "adopt", "acquire-scopes"}:
         _, details = read_backlog(root, binary, opts.read_jobs)
         if opts.task not in details:
             raise ValueError("Task not found in authoritative Backlog.md")
@@ -300,8 +325,17 @@ def _apply(opts: argparse.Namespace, root: Path) -> dict:
             # New writers must not build on a managed dependency still awaiting integration.
             for dep in task.get("dependencies") or []:
                 parent = details.get(dep)
-                if parent is None or task_state(parent)["candidate"] and task_state(parent)["phase"] != "COMPLETED":
+                if parent is None and opts.dependency_terminal_status:
+                    # Same CAS clone, no trust in a caller-supplied archived snapshot.
+                    parent = read_task(root, binary, dep)
+                    if not archived_dependency_delivered(parent, opts.dependency_terminal_status):
+                        raise Conflict("Archived dependency not delivered: " + dep)
+                elif parent is None or (task_state(parent)["candidate"] and task_state(parent)["phase"] != "COMPLETED"):
                     raise Conflict("Dependency delivery not integrated: " + dep)
+        colliding = conflict_with_active(opts.resource, list(details.values()), opts.task)
+        if colliding:
+            raise Conflict("Resource scopes conflict with tasks: " + ", ".join(colliding))
+    if opts.action == "acquire-scopes":
         colliding = conflict_with_active(opts.resource, list(details.values()), opts.task)
         if colliding:
             raise Conflict("Resource scopes conflict with tasks: " + ", ".join(colliding))
@@ -373,7 +407,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["claim", "renew", "progress", "yield-request",
                                            "yield-ack", "yield-defer", "checkpoint", "release",
-                                           "quarantine", "recover", "triage", "verify", "deliver", "adopt", "complete"])
+                                           "quarantine", "recover", "triage", "snapshot", "verify", "deliver", "adopt", "complete", "acquire-scopes", "release-scopes"])
     parser.add_argument("--remote", required=True, help="Canonical remote for authoritative Home Repo")
     parser.add_argument("--ref", default="main", help="Shared authority branch; NOT a per-worker branch")
     parser.add_argument("--backlog", default="backlog", help="Backlog.md CLI executable")
@@ -383,6 +417,8 @@ def main() -> None:
     parser.add_argument("--working-status", help="Configured In Progress column for claim")
     parser.add_argument("--claimable-status", action="append", default=[],
                         help="Explicit Backlog.md claimable column; repeat for each allowed status")
+    parser.add_argument("--dependency-terminal-status", action="append", default=[],
+                        help="Observed terminal column for archived dependencies; repeat explicitly")
     parser.add_argument("--max-lease-minutes", type=int, default=120)
     parser.add_argument("--ready-status", help="Configured To Do column for release/recover")
     parser.add_argument("--claim-id")
@@ -417,11 +453,13 @@ def main() -> None:
     opts.at = opts.at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     utc(opts.at)
     opts.event_id = opts.event_id or "evt-" + uuid.uuid4().hex
-    if opts.action != "triage" and (not opts.task or not opts.actor):
+    if opts.action not in {"triage", "snapshot"} and (not opts.task or not opts.actor):
         parser.error("Mutations need --task and --actor")
     if opts.action in {"claim", "adopt", "renew"} and not opts.lease_until:
         parser.error("Lease operations need --lease-until")
-    if opts.action in {"deliver", "adopt", "complete"} and opts.generation is None:
+    if opts.action in {"acquire-scopes", "release-scopes"} and (not opts.resource or not opts.evidence_ref):
+        parser.error("Temporary scope operations need --resource and --evidence-ref")
+    if opts.action in {"deliver", "adopt", "complete", "acquire-scopes", "release-scopes"} and opts.generation is None:
         parser.error("Delivery transitions require expected generation")
     if opts.grace_minutes < 0 or not 1 <= opts.max_lease_minutes <= 1440:
         parser.error("Invalid grace or max lease duration")
@@ -438,6 +476,16 @@ def main() -> None:
             if opts.action == "triage":
                 _, details = read_backlog(root, opts.backlog, opts.read_jobs)
                 out = triage(list(details.values()), opts.at)
+            elif opts.action == "snapshot":
+                rows, details = read_backlog(root, opts.backlog, opts.read_jobs)
+                # Full views carry dependencies even on CLI versions with a compact list.
+                observed_rows = [dict(row, dependencies=details[row["id"]].get("dependencies", row.get("dependencies", []))) for row in rows]
+                missing, unresolved = read_missing_dependencies(root, opts.backlog, observed_rows, details)
+                out = {"kind": "coordination-snapshot-v1",
+                       "authorityRevision": cmd(["git", "rev-parse", "HEAD"], root).stdout.strip(),
+                       "taskList": {"kind": "task-list", "schemaVersion": 1, "tasks": observed_rows},
+                       "details": details, "dependencyViews": missing,
+                       "unresolvedDependencies": unresolved, "authorized": False}
             elif opts.action == "verify":
                 if opts.generation is None or not opts.claim_id:
                     raise ValueError("verify requires claim ID and expected generation")

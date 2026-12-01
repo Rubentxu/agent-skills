@@ -47,3 +47,24 @@ claims ni publica. El supervisor utiliza el contrato read-only existente
 y solicita ejecución autorizada separada si hace falta. No invocar por
 costumbre ante una espera conocida; sin capacidad real, NOT_RUN o diagnóstico
 acotado autorizado.
+
+
+Validar un brief con `delegation_contract.py resolver-request REQUEST`:
+flow-resolver-request v1 contiene project/runId/attemptId/taskId, objective,
+goalTaskIds, generation, taskDigest (sha256:...), frontierDigest (hex),
+snapshotRef, blockerRef, hypothesis, sourceRefs, attemptRefs,
+priorHypothesisDigests y budgetMs. El resultado CANDIDATE_ONLY permite
+referenciar el brief validado como resolverRequestRef en el router;
+ALREADY_INVESTIGATED pide adoptar el diagnóstico anterior, no otra llamada.
+El digest liga hipótesis y frontera material; el historial de digests
+procede del checkpoint existente, no de otro tracker.
+
+`delegation_contract.py resolver-result REQUEST RESULT CURRENT` valida
+flow-resolver-result v1 con identidad, requestDigest, verdict
+(CONFIRMED/REFUTED/UNKNOWN), cause, evidenceRefs, alternative
+(action/rationale/requiresAuthority), affectedTasks y resumeWhen.
+CURRENT contiene taskDigest/generation/frontierDigest recién observados.
+STALE o repetido no produce recomendación; ningún resultado autoriza
+escrituras. Un veredicto no acredita fuentes por sí solo: contrastar
+evidencia primaria. Enviar al planificador solo el resultado material y
+su referencia; no exigir esta ruta para bloqueos sencillos.

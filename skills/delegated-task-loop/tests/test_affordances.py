@@ -135,6 +135,8 @@ class RouterTests(unittest.TestCase):
     def test_flow_resolver_requires_observed_read_only_capability(self):
         s = state(phase="running", ownership="active", signal="stalled", goalMode="unblock",
                   blockerRef="observed:failure", capabilities={"fresh": True, "explorationReadOnly": True})
+        self.assertIn("prepare-flow-resolver", rels(route(s)))
+        s = s | {"resolverRequestRef": "validated:request"}
         r = route(s)
         self.assertIn("delegate-flow-resolver", rels(r))
         self.assertNotIn("delegate-after-preflight", rels(r))

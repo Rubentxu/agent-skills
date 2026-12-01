@@ -17,7 +17,7 @@ def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
@@ -28,6 +28,8 @@ def validate(s):
         raise ValueError("invalid goal mode")
     if "blockerRef" in s and (not isinstance(s["blockerRef"], str) or not s["blockerRef"].strip() or len(s["blockerRef"]) > 1024):
         raise ValueError("invalid observed blocker reference")
+    if "resolverRequestRef" in s and (not isinstance(s["resolverRequestRef"], str) or not s["resolverRequestRef"].strip() or len(s["resolverRequestRef"]) > 1024):
+        raise ValueError("invalid validated resolver request reference")
     preflight=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     if preflight not in ("unknown","needs-refinement","prepared") or resources not in ("unknown","clear","live","adoptable"):
@@ -151,8 +153,11 @@ def route(s):
                 if goal_mode and s["budgetRemaining"] > 0:
                     provider("replan-independent", BACKLOG, "schedule-work")
                     if BACKLOG in skills and s.get("blockerRef") and caps.get("fresh") and caps.get("explorationReadOnly"):
-                        link("delegate-flow-resolver", capability="fresh", requires=["explorationReadOnly"],
-                             blockerRef=s["blockerRef"], mode="read-only")
+                        if s.get("resolverRequestRef"):
+                            link("delegate-flow-resolver", capability="fresh", requires=["explorationReadOnly"],
+                                 blockerRef=s["blockerRef"], requestRef=s["resolverRequestRef"], mode="read-only")
+                        else:
+                            link("prepare-flow-resolver", blockerRef=s["blockerRef"])
                 native("steer", "steer")
             elif signal == "scope-drift":
                 decision = "INTERVENE"

@@ -19,3 +19,14 @@ Usar un mecanismo efectivo del host/proveedor solo si está observado y protege
 todos los consumidores. Registrar operación y condición de reanudación en el
 checkpoint existente. No simular liberación parcial de scopes del claim v1:
 si no existe exclusividad comprobable por fase, retener scopes completos.
+
+
+Si todas las instancias soportan los nuevos eventos de coordinación,
+el adaptador Backlog ofrece acquire-scopes/release-scopes para un lote
+temporal (build, lab, certificación), conservando el claim permanente.
+Adquirir todo el lote antes de iniciar efectos; si falla, no retener una
+adquisición parcial ni girar en polling. Replanificar trabajo independiente
+y reintentar tras un evento observado. No liberar con proceso/operación
+vivos o UNKNOWN. El journal local sigue siendo dueño del intento; el
+claim global y los scopes se verifican en el destino. Flota mixta: no
+activar estos eventos.
