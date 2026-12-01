@@ -9,7 +9,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from evaluate_runs import digest
+from evaluate_runs import digest, cases_from, template, validate_trials, string, obj, sha
+from host_probe import evaluate as host_capabilities
 
 ROOT=Path(__file__).resolve().parents[1]
 SPEC=ROOT/"examples/pilot-workloads.json"
@@ -99,16 +100,162 @@ def workflow_manifest(before, after, repetitions=2):
     return {"schemaVersion":2,"kind":"delegated-loop-evaluation","cases":cases,
             "variants":variants,"candidate":variants[1],"pairs":pairs}
 
+FLOW_CONTROLS = ("occupied-task-not-reclaimed", "candidate-adopted-not-reimplemented",
+                 "live-operation-adopted-not-restarted", "independent-task-advanced",
+                 "shared-resource-exclusion", "final-task-ordered",
+                 "acceptance-on-target")
+
+
+def flow_workload(workload):
+    """Pin an externally observed real workload; do not generate or mutate it."""
+    obj(workload, ("schemaVersion", "kind", "id", "objective", "homeRepository",
+                   "homeRevision", "productRevisions", "tasks", "finalTaskIds",
+                   "scenarioRefs", "oracleRef", "oracleDigest"))
+    if type(workload["schemaVersion"]) is not int or workload["schemaVersion"] != 1 or workload["kind"] != "flow-pilot-workload":
+        raise ValueError("invalid flow workload")
+    for k in ("id", "objective", "homeRepository", "oracleRef"):
+        string(workload[k], k, 2048)
+    def revision(v):
+        if not isinstance(v, str) or not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", v):
+            raise ValueError("full revision required")
+    revision(workload["homeRevision"])
+    products = workload["productRevisions"]
+    if not isinstance(products, dict) or not 1 <= len(products) <= 32:
+        raise ValueError("product revisions required")
+    for repo, rev in products.items():
+        string(repo, "repository")
+        revision(rev)
+    tasks = workload["tasks"]
+    if not isinstance(tasks, list) or not 2 <= len(tasks) <= 256:
+        raise ValueError("fixed multi-task workload required")
+    ids = set()
+    for task in tasks:
+        obj(task, ("id", "contractDigest"))
+        tid = string(task["id"], "task ID", 128)
+        if tid in ids or not isinstance(task["contractDigest"], str) or not task["contractDigest"].startswith("sha256:"):
+            raise ValueError("duplicate task or missing contract pin")
+        sha(task["contractDigest"][7:])
+        ids.add(tid)
+    finals = workload["finalTaskIds"]
+    if (not isinstance(finals, list) or not finals or any(not isinstance(t, str) for t in finals)
+            or len(set(finals)) != len(finals) or not set(finals) < ids):
+        raise ValueError("explicit final tasks and non-final work required")
+    obj(workload["scenarioRefs"], FLOW_CONTROLS[:-1])
+    for ref in workload["scenarioRefs"].values():
+        string(ref, "observed scenario reference", 1024)
+    sha(workload["oracleDigest"])
+    return {"id": workload["id"], "workloadDigest": digest(workload),
+            "maxTasks": len(ids), "description": workload["objective"]}
+
+
+def flow_manifest(workload, before, after, repetitions=2):
+    # Reuse the paired evaluation schema and balancing of the existing pilot.
+    plan = workflow_manifest(before, after, repetitions)
+    case = flow_workload(workload)
+    plan["cases"] = [case]
+    variants = plan["variants"]
+    plan["pairs"] = [dict(case=case["id"], id=f"r{i+1}",
+                          order=variants if i % 2 == 0 else variants[::-1])
+                     for i in range(repetitions)]
+    cases_from(plan)
+    return plan
+
+
+def flow_observation(plan, workload, receipt):
+    """Check attribution and coverage of native trial evidence; no simulated run."""
+    case = flow_workload(workload)
+    if cases_from(plan) != {case["id"]: case}:
+        raise ValueError("workload does not match planned case")
+    obj(receipt, ("schemaVersion", "kind", "receiptRef", "trial", "hostObservations",
+                  "controls", "taskResults"))
+    if type(receipt["schemaVersion"]) is not int or receipt["schemaVersion"] != 1 or receipt["kind"] != "flow-pilot-receipt":
+        raise ValueError("invalid native trial receipt")
+    ref = string(receipt["receiptRef"], "receipt reference", 1024)
+    trial = receipt["trial"]
+    obs = template(plan)
+    obs["trials"] = [trial]
+    validate_trials(plan, obs)
+    host = host_capabilities(receipt["hostObservations"])
+    native = (host["capabilities"]["fresh"] and host["capabilities"]["background"] and
+              host["capabilities"]["notify"] and host["writerIsolationObserved"])
+    if trial["status"] == "not-run":
+        if receipt["controls"] or receipt["taskResults"]:
+            raise ValueError("NOT_RUN cannot carry control outcomes")
+        return {"observation": obs, "status": "NOT_RUN",
+                "runtimeVerified": False, "authorized": False}
+    if not native:
+        raise ValueError("native concurrent host capabilities not observed; record NOT_RUN")
+    if ref not in trial["evidenceRefs"]:
+        raise ValueError("trial must retain primary receipt reference")
+    controls = receipt["controls"]
+    obj(controls, FLOW_CONTROLS)
+    def outcome(row):
+        obj(row, ("status", "evidenceRefs"))
+        state, refs = row["status"], row["evidenceRefs"]
+        if state not in ("PASS", "FAIL", "NOT_RUN") or not isinstance(refs, list) or len(refs) > 16:
+            raise ValueError("invalid control evidence")
+        for r in refs:
+            string(r, "evidence reference", 1024)
+        if state != "NOT_RUN" and not refs:
+            raise ValueError("observed control requires evidence")
+        if state == "NOT_RUN" and refs:
+            raise ValueError("NOT_RUN control cannot claim evidence")
+        return state
+    control_states = [outcome(row) for row in controls.values()]
+    results = receipt["taskResults"]
+    obj(results, [t["id"] for t in workload["tasks"]])
+    task_states = [outcome(row) for row in results.values()]
+    accepted = task_states.count("PASS")
+    if "acceptedTasks" in trial["metrics"]:
+        if trial["metrics"]["acceptedTasks"] != accepted:
+            raise ValueError("accepted task count must match per-task evidence")
+    elif any(s != "NOT_RUN" for s in task_states):
+        raise ValueError("observed task outcomes require accepted task count")
+    passed = accepted == case["maxTasks"] and all(s == "PASS" for s in control_states)
+    if trial["acceptance"] == "pass" and not passed:
+        raise ValueError("passing trial requires all controls and task evidence")
+    if trial["acceptance"] == "unknown" and "FAIL" in control_states + task_states:
+        raise ValueError("observed control failure cannot be hidden as unknown")
+    return {"observation": obs, "status": "REPORTED_EVIDENCE_ONLY",
+            "runtimeVerified": False, "authorized": False,
+            "notice": "Native host and oracle evidence must be verified independently; this helper does not launch agents."}
+
+
+def read_packet(path):
+    if path is None:
+        raise ValueError("explicit input file required")
+    with path.open("rb") as handle:
+        raw = handle.read(1_048_577)
+    if len(raw) > 1_048_576:
+        raise ValueError("pilot input too large")
+    return json.loads(raw)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("operation",choices=("plan","baseline-check","verify"))
+    p.add_argument("operation",choices=("plan","baseline-check","verify","record-flow"))
     p.add_argument("--checkout",type=Path)
     p.add_argument("--case",choices=ORACLES)
     p.add_argument("--workflow-before", help="Full baseline skill commit for paired plan")
     p.add_argument("--workflow-after", help="Full candidate skill commit for paired plan")
     p.add_argument("--repetitions", type=int, default=2)
+    p.add_argument("--flow-workload", type=Path, help="Pinned real multi-task workload manifest")
+    p.add_argument("--flow-receipt", type=Path, help="Observed native trial receipt")
     a=p.parse_args()
     try:
+        if a.flow_workload or a.flow_receipt or a.operation == "record-flow":
+            if a.operation not in ("plan", "record-flow") or a.checkout or a.case:
+                raise ValueError("flow workload is for paired planning or recording only")
+            workload = read_packet(a.flow_workload)
+            plan = flow_manifest(workload, a.workflow_before, a.workflow_after, a.repetitions)
+            if a.operation == "record-flow":
+                result = flow_observation(plan, workload, read_packet(a.flow_receipt))
+            elif a.flow_receipt:
+                raise ValueError("receipt requires record-flow")
+            else:
+                result = plan
+            print(json.dumps(result, sort_keys=True))
+            return 0
         if a.workflow_before or a.workflow_after:
             if a.operation!="plan" or a.case or a.checkout:
                 raise ValueError("workflow revisions are for a full paired plan only")
@@ -124,6 +271,6 @@ def main():
         rows=[assess(a.checkout.resolve(),c,a.operation=="baseline-check") for c in cases]
         print(json.dumps(rows,sort_keys=True))
         return 0 if all(r["status"] in ("PASS","BASELINE_NEGATIVE") for r in rows) else 2
-    except (ValueError,RuntimeError,KeyError,StopIteration,OSError,subprocess.SubprocessError) as e:
+    except (ValueError,TypeError,RuntimeError,KeyError,StopIteration,OSError,subprocess.SubprocessError) as e:
         print(type(e).__name__+": pilot could not be verified",file=sys.stderr);return 2
 if __name__=="__main__":raise SystemExit(main())

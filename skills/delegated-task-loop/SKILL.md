@@ -27,7 +27,10 @@ En objetivos de varias tareas, aportar goalMode al router para pedir
 schedule-work del proveedor Backlog. Ante espera o bloqueo, mantener la
 reserva y replanificar trabajo independiente; delegar un Flow Resolver de
 solo lectura únicamente ante incertidumbre material y capacidad demostrada.
-Ver [workflow dirigido por tarea](references/task-driven-workflow.md).
+Consumir la propuesta de objetivo con el modo flow-frontier-input de
+supervision.py, descrito en [supervisión por eventos](references/event-supervision.md):
+reconocer solo fronteras reconciliadas y conservar prioridad de las alertas
+de seguridad. Ver [workflow dirigido por tarea](references/task-driven-workflow.md).
 
 ## Bucle de entrega
 

@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from supervision import project
+from supervision import project, flow_frontier
 from affordances import route
 
 I = {"runId": "r1", "attemptId": "a1", "taskId": "T1", "handle": "native1"}
@@ -94,6 +94,47 @@ class SupervisionTests(unittest.TestCase):
         self.assertEqual(nav["decision"], "CHECKPOINT")
         self.assertIn("interrupt-if-authorized", {a["rel"] for a in nav["_links"]})
         self.assertNotIn("delegate-after-preflight", {a["rel"] for a in nav["_links"]})
+
+    def test_goal_frontier_routes_only_scoped_changes_and_never_completes(self):
+        def proposal(remaining=("A","B"), actions=None, digest="b"*64):
+            return {"kind":"multi-agent-proposal-v1","status":"PROPOSAL_ONLY",
+                    "flow":{"authority":"PROPOSAL_ONLY","authorityRevision":"a"*40,
+                            "goalDigest":"c"*64,"frontierDigest":digest,
+                            "goalTaskIds":["A","B"],"remaining":list(remaining),
+                            "deferredFinalTasks":[],
+                            "actions":actions if actions is not None else [
+                                {"taskId":"A","action":"ADOPT_OPERATION","authority":"PROPOSAL_ONLY"},
+                                {"taskId":"B","action":"IMPLEMENT","authority":"PROPOSAL_ONLY"}]}}
+        req={"schemaVersion":1,"kind":"flow-frontier-input","snapshotRevision":"a"*40,
+             "proposal":proposal(),"proposalRef":"host:plan","previousHandled":None}
+        first=flow_frontier(req)
+        self.assertEqual(first["decision"],"ROUTE_ACTIONS")
+        self.assertEqual([x["taskId"] for x in first["actions"]],["A","B"])
+        self.assertFalse(first["authorized"])
+        handled={"goalDigest":first["goalDigest"],"frontierDigest":first["frontierDigest"],"checkpointRef":"host:reconciled"}
+        self.assertEqual(flow_frontier(req|{"previousHandled":handled})["actions"],[])
+        completed=flow_frontier(req|{"previousHandled":handled,"proposal":proposal((),[],digest="d"*64)})
+        self.assertEqual(completed["decision"],"RECONCILE_GOAL")
+        self.assertFalse(completed["authorized"])
+        with self.assertRaises(ValueError):
+            flow_frontier(req|{"snapshotRevision":"e"*40})
+        with self.assertRaises(ValueError):
+            flow_frontier(req|{"proposal":proposal(("outside",),[])})
+
+    def test_goal_wait_and_deferred_guard(self):
+        flow={"authority":"PROPOSAL_ONLY","authorityRevision":"a"*40,"goalDigest":"b"*64,
+              "frontierDigest":"c"*64,"goalTaskIds":["A"],"remaining":["A"],
+              "deferredFinalTasks":["A"],"actions":[{"taskId":"A","action":"AWAIT_CONDITION",
+                                                    "authority":"PROPOSAL_ONLY"}]}
+        req={"schemaVersion":1,"kind":"flow-frontier-input","snapshotRevision":"a"*40,
+             "proposal":{"kind":"multi-agent-proposal-v1","status":"PROPOSAL_ONLY","flow":flow},
+             "proposalRef":"host:plan","previousHandled":None}
+        self.assertEqual(flow_frontier(req)["decision"],"AWAIT_OBSERVED_CONDITIONS")
+        flow["actions"][0].update(action="INVESTIGATE_BLOCKER",reason="CYCLIC_DEPENDENCY_REGION")
+        self.assertEqual(flow_frontier(req)["decision"],"ROUTE_ACTIONS")
+        flow["actions"][0]["action"]="IMPLEMENT"
+        with self.assertRaises(ValueError):
+            flow_frontier(req)
 
     def test_cli_example(self):
         p = subprocess.run([sys.executable, str(ROOT / "scripts/supervision.py")],

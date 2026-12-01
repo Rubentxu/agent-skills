@@ -75,3 +75,11 @@ audit-flow-cycle solo si retrospective-cycle-audit está disponible y
 cycleObservationRef apunta al paquete de observaciones existente. El
 análisis es opcional, fuera del camino crítico de entrega y no crea otra
 autoridad. No inferir métricas sin resultados del host.
+
+
+La salida de schedule-work se consume por supervision.py en modo
+flow-frontier-input (ver [supervisión por eventos](event-supervision.md)).
+El supervisor conserva solo referencia al último checkpoint reconciliado y
+digests, no inventa otro scheduler ni copia los AC. Cada acción mantiene
+el router especializado y CAS existentes. Para capacidad read-only usar
+capabilities.explorationReadOnly de host_probe, no inferirla de fresh.

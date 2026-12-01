@@ -168,3 +168,14 @@ Un CLI que no observe la vista o readiness se registra como
 NOT_RUN_NATIVE_VIEW_OR_READINESS y conserva denegación. El canario no
 simula una ejecución de LLM ni mide productividad. La activación en
 proyectos reales exige capacidades y políticas observadas.
+
+
+La proyección de objetivo incluye goalTaskIds, goalDigest y authorityRevision
+(si el snapshot aportó revisión Git completa). frontierDigest incorpora hechos
+materiales de contrato, propiedad, generación, reservas, progreso y
+checkpoint de tareas objetivo y sus dependencias directas. Un heartbeat
+o cambio del tip sin cambio de esos hechos no dispara por sí solo otro
+análisis. El digest no autoriza efectos; un contrato parcial sigue siendo
+parcial y no habilita aceptación. No equiparar frontera sin cambios con
+trabajo ya ejecutado: el host conserva solo la última frontera reconciliada
+en su checkpoint existente.

@@ -26,6 +26,19 @@ class HostProbeTests(unittest.TestCase):
         self.assertFalse(r["reviewReadOnlyObserved"])
         self.assertFalse(r["capabilities"]["notify"])
 
+    def test_exploration_capability_reaches_router_without_implying_review(self):
+        from affordances import route
+        r = evaluate(observed("fresh-context", "read-only-exploration"))
+        self.assertTrue(r["capabilities"]["explorationReadOnly"])
+        self.assertFalse(r["capabilities"]["reviewReadOnly"])
+        s = json.loads((ROOT / "examples/ready.json").read_text())
+        s.update(phase="running", ownership="active", signal="stalled",
+                 goalMode="unblock", blockerRef="host:blocker",
+                 resolverRequestRef="validated:request", capabilities=r["capabilities"])
+        self.assertIn("delegate-flow-resolver", {x["rel"] for x in route(s)["_links"]})
+        s["capabilities"] = evaluate(observed("fresh-context"))["capabilities"]
+        self.assertNotIn("delegate-flow-resolver", {x["rel"] for x in route(s)["_links"]})
+
     def test_async_and_reactive(self):
         names = ("fresh-context", "nonblocking-launch", "native-notification")
         self.assertEqual(evaluate(observed(*names))["level"], "ASYNC")

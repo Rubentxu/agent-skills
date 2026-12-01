@@ -294,7 +294,26 @@ def _execution_rank(goal, priority, impact, depth, order, hint):
     return (*primary, -depth, cost is None, cost or 0, order)
 
 
-def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external):
+def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external, details, authority_revision):
+    def stable_digest(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+    def material_task(tid):
+        task, state = details[tid], states[tid]
+        try:
+            pin = contract_digest(task)
+        except ValueError:
+            # Compact/legacy task-view is not a full contract proof. Still
+            # detect edits to the fields that were actually observed.
+            pin = "partial:" + stable_digest({k: task.get(k) for k in (
+                "title", "description", "dependencies", "acceptanceCriteria", "definitionOfDone",
+                "references", "documentation")})
+        return {"contract": pin, "status": task.get("status"), "isReady": task.get("isReady"),
+                "archived": task.get("archived"), "assignees": task.get("assignees"),
+                **{k: state.get(k) for k in ("phase", "generation", "claimId", "owner",
+                    "resources", "temporaryScopes", "lastProgressAt", "checkpointRef",
+                    "requestId", "requestStatus", "candidate", "completion")}}
+
     """Advisory action frontier. No claims, executions or inferred permissions."""
     targets = set(goal["taskIds"])
     by_id = {t["id"]: t for t in tasks}
@@ -391,10 +410,14 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
                  "inSnapshot": dep in by_id}
                 for dep, waiters in sorted(dependency_waiters.items())]
     # Fingerprint of the material frontier, not a proof of snapshot freshness.
+    relevant = targets | {d for tid in targets for d in (by_id[tid].get("dependencies") or []) if d in states}
     material = {"goal": goal, "actions": actions, "cycles": cycles,
-                "dependencies": {tid: by_id[tid].get("dependencies") or [] for tid in sorted(targets)}}
-    fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    return {"mode": goal["mode"], "remaining": sorted(active), "actions": actions,
+                "taskFacts": {tid: material_task(tid) for tid in sorted(relevant)},
+                "deliveredExternal": sorted(delivered_external)}
+    fingerprint = stable_digest(material)
+    return {"mode": goal["mode"], "goalTaskIds": sorted(targets),
+            "goalDigest": stable_digest(goal), "authorityRevision": authority_revision,
+            "remaining": sorted(active), "actions": actions,
             "dependencyBlockers": blockers, "rootBlockers": _dependency_roots(actions, depth),
             "deferredFinalTasks": sorted(deferred), "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
             "notice": "Revalidate authority, effects and evidence. A wait or ownership observation is not permission to release."}
@@ -555,7 +578,12 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
                 "aged": limit is not None and wait is not None and wait >= limit,
                 "remainingCostMs": hints[tid].get("remainingCostMs"),
                 "evidenceRef": hints[tid]["evidenceRef"]}
-    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external),
+    authority_revision = payload.get("authorityRevision")
+    if authority_revision is not None and (not isinstance(authority_revision, str)
+            or len(authority_revision) not in (40, 64)
+            or any(c not in "0123456789abcdef" for c in authority_revision)):
+        raise InvalidPlan("Invalid observed authority revision")
+    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external, details, authority_revision),
             "cycles": cycles} if goal else {}
     previous = payload.get("previousFrontierDigest")
     if previous is not None:
