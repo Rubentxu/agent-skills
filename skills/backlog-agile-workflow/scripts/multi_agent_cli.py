@@ -22,7 +22,7 @@ import tempfile
 import time
 import uuid
 
-from multi_agent import (COORD_LABELS, Conflict, conflict_with_active, contract_digest, candidate_payload, delivery_intent,
+from multi_agent import (COORD_LABELS, Conflict, archived_dependency_delivered, conflict_with_active, contract_digest, candidate_payload, delivery_intent,
                          labels_for_phase, make_event, parse_comments,
                          replay, task_candidate, task_state, triage, utc)
 
@@ -77,6 +77,21 @@ def read_task(root: Path, binary: str, task_id: str) -> dict:
             or not isinstance(task, dict) or task.get("id") != task_id):
         raise ValueError("Invalid authoritative task view")
     return task
+
+
+def read_missing_dependencies(root, binary, rows, details):
+    """Read direct missing IDs against the same immutable authority checkout."""
+    missing = sorted({d for row in rows for d in (row.get("dependencies") or [])
+                      if d not in details})
+    if len(missing) > 20000:
+        raise ValueError("Too many missing dependency references")
+    observed, unresolved = {}, []
+    for dep in missing:
+        try:
+            observed[dep] = read_task(root, binary, dep)
+        except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired):
+            unresolved.append(dep)
+    return observed, unresolved
 
 
 def read_object(path):
@@ -300,7 +315,12 @@ def _apply(opts: argparse.Namespace, root: Path) -> dict:
             # New writers must not build on a managed dependency still awaiting integration.
             for dep in task.get("dependencies") or []:
                 parent = details.get(dep)
-                if parent is None or task_state(parent)["candidate"] and task_state(parent)["phase"] != "COMPLETED":
+                if parent is None and opts.dependency_terminal_status:
+                    # Same CAS clone, no trust in a caller-supplied archived snapshot.
+                    parent = read_task(root, binary, dep)
+                    if not archived_dependency_delivered(parent, opts.dependency_terminal_status):
+                        raise Conflict("Archived dependency not delivered: " + dep)
+                elif parent is None or (task_state(parent)["candidate"] and task_state(parent)["phase"] != "COMPLETED"):
                     raise Conflict("Dependency delivery not integrated: " + dep)
         colliding = conflict_with_active(opts.resource, list(details.values()), opts.task)
         if colliding:
@@ -373,7 +393,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["claim", "renew", "progress", "yield-request",
                                            "yield-ack", "yield-defer", "checkpoint", "release",
-                                           "quarantine", "recover", "triage", "verify", "deliver", "adopt", "complete"])
+                                           "quarantine", "recover", "triage", "snapshot", "verify", "deliver", "adopt", "complete"])
     parser.add_argument("--remote", required=True, help="Canonical remote for authoritative Home Repo")
     parser.add_argument("--ref", default="main", help="Shared authority branch; NOT a per-worker branch")
     parser.add_argument("--backlog", default="backlog", help="Backlog.md CLI executable")
@@ -383,6 +403,8 @@ def main() -> None:
     parser.add_argument("--working-status", help="Configured In Progress column for claim")
     parser.add_argument("--claimable-status", action="append", default=[],
                         help="Explicit Backlog.md claimable column; repeat for each allowed status")
+    parser.add_argument("--dependency-terminal-status", action="append", default=[],
+                        help="Observed terminal column for archived dependencies; repeat explicitly")
     parser.add_argument("--max-lease-minutes", type=int, default=120)
     parser.add_argument("--ready-status", help="Configured To Do column for release/recover")
     parser.add_argument("--claim-id")
@@ -417,7 +439,7 @@ def main() -> None:
     opts.at = opts.at or datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     utc(opts.at)
     opts.event_id = opts.event_id or "evt-" + uuid.uuid4().hex
-    if opts.action != "triage" and (not opts.task or not opts.actor):
+    if opts.action not in {"triage", "snapshot"} and (not opts.task or not opts.actor):
         parser.error("Mutations need --task and --actor")
     if opts.action in {"claim", "adopt", "renew"} and not opts.lease_until:
         parser.error("Lease operations need --lease-until")
@@ -438,6 +460,16 @@ def main() -> None:
             if opts.action == "triage":
                 _, details = read_backlog(root, opts.backlog, opts.read_jobs)
                 out = triage(list(details.values()), opts.at)
+            elif opts.action == "snapshot":
+                rows, details = read_backlog(root, opts.backlog, opts.read_jobs)
+                # Full views carry dependencies even on CLI versions with a compact list.
+                observed_rows = [dict(row, dependencies=details[row["id"]].get("dependencies", row.get("dependencies", []))) for row in rows]
+                missing, unresolved = read_missing_dependencies(root, opts.backlog, observed_rows, details)
+                out = {"kind": "coordination-snapshot-v1",
+                       "authorityRevision": cmd(["git", "rev-parse", "HEAD"], root).stdout.strip(),
+                       "taskList": {"kind": "task-list", "schemaVersion": 1, "tasks": observed_rows},
+                       "details": details, "dependencyViews": missing,
+                       "unresolvedDependencies": unresolved, "authorized": False}
             elif opts.action == "verify":
                 if opts.generation is None or not opts.claim_id:
                     raise ValueError("verify requires claim ID and expected generation")

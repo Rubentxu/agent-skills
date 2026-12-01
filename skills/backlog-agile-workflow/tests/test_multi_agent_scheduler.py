@@ -197,6 +197,17 @@ class FlowGoalTests(unittest.TestCase):
         self.assertEqual(result["flow"]["rootBlockers"][0]["blockedTargetCount"], 2)
         self.assertEqual(result["flow"]["rootBlockers"][0]["action"], "RECONCILE_DEPENDENCY")
 
+    def test_archived_dependency_requires_observed_terminal_view(self):
+        packet = self.goal([row("A", ["OLD"])])
+        self.assertEqual(schedule(packet)["assignments"], [])
+        packet["dependencyViews"] = {"OLD": {**row("OLD", status="Done", archived=True), "comments": []}}
+        self.assertEqual([a["taskId"] for a in schedule(packet)["assignments"]], ["A"])
+        packet["dependencyViews"]["OLD"]["status"] = "In Progress"
+        self.assertEqual(schedule(packet)["assignments"], [])
+        packet["dependencyViews"]["OLD"]["status"] = "Done"
+        packet["dependencyViews"]["OLD"]["assignees"] = ["other"]
+        self.assertEqual(schedule(packet)["assignments"], [])
+
     def test_preserve_specialist(self):
         packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
         packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},

@@ -290,6 +290,18 @@ def task_state(task: dict[str, Any]) -> dict[str, Any]:
     return replay(parse_comments(task.get("comments")))
 
 
+def archived_dependency_delivered(task, terminal_statuses):
+    """Only explicit authoritative archived terminal views, never absence."""
+    if not terminal_statuses or task.get("archived") is not True:
+        return False
+    state = task_state(task)
+    return (str(task.get("status", "")).casefold().strip() in
+            {s.casefold().strip() for s in terminal_statuses}
+            and state["phase"] in {"AVAILABLE", "COMPLETED"}
+            and not state["resources"] and not task.get("assignees")
+            and (not state["candidate"] or state["phase"] == "COMPLETED"))
+
+
 def _scope_parts(scope: str) -> tuple[str, list[str]]:
     scheme, rest = scope.split("://", 1)
     return scheme, rest.split("/")

@@ -111,3 +111,18 @@ ejecución ni inferir esta regla del nombre de una tarea. Si ya hay
 operaciones o candidatos de cierre, observar y reconciliar sin publicar
 ni liberar por la proyección. Esta es una restricción de planificación;
 la autorización y las precondiciones de publicación conservan su propio gate.
+
+
+### Snapshot autoritativo y dependencias archivadas
+
+`multi_agent_cli.py snapshot --remote ... --ref ...` obtiene una única revisión
+Git, task-list y task-view, y consulta con la CLI los IDs directos ausentes.
+Devuelve authorityRevision, taskList, details, dependencyViews,
+unresolvedDependencies, authorized=false. Combinar esa salida con kind
+multi-agent-plan-v1, goal, resources y agents observados; no reutilizar como
+permiso. El planificador acepta vistas archivadas terminales sin reservas,
+asignatarios ni candidato pendiente solo con terminalStatuses explícito.
+En claim, repetir `--dependency-terminal-status` por columna terminal
+observada; vuelve a consultar el padre en el clon CAS. Sin opción, sin vista,
+con estado no terminal o con coordinación no resuelta, sigue fail-closed.
+No inventar soporte de archivo en versiones CLI que no devuelvan la vista.

@@ -21,7 +21,7 @@ args = sys.argv[1:]
 if args[:2] == ['task','list']:
   all_tasks = [json.loads(p.read_text()) for p in sorted((root/'backlog'/'tasks').glob('*.json'))]
   print(json.dumps({'schemaVersion':1,'kind':'task-list','tasks':[{k:d[k] for k in
-       ('id','title','isReady','archived','status','assignees','labels')} for d in all_tasks]}))
+       ('id','title','isReady','archived','status','assignees','labels')} for d in all_tasks if not d['archived']]}))
 else:
   p = root/'backlog'/'tasks'/('task-'+args[2].split('-')[-1]+'.json') if len(args)>2 else None
   d = json.loads(p.read_text()) if p and p.exists() else {}
@@ -90,6 +90,32 @@ class DistributedSmoke(unittest.TestCase):
             elif v is not False and v is not None:
                 argv.extend([key,str(v)])
         return subprocess.run(argv, capture_output=True, text=True, timeout=30)
+
+    def test_snapshot_and_archived_dependency_claim(self):
+        initial = self.root / "initial"
+        p = initial / "backlog/tasks/task-1.json"
+        task = json.loads(p.read_text())
+        archived = dict(task, id="TASK-2", path="backlog/tasks/task-2.json",
+                        status="Done", archived=True, isReady=False)
+        task["dependencies"] = ["TASK-2"]
+        p.write_text(json.dumps(task))
+        (p.parent / "task-2.json").write_text(json.dumps(archived))
+        git("add", ".", cwd=initial)
+        git("commit", "-m", "archive dependency", cwd=initial)
+        git("push", "origin", "main", cwd=initial)
+        snap = self.cli_call("snapshot")
+        self.assertEqual(snap.returncode, 0, snap.stderr)
+        view = json.loads(snap.stdout)
+        self.assertEqual(view["taskList"]["tasks"][0]["dependencies"], ["TASK-2"])
+        self.assertTrue(view["dependencyViews"]["TASK-2"]["archived"])
+        self.assertFalse(view["authorized"])
+        common = dict(task="TASK-1", actor="worker", harness="test", claim_id="c",
+                      event_id="e", lease_until="2026-11-22T11:30:00Z",
+                      resource=["repo://p/a"])
+        self.assertNotEqual(self.cli_call("claim", **common).returncode, 0)
+        self.assertNotEqual(self.cli_call("claim", dependency_terminal_status=["Other"], **common).returncode, 0)
+        ok = self.cli_call("claim", dependency_terminal_status=["Done"], **common)
+        self.assertEqual(ok.returncode, 0, ok.stderr)
 
     def test_claim_then_yield_checkpoint_and_release(self):
         first = self.cli_call("claim", task="TASK-1", actor="agent-a", harness="codex",

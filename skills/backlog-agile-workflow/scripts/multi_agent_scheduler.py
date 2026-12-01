@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from multi_agent import _resources, conflict_with_active, contract_digest, scope_conflict, task_candidate, task_state
+from multi_agent import _resources, archived_dependency_delivered, conflict_with_active, contract_digest, scope_conflict, task_candidate, task_state
 
 
 class InvalidPlan(ValueError):
@@ -247,7 +247,7 @@ def _observations(payload, targets, states, details):
     return result
 
 
-def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations):
+def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external):
     """Advisory action frontier. No claims, executions or inferred permissions."""
     targets = set(goal["taskIds"])
     by_id = {t["id"]: t for t in tasks}
@@ -310,6 +310,7 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
             if reason == "NOT_READY":
                 dependencies = [d for d in dependencies if d not in by_id or
                                 not _finished(by_id[d], states[d], terminal)]
+                dependencies = [d for d in dependencies if d not in delivered_external]
                 if not dependencies:
                     reason = "READINESS_UNKNOWN"
             extra = {"dependencies": dependencies,
@@ -387,6 +388,16 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         if "dependencies" in detail and (t.get("dependencies") or []) != (detail.get("dependencies") or []):
             raise InvalidPlan("Task snapshot changed: dependencies")
     goal = _goal(payload, set(ids))
+    dependency_views = payload.get("dependencyViews", {})
+    missing = {d for t in tasks for d in (t.get("dependencies") or []) if d not in details}
+    if not isinstance(dependency_views, dict) or set(dependency_views) - missing:
+        raise InvalidPlan("Unexpected external dependency views")
+    delivered_external = set()
+    for dep, view in dependency_views.items():
+        if not isinstance(view, dict) or view.get("id") != dep:
+            raise InvalidPlan("External dependency identity mismatch")
+        if goal and archived_dependency_delivered(view, goal["terminalStatuses"]):
+            delivered_external.add(dep)
     next_tasks, depth, cycles = _graph(tasks)
     if cycles and goal is None:
         return {"kind": "multi-agent-proposal-v1", "status": "INVALID_DEPENDENCY_GRAPH",
@@ -442,7 +453,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
             skipped.append({"taskId": tid, "reason": eligible})
             continue
         blocked_deps = [dep for dep in task.get("dependencies", [])
-                        if dep not in states or (states[dep]["candidate"] and states[dep]["phase"] != "COMPLETED")]
+                        if dep not in delivered_external and (dep not in states or (states[dep]["candidate"] and states[dep]["phase"] != "COMPLETED"))]
         if blocked_deps:
             skipped.append({"taskId": tid, "reason": "DEPENDENCY_DELIVERY_PENDING", "dependencies": blocked_deps})
             continue
@@ -487,7 +498,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         occupied.extend(scopes)
         assignments.append({"taskId": tid, "agentId": chosen["id"], "resources": scopes,
                             "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
-    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations),
+    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations, delivered_external),
             "cycles": cycles} if goal else {}
     previous = payload.get("previousFrontierDigest")
     if previous is not None:
