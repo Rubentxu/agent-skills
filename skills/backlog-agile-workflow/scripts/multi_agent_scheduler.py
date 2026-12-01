@@ -149,15 +149,63 @@ def _impact(tasks, edges, depth, targets):
             for t in tasks}
 
 
-def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration):
-    """Advisory action frontier. No claims, executions or inferred permissions."""
+def _outstanding(goal, tasks, states):
     targets = set(goal["taskIds"])
     terminal = {s.casefold().strip() for s in goal["terminalStatuses"]}
+    return {t["id"] for t in tasks if t["id"] in targets and
+            (states[t["id"]]["phase"] not in {"AVAILABLE", "COMPLETED"} or
+             str(t.get("status")).casefold().strip() not in terminal)}
+
+
+OBSERVATION_ACTIONS = {
+    "operation-pending": "ADOPT_OPERATION",
+    "external-wait": "AWAIT_CONDITION",
+    "authority-required": "ESCALATE",
+    "artifact-unavailable": "INVESTIGATE_BLOCKER",
+    "alternative-available": "RECONCILE_ALTERNATIVE",
+    "remaining-verification": "VERIFY_REMAINING",
+    "evidence-stale": "VERIFY_REMAINING",
+    "ready-to-close": "RECONCILE_ACCEPTANCE",
+    "stalled": "INVESTIGATE_BLOCKER",
+}
+
+
+def _observations(payload, targets, states):
+    rows = payload.get("flowObservations", {})
+    if not isinstance(rows, dict) or set(rows) - targets:
+        raise InvalidPlan("Flow observations must refer to scoped tasks")
+    result = {}
+    for tid, row in rows.items():
+        required = {"kind", "generation", "evidenceRef", "resumeWhen"}
+        optional = {"operationRef", "remainingChecks", "remainingCostMs"}
+        if not isinstance(row, dict) or required - set(row) or set(row) - required - optional:
+            raise InvalidPlan("Malformed flow observation")
+        if (row["kind"] not in OBSERVATION_ACTIONS or type(row["generation"]) is not int or
+                row["generation"] < 0 or any(not isinstance(row[k], str) or not row[k].strip()
+                    or len(row[k]) > 1024 for k in ("evidenceRef", "resumeWhen"))):
+            raise InvalidPlan("Invalid flow observation identity")
+        if "operationRef" in row and (not isinstance(row["operationRef"], str) or not row["operationRef"].strip()
+                                     or len(row["operationRef"]) > 1024):
+            raise InvalidPlan("Invalid operation reference")
+        if row["kind"] == "operation-pending" and "operationRef" not in row:
+            raise InvalidPlan("Pending operation requires native reference")
+        checks = row.get("remainingChecks", [])
+        if (not isinstance(checks, list) or len(checks) > 256 or
+                any(not isinstance(c, str) or not c.strip() or len(c) > 128 for c in checks)):
+            raise InvalidPlan("Invalid remaining check references")
+        cost = row.get("remainingCostMs")
+        if cost is not None and (type(cost) is not int or cost < 0):
+            raise InvalidPlan("Invalid observed cost")
+        result[tid] = (row if row["generation"] == states[tid]["generation"] else
+                       {"kind": "stale-observation", "generation": states[tid]["generation"]})
+    return result
+
+
+def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations):
+    """Advisory action frontier. No claims, executions or inferred permissions."""
+    targets = set(goal["taskIds"])
     by_id = {t["id"]: t for t in tasks}
-    active = {tid for tid in targets if states[tid]["phase"] != "COMPLETED" and
-              (states[tid]["phase"] != "AVAILABLE" or
-               by_id[tid].get("archived") is True or
-               str(by_id[tid].get("status")).casefold().strip() not in terminal)}
+    active = _outstanding(goal, tasks, states)
     pending = {r["taskId"]: r for r in integration}
     assigned = {r["taskId"]: r for r in assignments}
     reasons = {r["taskId"]: r for r in skipped}
@@ -177,6 +225,11 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
             extra = {"assignment": assigned[tid]}
         elif state["phase"] == "QUARANTINED":
             action, reason = "RECONCILE_OWNERSHIP", "QUARANTINED"
+        elif tid in observations:
+            observation = observations[tid]
+            action = OBSERVATION_ACTIONS.get(observation["kind"], "INVESTIGATE_BLOCKER")
+            reason = observation["kind"].upper().replace("-", "_")
+            extra = {"observation": observation, "owner": state["owner"]}
         elif state["phase"] in {"ACTIVE", "YIELD_REQUESTED"}:
             action, reason = "OBSERVE_OWNER", state["phase"]
             extra = {"owner": state["owner"], "generation": state["generation"]}
@@ -187,21 +240,43 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
             extra = {k: row[k] for k in ("conflictsWith",) if k in row}
         elif reason in {"NOT_READY", "DEPENDENCY_DELIVERY_PENDING"}:
             action = "INVESTIGATE_BLOCKER"
-            extra = {"dependencies": row.get("dependencies", by_id[tid].get("dependencies") or [])}
+            dependencies = row.get("dependencies", by_id[tid].get("dependencies") or [])
+            extra = {"dependencies": dependencies,
+                     "outsideGoal": [d for d in dependencies if d not in targets],
+                     "unknownDependencies": [d for d in dependencies if d not in by_id]}
         else:
             action = "INVESTIGATE_BLOCKER"
         actions.append({"taskId": tid, "action": action, "reason": reason,
                         "unlockImpact": impact[tid], "depth": depth.get(tid),
                         "authority": "PROPOSAL_ONLY", **extra})
-    order = {"RECONCILE_INTEGRATION": 0, "RECONCILE_OWNERSHIP": 1, "OBSERVE_OWNER": 2,
-             "IMPLEMENT": 3, "INVESTIGATE_BLOCKER": 4, "AWAIT_CONDITION": 5}
-    actions.sort(key=lambda r: (order[r["action"]], -r["unlockImpact"], -(r["depth"] or 0), r["taskId"]))
+    order = {"RECONCILE_INTEGRATION": 0, "RECONCILE_ACCEPTANCE": 0, "ADOPT_OPERATION": 0,
+             "VERIFY_REMAINING": 1, "RECONCILE_ALTERNATIVE": 1, "RECONCILE_OWNERSHIP": 1,
+             "IMPLEMENT": 2, "INVESTIGATE_BLOCKER": 3, "ESCALATE": 3,
+             "OBSERVE_OWNER": 4, "AWAIT_CONDITION": 5}
+    priority = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    def action_key(r):
+        product = priority.get(str(by_id[r["taskId"]].get("priority")).lower(), 2)
+        rank = (-r["unlockImpact"], product) if goal.get("unlockFirst") else (product, -r["unlockImpact"])
+        cost = r.get("observation", {}).get("remainingCostMs")
+        return (order[r["action"]], *rank, -(r["depth"] or 0),
+                cost is None, cost or 0, r["taskId"])
+    actions.sort(key=action_key)
+    # Group direct dependency references. Transitive impact is an upper bound,
+    # not a promise that all descendants are immediately runnable.
+    dependency_waiters = {}
+    for action in actions:
+        for dep in action.get("dependencies", []):
+            dependency_waiters.setdefault(dep, set()).add(action["taskId"])
+    blockers = [{"dependencyId": dep, "directWaiters": sorted(waiters),
+                 "unlockImpact": impact.get(dep), "inGoal": dep in targets,
+                 "inSnapshot": dep in by_id}
+                for dep, waiters in sorted(dependency_waiters.items())]
     # Fingerprint of the material frontier, not a proof of snapshot freshness.
     material = {"goal": goal, "actions": actions, "cycles": cycles,
                 "dependencies": {tid: by_id[tid].get("dependencies") or [] for tid in sorted(targets)}}
     fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {"mode": goal["mode"], "remaining": sorted(active), "actions": actions,
-            "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
+            "dependencyBlockers": blockers, "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
             "notice": "Revalidate authority, effects and evidence. A wait or ownership observation is not permission to release."}
 
 
@@ -249,16 +324,17 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
                 not all(isinstance(x, str) for x in a["skills"]) or
                 type(a.get("capacity")) is not int or not 0 <= a["capacity"] <= 8):
             raise InvalidPlan("Invalid worker capacity/capabilities")
+    if len({a["id"] for a in agents}) != len(agents):
+        raise InvalidPlan("Duplicate agent identity")
     candidates = []
     skipped = []
     integration = []
     states = {tid: task_state(details[tid]) for tid in ids}
     targets = set(goal["taskIds"]) if goal else set(ids)
-    terminal = {s.casefold().strip() for s in goal["terminalStatuses"]} if goal else set()
-    outstanding = {t["id"] for t in tasks if t["id"] in targets and
-                   states[t["id"]]["phase"] != "COMPLETED" and
-                   (states[t["id"]]["phase"] != "AVAILABLE" or t.get("archived") is True or
-                    str(t.get("status")).casefold().strip() not in terminal)}
+    outstanding = _outstanding(goal, tasks, states) if goal else set()
+    observations = _observations(payload, targets, states) if goal else {}
+    if not goal and "flowObservations" in payload:
+        raise InvalidPlan("Flow observations require a scoped goal")
     impact = _impact(tasks, next_tasks, depth, outstanding) if goal else {}
     for task in tasks:
         state = states[task["id"]]
@@ -279,6 +355,9 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         state = states[tid]
         if goal and (tid not in outstanding or tid not in depth):
             skipped.append({"taskId": tid, "reason": "OUTSIDE_GOAL_OR_TERMINAL" if tid not in outstanding else "CYCLIC_DEPENDENCY_REGION"})
+            continue
+        if goal and tid in observations:
+            skipped.append({"taskId": tid, "reason": "OBSERVATION_REQUIRES_RECONCILIATION"})
             continue
         eligible = task_candidate(task, state, claimable_statuses)
         if eligible != "CANDIDATE":
@@ -330,7 +409,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         occupied.extend(scopes)
         assignments.append({"taskId": tid, "agentId": chosen["id"], "resources": scopes,
                             "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
-    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration),
+    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations),
             "cycles": cycles} if goal else {}
     return {"kind": "multi-agent-proposal-v1", "status": "PROPOSAL_ONLY",
             **flow, "assignments": assignments, "skipped": skipped, "integrationCandidates": integration, "pendingIntegrations": pending, "_links": [

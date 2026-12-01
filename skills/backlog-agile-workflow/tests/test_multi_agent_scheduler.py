@@ -131,6 +131,30 @@ class FlowGoalTests(unittest.TestCase):
         self.assertEqual(next(a for a in result["flow"]["actions"] if a["taskId"] == "B")["action"],
                          "INVESTIGATE_BLOCKER")
 
+    def test_wait_and_remaining_verification_are_not_new_writers(self):
+        packet = self.goal([row("A"), row("B"), row("C")])
+        packet["flowObservations"] = {
+            "A": {"kind": "operation-pending", "generation": 0, "evidenceRef": "run:1",
+                  "operationRef": "native:1", "resumeWhen": "run finishes"},
+            "B": {"kind": "remaining-verification", "generation": 0, "evidenceRef": "plan:1",
+                  "remainingChecks": ["ac2"], "resumeWhen": "ac2 observed", "remainingCostMs": 1000}}
+        result = schedule(packet)
+        self.assertEqual([a["taskId"] for a in result["assignments"]], ["C"])
+        actions = {a["taskId"]: a for a in result["flow"]["actions"]}
+        self.assertEqual(actions["A"]["action"], "ADOPT_OPERATION")
+        self.assertEqual(actions["B"]["action"], "VERIFY_REMAINING")
+        self.assertEqual(actions["B"]["observation"]["remainingChecks"], ["ac2"])
+        packet["flowObservations"]["A"]["generation"] = 1
+        self.assertEqual(next(a for a in schedule(packet)["flow"]["actions"] if a["taskId"] == "A")["reason"],
+                         "STALE_OBSERVATION")
+
+    def test_observation_cannot_expand_goal_or_authorize_writes(self):
+        packet = self.goal([row("A"), row("B")], ["A"])
+        packet["flowObservations"] = {"B": {"kind": "ready-to-close", "generation": 0,
+                                         "evidenceRef": "proof", "resumeWhen": "accept"}}
+        with self.assertRaises(ValueError):
+            schedule(packet)
+
     def test_preserve_specialist(self):
         packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
         packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},
