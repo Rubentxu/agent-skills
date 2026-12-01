@@ -36,3 +36,15 @@ proyección de flujo puede recomendar VERIFY_REMAINING antes de reimplementar;
 no transforma recibos en PASS, no cambia el plan ni autoriza ejecución.
 Compartir preparación o descargas por digest solo si son realmente equivalentes
 y el aislamiento y las políticas lo permiten; preservar cada AC y destino.
+
+
+El compilador existente acepta también {plan, observations, flowContext}
+por stdin; flowContext contiene taskId, generation, contractDigest
+(sha256:...), evidenceRef del assessment observado. Devuelve observation
+compatible con flowObservations del planificador Backlog y conserva
+planDigest, treeDigest, environmentDigest, failures y referencias.
+Coste restante null cuando algún check no tiene coste observado.
+FAIL/BLOCKED se proyecta como stalled para triaje, no se oculta en una
+selección posterior. Sin checks pendientes, ready-to-close significa
+reconciliar aceptación, nunca Done ni permiso. El host valida identidad,
+generación, contrato y evidencia primaria antes de enviar/usar la proyección.

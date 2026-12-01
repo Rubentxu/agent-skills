@@ -27,3 +27,16 @@ propósito, identidad/digest, efectos permitidos y prohibidos, condición de
 expiración y reconciliación. Una autorización de compilar/verificar no
 autoriza publicar, retaggear ni promover. Si cambia un límite o falta
 evidencia, escalar; no inventar una aprobación.
+
+
+Para verificar el encaje estructural de una alternativa temporal, añadir
+alternative al registro aprobado de authority-records: taskId, purpose,
+coordinate, artifactDigest (sha256:...), allowed, forbidden, expiresWhen,
+reconciliation. Incluir taskId en scope. Ejecutar authority_context.py con
+los tres snapshots originales y --alternative-request REQUEST.
+temporary-alternative-request v1 contiene authorityRecordId, taskId,
+purpose, coordinate, artifactDigest, operation, expiryState
+(active/expired/unknown), conditionRef y bindingRef del revisor que contrastó
+la semántica con la fuente humana. REVIEW_CANDIDATE no concede permiso.
+Operaciones de publicación nunca se aceptan por esta ruta; ante condición
+desconocida, bytes distintos o permiso no corroborado, reconciliar.

@@ -231,12 +231,46 @@ def replan(payload):
             "requiresFailureTriage": bool(failures),
             "unresolvedFailures": failures, "authorized": False, "runtimeVerified": False}
 
+def flow_observation(payload):
+    """Produce a compact advisory observation for the existing flow scheduler."""
+    obj(payload, ("plan", "observations", "flowContext"))
+    plan, observations, context = payload["plan"], payload["observations"], payload["flowContext"]
+    obj(context, ("taskId", "generation", "contractDigest", "evidenceRef"))
+    if context["taskId"] != plan.get("taskId"):
+        raise ValueError("flow task differs from verification plan")
+    integer(context["generation"])
+    pin = context["contractDigest"]
+    if not isinstance(pin, str) or not pin.startswith("sha256:"):
+        raise ValueError("task contract pin required")
+    sha(pin[7:])
+    txt(context["evidenceRef"])
+    assessment = receipts(plan, observations)
+    pending = assessment["remainingChecks"]
+    failures = [r for r in observations["receipts"] if r["outcome"] in ("FAIL", "BLOCKED")]
+    costs = [c["costMs"] for c in pending]
+    kind = "stalled" if failures else "remaining-verification" if pending else "ready-to-close"
+    condition = ("Triage original failed or blocked checks" if failures else
+                 "Observe remaining checks on the target" if pending else
+                 "Reconcile all evidence and acceptance on the target")
+    return {"taskId": context["taskId"],
+            "observation": {"kind": kind, "generation": context["generation"],
+                "contractDigest": pin, "evidenceRef": context["evidenceRef"], "resumeWhen": condition,
+                "remainingChecks": [c["id"] for c in pending],
+                "remainingCostMs": None if any(c is None for c in costs) else sum(costs)},
+            "planDigest": assessment["planDigest"], "treeDigest": observations["treeDigest"],
+            "environmentDigest": observations["environmentDigest"],
+            "failures": [{"id": r["id"], "runnerRef": r["runnerRef"], "outcome": r["outcome"]} for r in failures],
+            "authorized": False, "runtimeVerified": False}
+
+
 def main():
     try:
         raw=sys.stdin.buffer.read(MAX+1)
         if len(raw)>MAX: raise ValueError("input too large")
         v=json.loads(raw)
-        if isinstance(v,dict) and set(v)=={"input","previousPlan","observations"}:
+        if isinstance(v,dict) and set(v)=={"plan","observations","flowContext"}:
+            result=flow_observation(v)
+        elif isinstance(v,dict) and set(v)=={"input","previousPlan","observations"}:
             result=replan(v)
         elif isinstance(v,dict) and set(v)=={"plan","observations"}:
             result=receipts(v["plan"],v["observations"])
