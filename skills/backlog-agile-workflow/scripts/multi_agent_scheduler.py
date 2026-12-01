@@ -13,7 +13,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-from multi_agent import _resources, conflict_with_active, scope_conflict, task_candidate, task_state
+from multi_agent import _resources, conflict_with_active, contract_digest, scope_conflict, task_candidate, task_state
 
 
 class InvalidPlan(ValueError):
@@ -167,16 +167,17 @@ OBSERVATION_ACTIONS = {
     "evidence-stale": "VERIFY_REMAINING",
     "ready-to-close": "RECONCILE_ACCEPTANCE",
     "stalled": "INVESTIGATE_BLOCKER",
+    "yield-needed": "REQUEST_YIELD",
 }
 
 
-def _observations(payload, targets, states):
+def _observations(payload, targets, states, details):
     rows = payload.get("flowObservations", {})
     if not isinstance(rows, dict) or set(rows) - targets:
         raise InvalidPlan("Flow observations must refer to scoped tasks")
     result = {}
     for tid, row in rows.items():
-        required = {"kind", "generation", "evidenceRef", "resumeWhen"}
+        required = {"kind", "generation", "contractDigest", "evidenceRef", "resumeWhen"}
         optional = {"operationRef", "remainingChecks", "remainingCostMs"}
         if not isinstance(row, dict) or required - set(row) or set(row) - required - optional:
             raise InvalidPlan("Malformed flow observation")
@@ -196,7 +197,15 @@ def _observations(payload, targets, states):
         cost = row.get("remainingCostMs")
         if cost is not None and (type(cost) is not int or cost < 0):
             raise InvalidPlan("Invalid observed cost")
-        result[tid] = (row if row["generation"] == states[tid]["generation"] else
+        pin = row["contractDigest"]
+        if not isinstance(pin, str) or len(pin) != 71 or not pin.startswith("sha256:") or any(c not in "0123456789abcdef" for c in pin[7:]):
+            raise InvalidPlan("Invalid observation contract digest")
+        try:
+            current_pin = contract_digest(details[tid])
+        except ValueError:
+            current_pin = None
+        current = row["generation"] == states[tid]["generation"] and pin == current_pin
+        result[tid] = (row if current else
                        {"kind": "stale-observation", "generation": states[tid]["generation"]})
     return result
 
@@ -228,6 +237,8 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
         elif tid in observations:
             observation = observations[tid]
             action = OBSERVATION_ACTIONS.get(observation["kind"], "INVESTIGATE_BLOCKER")
+            if action == "REQUEST_YIELD" and state["phase"] != "ACTIVE":
+                action = "RECONCILE_OWNERSHIP"
             reason = observation["kind"].upper().replace("-", "_")
             extra = {"observation": observation, "owner": state["owner"]}
         elif state["phase"] in {"ACTIVE", "YIELD_REQUESTED"}:
@@ -251,7 +262,7 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
                         "authority": "PROPOSAL_ONLY", **extra})
     order = {"RECONCILE_INTEGRATION": 0, "RECONCILE_ACCEPTANCE": 0, "ADOPT_OPERATION": 0,
              "VERIFY_REMAINING": 1, "RECONCILE_ALTERNATIVE": 1, "RECONCILE_OWNERSHIP": 1,
-             "IMPLEMENT": 2, "INVESTIGATE_BLOCKER": 3, "ESCALATE": 3,
+             "IMPLEMENT": 2, "REQUEST_YIELD": 1, "INVESTIGATE_BLOCKER": 3, "ESCALATE": 3,
              "OBSERVE_OWNER": 4, "AWAIT_CONDITION": 5}
     priority = {"critical": 0, "high": 1, "medium": 2, "low": 3}
     def action_key(r):
@@ -332,7 +343,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     states = {tid: task_state(details[tid]) for tid in ids}
     targets = set(goal["taskIds"]) if goal else set(ids)
     outstanding = _outstanding(goal, tasks, states) if goal else set()
-    observations = _observations(payload, targets, states) if goal else {}
+    observations = _observations(payload, targets, states, details) if goal else {}
     if not goal and "flowObservations" in payload:
         raise InvalidPlan("Flow observations require a scoped goal")
     impact = _impact(tasks, next_tasks, depth, outstanding) if goal else {}
@@ -411,6 +422,11 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
                             "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
     flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations),
             "cycles": cycles} if goal else {}
+    previous = payload.get("previousFrontierDigest")
+    if previous is not None:
+        if not goal or not isinstance(previous, str) or len(previous) != 64 or any(c not in "0123456789abcdef" for c in previous):
+            raise InvalidPlan("Invalid previous frontier digest")
+        flow["flow"]["frontierChanged"] = previous != flow["flow"]["frontierDigest"]
     return {"kind": "multi-agent-proposal-v1", "status": "PROPOSAL_ONLY",
             **flow, "assignments": assignments, "skipped": skipped, "integrationCandidates": integration, "pendingIntegrations": pending, "_links": [
                 {"rel": "claim", "href": "references/lenses/multi-agent-coordination.md"},

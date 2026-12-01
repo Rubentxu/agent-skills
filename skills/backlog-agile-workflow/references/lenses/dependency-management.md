@@ -9,3 +9,21 @@
 **Salida:** desbloqueo técnico o eliminación de dependencia artificial registrada solo en Backlog.md.
 
 Distinguir contrato de implementación utilizable en una revisión candidata de entrega en destino. El planificador y claim bloquean dependientes de una entrega coordinada todavía pendiente aunque isReady sea true. Para trabajar sobre una base intermedia antes de Done, crear un slice explícito de implementación con base y destino autorizados y comprobados; no falsear Done para saltar el DAG. No habilitar por defecto excepciones ambiguas a isReady.
+
+
+## Condiciones por fase, no excepciones implícitas al DAG
+
+Distinguir la capacidad requerida para preparar, construir, verificar, integrar
+o publicar: contrato, candidato inmutable, integración, artefacto exacto,
+evidencia o release. Registrar únicamente la condición real en la tarea y
+decisiones nativas. Si una actividad independiente de solo lectura puede
+adelantarse, proponerla sin adquirir otro claim; para código, usar un slice
+explícito autorizado y el claim normal. No alterar isReady ni retirar
+dependencias por conveniencia.
+
+Una alternativa temporal (por ejemplo un RC publicado para verificar un
+consumidor) debe estar respaldada por una decisión humana verificable:
+propósito, identidad/digest, efectos permitidos y prohibidos, condición de
+expiración y reconciliación. Una autorización de compilar/verificar no
+autoriza publicar, retaggear ni promover. Si cambia un límite o falta
+evidencia, escalar; no inventar una aprobación.

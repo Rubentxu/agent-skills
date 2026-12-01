@@ -120,6 +120,27 @@ class RouterTests(unittest.TestCase):
         self.assertIn("accept-after-authority-check", rels(route(v | {"phase": "accept", "evidence": "sufficient", "review": "none"})))
         with self.assertRaises(ValueError): route(s | {"workflowProfile": "invented"})
 
+    def test_goal_replans_without_releasing_pending_writer(self):
+        r = route(state(taskId=None, goalMode="drain-backlog"))
+        self.assertIn("plan-goal", rels(r))
+        self.assertNotIn("select-task", rels(r))
+        s = state(phase="running", ownership="active", signal="pending", goalMode="drain-backlog")
+        r = route(s)
+        self.assertEqual(r["decision"], "WAIT_PENDING")
+        self.assertIn("replan-independent", rels(r))
+        self.assertNotIn("delegate-after-preflight", rels(r))
+        self.assertFalse(r["authorized"])
+        self.assertNotIn("replan-independent", rels(route(s | {"budgetRemaining": 0})))
+
+    def test_flow_resolver_requires_observed_read_only_capability(self):
+        s = state(phase="running", ownership="active", signal="stalled", goalMode="unblock",
+                  blockerRef="observed:failure", capabilities={"fresh": True, "explorationReadOnly": True})
+        r = route(s)
+        self.assertIn("delegate-flow-resolver", rels(r))
+        self.assertNotIn("delegate-after-preflight", rels(r))
+        for change in ({"capabilities": {"fresh": True}}, {"ownership": "unknown"}, {"budgetRemaining": 0}):
+            self.assertNotIn("delegate-flow-resolver", rels(route(s | change)))
+
     def test_strict_inputs(self):
         for change in ({"capabilities": {"fresh": "yes"}}, {"phase": []}, {"budgetRemaining": True}, {"taskId": None, "phase": "running"}, {"schemaVersion": True}, {"extra": 1}):
             with self.assertRaises(ValueError):

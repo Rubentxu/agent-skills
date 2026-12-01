@@ -15,6 +15,16 @@ Intenciones autodescubiertas: `coordinate-work|schedule-work|claim-task|yield-ta
 
 Si `available_skills` confirma `delegated-task-loop` o `supervised-task-loop`, navegar a ellas para journal, relevo y observación de workers. No duplicar sus contratos ni instalar servicios. Un timeout no demuestra parada; `QUARANTINED` sigue reservando recursos hasta recuperación con evidencia.
 
+## Objetivos y recuperación del flujo
+
+Para completar un hito, vaciar el backlog autorizado o alcanzar una release,
+usar `schedule-work` con `goal` explícito en el planificador existente.
+Priorizar adopción, integración, evidencia restante y desbloqueo transitivo
+antes de repetir trabajo. Seguir [coordinación](references/lenses/multi-agent-coordination.md)
+y [recuperación](references/lenses/flow-recovery.md). Una propuesta no es un
+claim; no cambiar el tablero ni liberar reservas por una espera. Sin objetivo
+explícito se conserva la selección existente.
+
 ## La tarea dirige el workflow
 
 Usar [transiciones](references/lenses/board-transitions.md) y [coordinación](references/lenses/multi-agent-coordination.md) para registrar valor y estado operativo en la tarea. AC/DoD y destino guían el perfil del workflow; etiquetas phase:*, wait:* y workflow:* son índices opcionales, no locks ni permisos. Delegar refinamiento, plan y contraste técnico mediante las skills instaladas; el supervisor coordina. Registrar únicamente cambios materiales, referencias a resultados y próxima acción. No migrar columnas ni añadir eventos incompatibles sin acuerdo.

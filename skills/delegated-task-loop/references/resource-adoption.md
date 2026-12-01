@@ -11,3 +11,11 @@ No hay daemon, sondeo continuo ni nuevo scheduler. Reconciliar al recuperar, al 
 ## Operaciones de verificación
 
 Antes de ejecutar un gate, consultar los recibos del proveedor y las operaciones vivas observables. La equivalencia requiere repositorio, revisión/árbol efectivo, dependencias, selectores, entorno, artefacto y autoridad compatibles; el nombre del gate o el comando no bastan. Una operación equivalente autorizada se observa/adopta con su identidad nativa y resultado esperado, no se relanza. Tras terminar comprobar evidencia primaria; si el resultado no cubre una garantía, solo ejecutar lo pendiente. El supervisor conserva coordinación, no necesita investigar código para esperar una señal. Si el host no puede observar o adoptar, declarar limitación; no prometer exclusividad.
+
+
+Para recursos temporales (build, namespace, entorno de certificación), separar
+conceptualmente el claim de escritura de la exclusividad de la operación.
+Usar un mecanismo efectivo del host/proveedor solo si está observado y protege
+todos los consumidores. Registrar operación y condición de reanudación en el
+checkpoint existente. No simular liberación parcial de scopes del claim v1:
+si no existe exclusividad comprobable por fase, retener scopes completos.

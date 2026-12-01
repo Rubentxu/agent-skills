@@ -24,3 +24,26 @@ Para la aceptación, delegate-technical-verification requiere fresh y reviewRead
 El tablero contiene fase, espera, candidato y referencias a evidencias mediante campos nativos y eventos existentes; las etiquetas son índices. No copiar logs ni planes completos si ya están en el proveedor. El supervisor usa resultado compacto (taskId, revision, garantías pendientes, próxima acción, evidencia y operationRef). PENDING no libera efectos vivos. Adoptar por identidad y revalidar al recibir resultado. Continuar trabajo independiente autorizado sin bloquear por documentación ni por espera ajena. Mantener CAS, fencing y límites de autonomía. No introducir eventos nuevos incompatibles con instalaciones antiguas.
 
 Consultar [navegación](workflow-navigation.md), [composición](skill-composition.md), [handoff](handoff-engineering.md) y [verificación](proportional-verification.md) solo según la acción disponible.
+
+
+## Objetivos amplios y Flow Resolver
+
+Con goalMode observado, el router ofrece plan-goal (schedule-work del proveedor
+Backlog) en vez de seleccionar solo una tarea lista. En PENDING, mantiene
+WAIT_PENDING y las reservas y ofrece replan-independent cuando hay presupuesto;
+solo otros workers con ámbitos compatibles y claims confirmados pueden avanzar.
+Tras resultado, reconciliar primero y refrescar autoridad antes de replanificar.
+No relanzar operaciones por cambiar de agente. Usar frontierChanged únicamente
+para evitar repetir análisis sin novedad, no para saltarse checks.
+
+Flow Resolver es un rol fresco de exploración de solo lectura, no una skill,
+servicio ni autoridad adicional. Solo se ofrece con blockerRef observado,
+presupuesto, fresh y explorationReadOnly confirmados. Brief mínimo: objetivo,
+taskId y digest, generación, bloqueo observado, intentos anteriores,
+referencias permitidas, pregunta falsable, presupuesto y resultado esperado.
+Devuelve causa y evidencia, alternativa mínima, tareas afectadas y condición de
+reanudación; si no hay prueba, UNKNOWN. No escribe, cambia AC, dependencias,
+claims ni publica. El supervisor utiliza el contrato read-only existente
+y solicita ejecución autorizada separada si hace falta. No invocar por
+costumbre ante una espera conocida; sin capacidad real, NOT_RUN o diagnóstico
+acotado autorizado.

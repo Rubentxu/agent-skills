@@ -27,3 +27,12 @@ Identificar invocaciones equivalentes por comando, cwd, inputs relevantes, confi
 ## Replanificación entre revisiones
 
 El contrato replan existente acepta scopeProofs en observations. Si ambos planes son bounded y el instrumento y todas sus garantías son idénticos, conserva el recibo original y la prueba de alcance vigente; no cambia el treeDigest histórico. La prueba debe ligar checkDigest, árbol origen/destino y huella completa de dependencias del check (fuentes, tests, fixtures, configuración, toolchain, resolución y artefactos); debe provenir de un proveedor autorizado y cubrir también entradas nuevas/eliminadas. Un nombre de módulo, diff parcial o huella de archivos conocidos sin inventario completo no constituye prueba de equivalencia. El compilador valida estructura/coherencia, no autentica el origen ni observa el repositorio. Mandatory/globalGate/independent siempre se reejecutan al cambiar árbol, y un cambio de entorno invalida reutilización. Si existe FAIL/BLOCKED anterior, requiresFailureTriage exige resolverlo explícitamente antes de aceptar, aunque el assessment de cobertura tenga candidatos suficientes. No promover recibos de otro plan a PASS ni usar replan para retirar garantías obligatorias.
+
+
+Para planificar un objetivo de varias tareas, transmitir al coordinador solo
+referencia al assessment original, IDs de remainingChecks y coste restante
+observado (null si desconocido), con contrato y generación de la tarea. La
+proyección de flujo puede recomendar VERIFY_REMAINING antes de reimplementar;
+no transforma recibos en PASS, no cambia el plan ni autoriza ejecución.
+Compartir preparación o descargas por digest solo si son realmente equivalentes
+y el aislamiento y las políticas lo permiten; preservar cada AC y destino.

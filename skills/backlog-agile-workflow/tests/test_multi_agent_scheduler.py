@@ -133,10 +133,15 @@ class FlowGoalTests(unittest.TestCase):
 
     def test_wait_and_remaining_verification_are_not_new_writers(self):
         packet = self.goal([row("A"), row("B"), row("C")])
+        from multi_agent import contract_digest
+        for detail in packet["details"].values():
+            detail.update(description="Deliver", acceptanceCriteria=["observable"], definitionOfDone=[])
+        pin_a = contract_digest(packet["details"]["A"])
+        pin_b = contract_digest(packet["details"]["B"])
         packet["flowObservations"] = {
-            "A": {"kind": "operation-pending", "generation": 0, "evidenceRef": "run:1",
+            "A": {"kind": "operation-pending", "generation": 0, "contractDigest": pin_a, "evidenceRef": "run:1",
                   "operationRef": "native:1", "resumeWhen": "run finishes"},
-            "B": {"kind": "remaining-verification", "generation": 0, "evidenceRef": "plan:1",
+            "B": {"kind": "remaining-verification", "generation": 0, "contractDigest": pin_b, "evidenceRef": "plan:1",
                   "remainingChecks": ["ac2"], "resumeWhen": "ac2 observed", "remainingCostMs": 1000}}
         result = schedule(packet)
         self.assertEqual([a["taskId"] for a in result["assignments"]], ["C"])
@@ -144,6 +149,12 @@ class FlowGoalTests(unittest.TestCase):
         self.assertEqual(actions["A"]["action"], "ADOPT_OPERATION")
         self.assertEqual(actions["B"]["action"], "VERIFY_REMAINING")
         self.assertEqual(actions["B"]["observation"]["remainingChecks"], ["ac2"])
+        packet["previousFrontierDigest"] = result["flow"]["frontierDigest"]
+        self.assertFalse(schedule(packet)["flow"]["frontierChanged"])
+        packet["details"]["B"]["acceptanceCriteria"] = ["changed"]
+        self.assertTrue(schedule(packet)["flow"]["frontierChanged"])
+        self.assertEqual(next(a for a in schedule(packet)["flow"]["actions"] if a["taskId"] == "B")["reason"],
+                         "STALE_OBSERVATION")
         packet["flowObservations"]["A"]["generation"] = 1
         self.assertEqual(next(a for a in schedule(packet)["flow"]["actions"] if a["taskId"] == "A")["reason"],
                          "STALE_OBSERVATION")
