@@ -166,6 +166,37 @@ class FlowGoalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             schedule(packet)
 
+    def test_root_blocker_deduplicates_diamond_and_ignores_finished_parent(self):
+        items = [row("A"), row("B", ["A"], ready=False),
+                 row("C", ["A"], ready=False), row("D", ["B", "C", "E"], ready=False),
+                 row("E", status="Done")]
+        result = schedule(self.goal(items))
+        self.assertEqual(result["flow"]["rootBlockers"], [
+            {"dependencyId": "A", "blockedTargetCount": 3, "action": "IMPLEMENT",
+             "reason": "CLAIM_CANDIDATE", "authority": "PROPOSAL_ONLY"}])
+        self.assertNotIn("E", [r["dependencyId"] for r in result["flow"]["dependencyBlockers"]])
+
+    def test_final_task_is_deferred_without_mutating_dependencies(self):
+        items = [row("A"), row("R", priority="critical")]
+        packet = self.goal(items, finalTaskIds=["R"])
+        result = schedule(packet)
+        self.assertEqual([a["taskId"] for a in result["assignments"]], ["A"])
+        self.assertEqual(result["flow"]["deferredFinalTasks"], ["R"])
+        self.assertEqual(next(a for a in result["flow"]["actions"] if a["taskId"] == "R")["reason"],
+                         "GOAL_FINALIZATION_ORDER")
+        packet["taskList"]["tasks"][0]["status"] = "Done"
+        packet["details"]["A"]["status"] = "Done"
+        self.assertEqual([a["taskId"] for a in schedule(packet)["assignments"]], ["R"])
+        self.assertEqual(items[1]["dependencies"], [])
+
+    def test_outside_goal_root_does_not_expand_scope(self):
+        items = [row("A"), row("B", ["A"], ready=False), row("C", ["B"], ready=False)]
+        result = schedule(self.goal(items, ["B", "C"]))
+        self.assertEqual(result["assignments"], [])
+        self.assertEqual(result["flow"]["rootBlockers"][0]["dependencyId"], "A")
+        self.assertEqual(result["flow"]["rootBlockers"][0]["blockedTargetCount"], 2)
+        self.assertEqual(result["flow"]["rootBlockers"][0]["action"], "RECONCILE_DEPENDENCY")
+
     def test_preserve_specialist(self):
         packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
         packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},

@@ -64,3 +64,11 @@ Si la causa requiere razonamiento técnico (dos intentos estériles, arista
 sospechosa o alternativa material), delegar un Flow Resolver de solo lectura
 si el host y la skill de delegación lo permiten. No exigirlo para esperas
 conocidas, ni crear una tarea nueva por cada bloqueo.
+
+
+Usar rootBlockers para elegir una investigación de causa compartida
+antes de repetir diagnósticos por cada dependiente. Las raíces fuera de
+alcance o de una instantánea observada requieren recuperar autoridad y
+evidencia; no se consideran satisfechas. Las tareas finales explícitas
+se difieren en el plan sin modificar el DAG. Las esperas por recursos
+indican la condición de reanudación, no una hora inventada.

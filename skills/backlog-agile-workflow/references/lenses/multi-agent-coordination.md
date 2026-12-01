@@ -91,3 +91,23 @@ INVESTIGATE_BLOCKER → flow-recovery; AWAIT_CONDITION / OBSERVE_OWNER → obser
 y continuar trabajo compatible; ESCALATE → recuperar autorización. No
 interpretar la lista como permiso para liberar scopes ni como ejecución en
 orden obligatorio. Revalidar antes de cada efecto.
+
+
+### Frontera causal y tareas de cierre
+
+`rootBlockers` agrupa los bloqueos de dependencias observados hasta la
+primera condición no explicada por otra espera. `blockedTargetCount`
+deduplica tareas afectadas por un diamante; no demuestra que todos los
+dependientes estarán listos tras resolver una sola raíz. Si la raíz queda
+fuera del objetivo o no se observa, RECONCILE_DEPENDENCY pide investigar
+sin reclamarla. No se inventan aristas por recursos ni se elimina el
+fail-closed del claim.
+
+Si una instrucción humana exige que una release u otra tarea se ejecute
+al final, añadir `finalTaskIds` (subconjunto explícito de taskIds) al
+goal. Solo se ofrecen nuevas asignaciones para esas tareas cuando no
+quedan otras tareas objetivo pendientes. No añadir aristas por orden de
+ejecución ni inferir esta regla del nombre de una tarea. Si ya hay
+operaciones o candidatos de cierre, observar y reconciliar sin publicar
+ni liberar por la proyección. Esta es una restricción de planificación;
+la autorización y las precondiciones de publicación conservan su propio gate.
