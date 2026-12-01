@@ -204,13 +204,17 @@ def flow_observation(plan, workload, receipt):
     control_states = [outcome(row) for row in controls.values()]
     results = receipt["taskResults"]
     obj(results, [t["id"] for t in workload["tasks"]])
-    accepted = sum(outcome(row) == "PASS" for row in results.values())
-    if trial["metrics"].get("acceptedTasks") != accepted:
-        raise ValueError("accepted task count must match per-task evidence")
+    task_states = [outcome(row) for row in results.values()]
+    accepted = task_states.count("PASS")
+    if "acceptedTasks" in trial["metrics"]:
+        if trial["metrics"]["acceptedTasks"] != accepted:
+            raise ValueError("accepted task count must match per-task evidence")
+    elif any(s != "NOT_RUN" for s in task_states):
+        raise ValueError("observed task outcomes require accepted task count")
     passed = accepted == case["maxTasks"] and all(s == "PASS" for s in control_states)
     if trial["acceptance"] == "pass" and not passed:
         raise ValueError("passing trial requires all controls and task evidence")
-    if trial["acceptance"] == "unknown" and "FAIL" in control_states:
+    if trial["acceptance"] == "unknown" and "FAIL" in control_states + task_states:
         raise ValueError("observed control failure cannot be hidden as unknown")
     return {"observation": obs, "status": "REPORTED_EVIDENCE_ONLY",
             "runtimeVerified": False, "authorized": False,

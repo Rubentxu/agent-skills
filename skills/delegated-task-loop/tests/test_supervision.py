@@ -130,6 +130,8 @@ class SupervisionTests(unittest.TestCase):
              "proposal":{"kind":"multi-agent-proposal-v1","status":"PROPOSAL_ONLY","flow":flow},
              "proposalRef":"host:plan","previousHandled":None}
         self.assertEqual(flow_frontier(req)["decision"],"AWAIT_OBSERVED_CONDITIONS")
+        flow["actions"][0].update(action="INVESTIGATE_BLOCKER",reason="CYCLIC_DEPENDENCY_REGION")
+        self.assertEqual(flow_frontier(req)["decision"],"ROUTE_ACTIONS")
         flow["actions"][0]["action"]="IMPLEMENT"
         with self.assertRaises(ValueError):
             flow_frontier(req)

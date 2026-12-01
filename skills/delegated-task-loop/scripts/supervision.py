@@ -206,9 +206,10 @@ def flow_frontier(request):
         entry = {"taskId": tid, "action": action}
         if action in FLOW_WAIT:
             waiting.append(entry)
-        elif tid in deferred:
-            # Even a corrupted external proposal must not offer a deferred
-            # final task to the native host.
+        elif tid in deferred and not (action == "INVESTIGATE_BLOCKER" and
+                                       row.get("reason") == "CYCLIC_DEPENDENCY_REGION"):
+            # Diagnose a cycle involving a final task, but never offer its
+            # implementation or publication before non-final work completes.
             raise ValueError("deferred final task has actionable proposal")
         else:
             action_refs.append(entry)
