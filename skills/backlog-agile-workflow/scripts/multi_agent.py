@@ -26,7 +26,7 @@ RESOURCE = re.compile(r"^(repo|api|k8s|test|service)://[A-Za-z0-9._/@:+*=-]+$")
 ID = re.compile(r"^[A-Za-z0-9_.:@/-]{1,160}$")
 EVENTS = frozenset({"CLAIM", "HEARTBEAT", "PROGRESS", "YIELD_REQUESTED",
                     "YIELD_ACK", "YIELD_DEFERRED", "CHECKPOINT_READY",
-                    "RELEASE", "QUARANTINE", "RECOVER", "DELIVER", "ADOPT", "COMPLETE"})
+                    "RELEASE", "QUARANTINE", "RECOVER", "DELIVER", "ADOPT", "COMPLETE", "ACQUIRE_SCOPES", "RELEASE_SCOPES"})
 
 
 class Conflict(ValueError):
@@ -133,7 +133,7 @@ def _event(obj: Any) -> dict[str, Any]:
         _id(obj.get(key), key)
     utc(obj.get("at"))
     t = obj["type"]
-    if t in {"CLAIM", "HEARTBEAT", "PROGRESS", "YIELD_ACK", "YIELD_DEFERRED", "CHECKPOINT_READY", "RELEASE", "DELIVER", "ADOPT", "COMPLETE"}:
+    if t in {"CLAIM", "HEARTBEAT", "PROGRESS", "YIELD_ACK", "YIELD_DEFERRED", "CHECKPOINT_READY", "RELEASE", "DELIVER", "ADOPT", "COMPLETE", "ACQUIRE_SCOPES", "RELEASE_SCOPES"}:
         _id(obj.get("claimId"), "claimId")
     if t in {"CLAIM", "ADOPT"}:
         _resources(obj.get("resources"))
@@ -149,6 +149,13 @@ def _event(obj: Any) -> dict[str, Any]:
             for field in ("originalStatus", "workingStatus"):
                 if not isinstance(obj.get(field), str) or not obj[field].strip() or len(obj[field]) > 120:
                     raise ValueError("Invalid claim status: " + field)
+    elif t in {"ACQUIRE_SCOPES", "RELEASE_SCOPES"}:
+        if not _resources(obj.get("resources")):
+            raise ValueError("Nonempty temporary scope batch required")
+        if not isinstance(obj.get("evidenceRef"), str) or not obj["evidenceRef"].strip():
+            raise ValueError("Temporary scope observation required")
+        if t == "RELEASE_SCOPES" and obj.get("resourcesClear") is not True:
+            raise ValueError("Temporary scopes require confirmed clear inventory")
     elif t == "HEARTBEAT":
         utc(obj.get("leaseUntil"))
     elif t in {"RELEASE", "RECOVER", "DELIVER", "COMPLETE"}:
@@ -203,7 +210,7 @@ def parse_comments(comments: Any) -> list[dict[str, Any]]:
 def replay(events: list[dict[str, Any]]) -> dict[str, Any]:
     """Replay events in persisted comment order. No derived status grants permission."""
     state: dict[str, Any] = {"generation": 0, "owner": None, "claimId": None,
-                             "leaseUntil": None, "resources": [], "phase": "AVAILABLE",
+                             "leaseUntil": None, "resources": [], "temporaryScopes": [], "phase": "AVAILABLE",
                              "lastHeartbeatAt": None, "lastProgressAt": None,
                              "checkpointRef": None, "requestId": None, "claimAt": None, "lastReason": None, "requestStatus": None,
                              "originalStatus": None, "workingStatus": None, "candidate": None, "contractDigest": None, "deliveryIntent": None, "integrationOwner": False, "completion": None}
@@ -216,7 +223,7 @@ def replay(events: list[dict[str, Any]]) -> dict[str, Any]:
             if state["phase"] != required_phase or gen != prev + 1:
                 raise Conflict("Conflicting claim or stale generation")
             state.update(owner=actor, claimId=ev["claimId"], generation=gen,
-                         resources=_resources(ev["resources"]), leaseUntil=ev["leaseUntil"],
+                         resources=_resources(ev["resources"]), temporaryScopes=[], leaseUntil=ev["leaseUntil"],
                          lastHeartbeatAt=ev["at"], claimAt=ev["at"], lastProgressAt=None,
                          requestId=None, lastReason=None, requestStatus=None, phase="ACTIVE",
                          originalStatus=ev.get("originalStatus"), workingStatus=ev.get("workingStatus"),
@@ -241,12 +248,27 @@ def replay(events: list[dict[str, Any]]) -> dict[str, Any]:
             if state["phase"] != "QUARANTINED":
                 raise Conflict("Recovery requires quarantine")
             state.update(phase="AWAITING_INTEGRATION" if state["candidate"] else "AVAILABLE", owner=None, claimId=None,
-                         leaseUntil=None, resources=[], requestId=None,
+                         leaseUntil=None, resources=[], temporaryScopes=[], requestId=None,
                          originalStatus=None, workingStatus=None)
             continue
         if state["phase"] not in {"ACTIVE", "YIELD_REQUESTED"} or actor != state["owner"] or ev.get("claimId") != state["claimId"]:
             raise Conflict("Not current claim owner")
-        if t == "HEARTBEAT":
+        if t == "ACQUIRE_SCOPES":
+            if state["phase"] != "ACTIVE" or not state["leaseUntil"] or utc(ev["at"]) >= utc(state["leaseUntil"]):
+                raise Conflict("Current active claim required for temporary scopes")
+            if state["temporaryScopes"]:
+                raise Conflict("Release previous temporary batch before acquiring another")
+            scopes = _resources(ev["resources"])
+            if any(scope_conflict(a, b) for a in scopes for b in state["resources"]):
+                raise Conflict("Temporary scopes overlap permanent reservation")
+            state["resources"] = _resources(state["resources"] + scopes)
+            state["temporaryScopes"] = scopes
+        elif t == "RELEASE_SCOPES":
+            if _resources(ev["resources"]) != state["temporaryScopes"]:
+                raise Conflict("Release must match whole temporary batch")
+            state["resources"] = [s for s in state["resources"] if s not in state["temporaryScopes"]]
+            state["temporaryScopes"] = []
+        elif t == "HEARTBEAT":
             if utc(ev["leaseUntil"]) <= utc(ev["at"]):
                 raise Conflict("Heartbeat must extend future lease")
             state.update(lastHeartbeatAt=ev["at"], leaseUntil=ev["leaseUntil"])
@@ -263,6 +285,8 @@ def replay(events: list[dict[str, Any]]) -> dict[str, Any]:
                 raise Conflict("Stale or missing yield request to defer")
             state["requestStatus"] = "DEFERRED"
         elif t == "DELIVER":
+            if state["temporaryScopes"]:
+                raise Conflict("Reconcile temporary scopes before delivery")
             if state["phase"] != "ACTIVE" or not state["contractDigest"] or ev["candidate"]["contractDigest"] != state["contractDigest"]:
                 raise Conflict("Candidate requires unchanged claimed contract")
             intent = state["deliveryIntent"]
@@ -273,11 +297,15 @@ def replay(events: list[dict[str, Any]]) -> dict[str, Any]:
             state.update(phase="AWAITING_INTEGRATION", candidate=ev["candidate"], owner=None,
                          claimId=None, resources=[], leaseUntil=None, checkpointRef=ev["evidenceRef"])
         elif t == "COMPLETE":
+            if state["temporaryScopes"]:
+                raise Conflict("Reconcile temporary scopes before completion")
             if state["phase"] != "ACTIVE" or not state["integrationOwner"] or state["candidate"] is None:
                 raise Conflict("Completion requires adopted candidate")
             state.update(phase="COMPLETED", completion=ev, owner=None, claimId=None,
                          resources=[], leaseUntil=None)
         elif t == "RELEASE":
+            if state["temporaryScopes"]:
+                raise Conflict("Reconcile temporary scopes before releasing task")
             state.update(phase="AWAITING_INTEGRATION" if state["candidate"] else "AVAILABLE", owner=None, claimId=None, resources=[],
                          leaseUntil=None, requestId=None, requestStatus=None,
                          originalStatus=None, workingStatus=None)

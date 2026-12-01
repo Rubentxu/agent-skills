@@ -117,6 +117,34 @@ class DistributedSmoke(unittest.TestCase):
         ok = self.cli_call("claim", dependency_terminal_status=["Done"], **common)
         self.assertEqual(ok.returncode, 0, ok.stderr)
 
+    def test_temporary_scope_batch_preserves_permanent_claim_and_fences_conflict(self):
+        initial = self.root / "initial"
+        p = initial / "backlog/tasks/task-1.json"
+        task = json.loads(p.read_text())
+        (p.parent / "task-2.json").write_text(json.dumps(dict(task, id="TASK-2", path="backlog/tasks/task-2.json")))
+        git("add", ".", cwd=initial)
+        git("commit", "-m", "second task", cwd=initial)
+        git("push", "origin", "main", cwd=initial)
+        for i in (1, 2):
+            r = self.cli_call("claim", task=f"TASK-{i}", actor=f"w{i}", harness="test",
+                              claim_id=f"c{i}", event_id=f"claim{i}", lease_until="2026-11-22T11:30:00Z",
+                              resource=[f"repo://p/{i}"])
+            self.assertEqual(r.returncode, 0, r.stderr)
+        def phase(i, action, eid, resource, **extra):
+            return self.cli_call(action, task=f"TASK-{i}", actor=f"w{i}", claim_id=f"c{i}",
+                                 event_id=eid, generation=1, resource=[resource], evidence_ref="obs", **extra)
+        self.assertEqual(phase(1, "acquire-scopes", "a1", "test://p/build").returncode, 0)
+        self.assertNotEqual(phase(1, "acquire-scopes", "a2", "test://p/other").returncode, 0)
+        self.assertNotEqual(phase(2, "acquire-scopes", "b1", "test://p/build").returncode, 0)
+        self.assertNotEqual(phase(1, "release-scopes", "r0", "test://p/build").returncode, 0)
+        self.assertNotEqual(phase(1, "release-scopes", "r1", "repo://p/1", resources_clear=True).returncode, 0)
+        self.assertEqual(phase(1, "release-scopes", "r2", "test://p/build", resources_clear=True).returncode, 0)
+        self.assertEqual(phase(2, "acquire-scopes", "b2", "test://p/build").returncode, 0)
+        self.assertEqual(self.cli_call("verify", task="TASK-1", actor="w1", claim_id="c1",
+                                       generation=1, resource=["repo://p/1"]).returncode, 0)
+        self.assertNotEqual(self.cli_call("verify", task="TASK-1", actor="w1", claim_id="c1",
+                                          generation=1, resource=["test://p/build"]).returncode, 0)
+
     def test_claim_then_yield_checkpoint_and_release(self):
         first = self.cli_call("claim", task="TASK-1", actor="agent-a", harness="codex",
                 claim_id="c-1", event_id="e-1", lease_until="2026-11-22T11:30:00Z",

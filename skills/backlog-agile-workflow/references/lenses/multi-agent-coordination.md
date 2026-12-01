@@ -126,3 +126,21 @@ En claim, repetir `--dependency-terminal-status` por columna terminal
 observada; vuelve a consultar el padre en el clon CAS. Sin opción, sin vista,
 con estado no terminal o con coordinación no resuelta, sigue fail-closed.
 No inventar soporte de archivo en versiones CLI que no devuelvan la vista.
+
+
+### Reservas de operación por fase (opt-in)
+
+Después de actualizar **todas** las instancias cooperativas, el propietario
+vigente puede usar `acquire-scopes` / `release-scopes` con task, actor,
+claimId, generation, eventId, resource (repetible) y evidenceRef. El segundo
+exige resources-clear. ACQUIRE_SCOPES y RELEASE_SCOPES son nuevos eventos
+v1: clientes anteriores los rechazan (fail-closed); no activarlos en flotas
+mixtas. El claim permanente de escritura sigue intacto; solo se permite
+un lote temporal completo a la vez, sin hold-and-wait incremental. CAS
+comprueba conflictos con todos los propietarios antes de adquirir. La
+liberación debe coincidir exactamente con el lote, exige evidencia real de
+cese/adopción de efectos y no libera la tarea. Quarantine conserva ambas
+reservas; recover exige inventario completo. Deliver/complete/release
+requieren reconciliar primero los scopes temporales. Un scope de fase es
+exclusión cooperativa, no un semáforo del sistema operativo: el host/destino
+debe imponerla y observar el final de cada operación antes de liberar.

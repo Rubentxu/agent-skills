@@ -69,6 +69,8 @@ def main():
         # No latency threshold: two tasks and a local remote are not a scale benchmark.
         optimized = ["--shallow-authority", "--read-jobs", "2", "--measure"]
         original_tip = run(["git", "--git-dir", str(remote), "rev-parse", "main"]).stdout.strip()
+        snapshot = command("snapshot", "observer", "snapshot", [])
+        assert snapshot["authorityRevision"] == original_tip and len(snapshot["details"]) == 2
         baseline = command("triage", "observer", "read-base", ["--measure"])
         accelerated = command("triage", "observer", "read-opt", optimized)
         base_timing = baseline.pop("timing")
@@ -85,6 +87,24 @@ def main():
                          "--claim-id", "claim-other", "--lease-until", lease,
                          "--resource", "repo://canary/src"] + optimized, False, task_id=other_tid)
         assert denied["result"] == "REFUSED" and "Resource scopes conflict" in denied["reason"], denied
+        # A second writer can own independent code while the build resource is serialized.
+        independent = command("claim", "agent-b", "phase-claim", ["--harness", "claude",
+                              "--claim-id", "claim-other", "--lease-until", lease,
+                              "--resource", "repo://canary/other"], task_id=other_tid)
+        assert independent["result"] == "CONFIRMED"
+        def phase(action, actor, eid, claim_id, task_id, extra=(), success=True):
+            return command(action, actor, eid, ["--claim-id", claim_id, "--generation", "1",
+                           "--resource", "test://canary/build", "--evidence-ref", "canary:operation"] + list(extra),
+                           success, task_id=task_id)
+        phase("acquire-scopes", "agent-a", "phase-a", "claim-1", tid)
+        blocked = phase("acquire-scopes", "agent-b", "phase-b-denied", "claim-other", other_tid, success=False)
+        assert "Resource scopes conflict" in blocked["reason"]
+        phase("release-scopes", "agent-a", "phase-a-no-clear", "claim-1", tid, success=False)
+        phase("release-scopes", "agent-a", "phase-a-clear", "claim-1", tid, ["--resources-clear"])
+        phase("acquire-scopes", "agent-b", "phase-b", "claim-other", other_tid)
+        phase("release-scopes", "agent-b", "phase-b-clear", "claim-other", other_tid, ["--resources-clear"])
+        command("release", "agent-b", "phase-other-release", ["--claim-id", "claim-other",
+                "--generation", "1", "--resources-clear", "--evidence-ref", "stop-verified"], task_id=other_tid)
         command("verify", "agent-a", "evt-3", ["--claim-id", "claim-1", "--generation", "1"])
         command("yield-request", "supervisor", "evt-4", ["--reason", "quota_exhausted", "--generation", "1"])
         command("verify", "agent-a", "evt-5", ["--claim-id", "claim-1", "--generation", "1"], False)
@@ -99,7 +119,7 @@ def main():
                  "--lease-until", lease, "--resource", "repo://canary/src"] + optimized)
         assert second["result"] == "CONFIRMED" and second["generation"] == 2, second
         print(json.dumps({"status": "PASS", "taskId": tid, "generation": 2,
-                          "events": 9, "authority": str(remote),
+                          "baseLifecycleEvents": 9, "temporaryScopeExclusion": True, "authority": str(remote),
                           "optimizedReadEquivalence": True,
                           "optimizedCrossTaskConflictRefused": True,
                           "optimizedClaimConfirmed": True,
