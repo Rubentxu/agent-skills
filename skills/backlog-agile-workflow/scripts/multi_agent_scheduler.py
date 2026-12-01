@@ -118,7 +118,7 @@ def _goal(payload, ids):
     goal = payload.get("goal")
     if goal is None:
         return None
-    if not isinstance(goal, dict) or set(goal) - {"mode", "taskIds", "terminalStatuses", "unlockFirst"}:
+    if not isinstance(goal, dict) or set(goal) - {"mode", "taskIds", "terminalStatuses", "unlockFirst", "finalTaskIds"}:
         raise InvalidPlan("Invalid flow goal")
     if goal.get("mode") not in {"task", "milestone", "drain-backlog", "unblock", "release", "continuous"}:
         raise InvalidPlan("Invalid goal mode")
@@ -129,6 +129,10 @@ def _goal(payload, ids):
     if (not isinstance(terminal, list) or not terminal or
             any(not isinstance(t, str) or not t.strip() for t in terminal)):
         raise InvalidPlan("Goal requires observed terminal statuses")
+    finals = goal.get("finalTaskIds", [])
+    if (not isinstance(finals, list) or any(not isinstance(t, str) or t not in targets for t in finals)
+            or len(set(finals)) != len(finals)):
+        raise InvalidPlan("Final tasks must be unique members of the goal")
     if type(goal.get("unlockFirst", False)) is not bool:
         raise InvalidPlan("Invalid unlockFirst")
     return goal
@@ -149,12 +153,45 @@ def _impact(tasks, edges, depth, targets):
             for t in tasks}
 
 
+def _finished(task, state, terminal):
+    return (state["phase"] in {"AVAILABLE", "COMPLETED"} and
+            str(task.get("status")).casefold().strip() in terminal)
+
+
 def _outstanding(goal, tasks, states):
     targets = set(goal["taskIds"])
     terminal = {s.casefold().strip() for s in goal["terminalStatuses"]}
     return {t["id"] for t in tasks if t["id"] in targets and
-            (states[t["id"]]["phase"] not in {"AVAILABLE", "COMPLETED"} or
-             str(t.get("status")).casefold().strip() not in terminal)}
+            not _finished(t, states[t["id"]], terminal)}
+
+
+def _deferred(goal, outstanding):
+    finals = set(goal.get("finalTaskIds", []))
+    return outstanding & finals if outstanding - finals else set()
+
+
+def _dependency_roots(actions, depth):
+    """Propagate observed dependency waiters, without enumerating paths.
+    External or out-of-goal dependencies terminate traversal, not authority.
+    """
+    by_id = {a["taskId"]: a for a in actions}
+    waits_on = {tid: set(a["dependencies"]) for tid, a in by_id.items() if a.get("dependencies")}
+    bits = {tid: 1 << i for i, tid in enumerate(sorted(waits_on))}
+    affected = {}
+    for tid in sorted(waits_on, key=lambda t: depth.get(t, 0)):
+        mask = bits[tid] | affected.get(tid, 0)
+        for dep in waits_on[tid]:
+            affected[dep] = affected.get(dep, 0) | mask
+    roots = []
+    for dep, mask in affected.items():
+        if dep in waits_on:
+            continue
+        action = by_id.get(dep)
+        roots.append({"dependencyId": dep, "blockedTargetCount": mask.bit_count(),
+                      "action": action["action"] if action else "RECONCILE_DEPENDENCY",
+                      "reason": action["reason"] if action else "OUTSIDE_GOAL_OR_UNOBSERVED",
+                      "authority": "PROPOSAL_ONLY"})
+    return sorted(roots, key=lambda r: (-r["blockedTargetCount"], r["dependencyId"]))
 
 
 OBSERVATION_ACTIONS = {
@@ -215,6 +252,8 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
     targets = set(goal["taskIds"])
     by_id = {t["id"]: t for t in tasks}
     active = _outstanding(goal, tasks, states)
+    deferred = _deferred(goal, active)
+    terminal = {s.casefold().strip() for s in goal["terminalStatuses"]}
     pending = {r["taskId"]: r for r in integration}
     assigned = {r["taskId"]: r for r in assignments}
     reasons = {r["taskId"]: r for r in skipped}
@@ -226,6 +265,14 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
         extra = {}
         if tid not in depth:
             action, reason = "INVESTIGATE_BLOCKER", "CYCLIC_DEPENDENCY_REGION"
+        elif tid in deferred:
+            action, reason = "AWAIT_CONDITION", "GOAL_FINALIZATION_ORDER"
+            extra = {"resumeWhen": "All non-final goal tasks are delivered",
+                     "owner": state["owner"], "generation": state["generation"]}
+            if tid in pending:
+                extra["candidate"] = pending[tid]["candidate"]
+            if tid in observations:
+                extra["observation"] = observations[tid]
         elif tid in pending:
             action, reason = "RECONCILE_INTEGRATION", "EXISTING_DELIVERY_CANDIDATE"
             extra = {"candidate": pending[tid]["candidate"], "generation": state["generation"]}
@@ -249,9 +296,22 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
         elif reason in {"RESOURCE_BUSY", "BATCH_CONFLICT", "NO_ELIGIBLE_AGENT", "PRIORITIZE_INTEGRATION"}:
             action = "AWAIT_CONDITION"
             extra = {k: row[k] for k in ("conflictsWith",) if k in row}
+            extra["resumeWhen"] = {
+                "RESOURCE_BUSY": "Conflicting resources verified clear",
+                "BATCH_CONFLICT": "Compatible assignment or confirmed release",
+                "NO_ELIGIBLE_AGENT": "Eligible worker capacity observed",
+                "PRIORITIZE_INTEGRATION": "Integration backlog reconciled",
+            }[reason]
         elif reason in {"NOT_READY", "DEPENDENCY_DELIVERY_PENDING"}:
             action = "INVESTIGATE_BLOCKER"
             dependencies = row.get("dependencies", by_id[tid].get("dependencies") or [])
+            # Native isReady stays authoritative for dispatch. These filters
+            # only improve diagnosis, never override a failed claim.
+            if reason == "NOT_READY":
+                dependencies = [d for d in dependencies if d not in by_id or
+                                not _finished(by_id[d], states[d], terminal)]
+                if not dependencies:
+                    reason = "READINESS_UNKNOWN"
             extra = {"dependencies": dependencies,
                      "outsideGoal": [d for d in dependencies if d not in targets],
                      "unknownDependencies": [d for d in dependencies if d not in by_id]}
@@ -287,7 +347,8 @@ def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, inte
                 "dependencies": {tid: by_id[tid].get("dependencies") or [] for tid in sorted(targets)}}
     fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return {"mode": goal["mode"], "remaining": sorted(active), "actions": actions,
-            "dependencyBlockers": blockers, "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
+            "dependencyBlockers": blockers, "rootBlockers": _dependency_roots(actions, depth),
+            "deferredFinalTasks": sorted(deferred), "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
             "notice": "Revalidate authority, effects and evidence. A wait or ownership observation is not permission to release."}
 
 
@@ -323,6 +384,8 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         for field in ("status", "isReady", "archived", "assignees"):
             if t.get(field) != detail.get(field):
                 raise InvalidPlan("Task snapshot changed: " + field)
+        if "dependencies" in detail and (t.get("dependencies") or []) != (detail.get("dependencies") or []):
+            raise InvalidPlan("Task snapshot changed: dependencies")
     goal = _goal(payload, set(ids))
     next_tasks, depth, cycles = _graph(tasks)
     if cycles and goal is None:
@@ -347,6 +410,7 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     if not goal and "flowObservations" in payload:
         raise InvalidPlan("Flow observations require a scoped goal")
     impact = _impact(tasks, next_tasks, depth, outstanding) if goal else {}
+    deferred = _deferred(goal, outstanding) if goal else set()
     for task in tasks:
         state = states[task["id"]]
         if state["phase"] == "AWAITING_INTEGRATION":
@@ -366,6 +430,9 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         state = states[tid]
         if goal and (tid not in outstanding or tid not in depth):
             skipped.append({"taskId": tid, "reason": "OUTSIDE_GOAL_OR_TERMINAL" if tid not in outstanding else "CYCLIC_DEPENDENCY_REGION"})
+            continue
+        if tid in deferred:
+            skipped.append({"taskId": tid, "reason": "GOAL_FINALIZATION_ORDER"})
             continue
         if goal and tid in observations:
             skipped.append({"taskId": tid, "reason": "OBSERVATION_REQUIRES_RECONCILIATION"})
