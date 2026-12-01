@@ -17,3 +17,31 @@ Secuencia: observar evento → reducir → guardar projection → si wakeRecomme
 El filtro opera con hasta 64 eventos por lote y referencias de tamaño limitado, conserva solo cursor/último digest, último progreso, fingerprint/contador de fallo y un número acotado de alertas. Repetición exacta del último evento es idempotente; otros replays/huecos exigen reconciliación. No es un bus de eventos ni certifica la veracidad de inputs.
 
 Señales adicionales pending, silence y resource-drift proceden de [liveness](telemetry.md) y reconciliación observada; no terminan reservas. Un heartbeat no demuestra avance material.
+
+
+## Objetivos globales: conectar la frontera al mismo reductor
+
+Tras una señal material y la reconciliación de propiedad/operaciones, el
+supervisor del objetivo pide snapshot al proveedor Backlog y schedule-work.
+Cuando existe una nueva propuesta, pasar por stdin a supervision.py
+flow-frontier-input v1: schemaVersion, kind, snapshotRevision (tip Git
+observado), proposal (salida completa multi-agent-proposal-v1), proposalRef
+y previousHandled (null, o goalDigest/frontierDigest/checkpointRef).
+La propuesta debe llevar authorityRevision del mismo snapshot.
+El reductor devuelve ROUTE_ACTIONS en el orden del proveedor, o
+AWAIT_OBSERVED_CONDITIONS, WAIT_MATERIAL_CHANGE, RECONCILE_GOAL.
+Solo referencias a acciones, nunca ejecuta, cambia la planificación ni
+autoriza cierre. RECONCILE_GOAL pide evidencia final independiente,
+no acredita aceptación. Las acciones de espera no son lanzamientos.
+Si una acción es para otro escritor, respetar su propietario; no
+multiplicar el journal local, usar supervisores/slots nativos con
+aislamiento y claim global confirmado.
+
+El checkpoint anterior significa **frontera reconciliada**, no última
+propuesta vista. Registrar el digest después de reconciliar/adoptar
+operaciones, despachos y resultados; tras caída, revisar handles y
+claims antes de reconocer. Si un evento cambia recursos, contrato o
+evidencia, volver a observar el proveedor. Sin cambios materiales,
+esperar notificación nativa, no repetir el mismo razonamiento.
+Ninguna comparación de digest sustituye reconciliar una alerta de
+seguridad, liveness o cancelación; esos caminos conservan prioridad.

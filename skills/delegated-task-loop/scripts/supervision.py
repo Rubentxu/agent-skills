@@ -3,6 +3,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import re
 import sys
 
 MAX_BYTES = 65536
@@ -142,12 +143,113 @@ def project(request):
             "processed": s["cursor"] - initial_cursor, "wakeRecommended": bool(newly_seen or (acks and s["pending"])),
             "authorized": False, "runtimeVerified": False}
 
+FLOW_ACTIONS = {"RECONCILE_INTEGRATION", "RECONCILE_ACCEPTANCE", "ADOPT_OPERATION",
+                "VERIFY_REMAINING", "RECONCILE_ALTERNATIVE", "RECONCILE_OWNERSHIP",
+                "IMPLEMENT", "REQUEST_YIELD", "INVESTIGATE_BLOCKER", "ESCALATE",
+                "OBSERVE_OWNER", "AWAIT_CONDITION"}
+FLOW_WAIT = {"OBSERVE_OWNER", "AWAIT_CONDITION"}
+
+
+def flow_frontier(request):
+    """Route a reconciled global snapshot without becoming another scheduler.
+
+    previousHandled is an existing supervisor checkpoint, never the last
+    proposal merely seen. No launches, claims, releases or acceptance here.
+    """
+    fields(request, ("schemaVersion", "kind", "snapshotRevision", "proposal",
+                     "previousHandled", "proposalRef"))
+    if type(request["schemaVersion"]) is not int or request["schemaVersion"] != 1 or request["kind"] != "flow-frontier-input":
+        raise ValueError("invalid frontier input")
+    revision = request["snapshotRevision"]
+    if not isinstance(revision, str) or not re.fullmatch(r"(?:[a-f0-9]{40}|[a-f0-9]{64})", revision):
+        raise ValueError("observed authority revision required")
+    ref = string(request["proposalRef"], "proposal reference", 1024)
+    proposal = request["proposal"]
+    if not isinstance(proposal, dict) or proposal.get("kind") != "multi-agent-proposal-v1" or proposal.get("status") != "PROPOSAL_ONLY":
+        raise ValueError("expected advisory Backlog proposal")
+    flow = proposal.get("flow")
+    if not isinstance(flow, dict) or flow.get("authority") != "PROPOSAL_ONLY" or flow.get("authorityRevision") != revision:
+        raise ValueError("frontier does not match observed authority snapshot")
+
+    def pin(value):
+        if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value):
+            raise ValueError("invalid frontier digest")
+        return value
+
+    def ids(values):
+        if not isinstance(values, list) or len(values) > 20000:
+            raise ValueError("invalid task inventory")
+        result = {string(x, "task ID", 128) for x in values}
+        if len(result) != len(values):
+            raise ValueError("duplicate task ID")
+        return result
+
+    goal = pin(flow.get("goalDigest"))
+    frontier = pin(flow.get("frontierDigest"))
+    targets = ids(flow.get("goalTaskIds"))
+    remaining = ids(flow.get("remaining"))
+    deferred = ids(flow.get("deferredFinalTasks"))
+    if not targets or not remaining <= targets or not deferred <= remaining:
+        raise ValueError("frontier scope mismatch")
+    rows = flow.get("actions")
+    if not isinstance(rows, list) or len(rows) != len(remaining):
+        raise ValueError("incomplete action frontier")
+    action_refs, waiting, seen = [], [], set()
+    for row in rows:
+        if not isinstance(row, dict) or row.get("authority") != "PROPOSAL_ONLY":
+            raise ValueError("invalid action proposal")
+        tid = string(row.get("taskId"), "task ID", 128)
+        action = row.get("action")
+        if tid not in remaining or tid in seen or action not in FLOW_ACTIONS:
+            raise ValueError("unexpected action or task")
+        seen.add(tid)
+        entry = {"taskId": tid, "action": action}
+        if action in FLOW_WAIT:
+            waiting.append(entry)
+        elif tid in deferred:
+            # Even a corrupted external proposal must not offer a deferred
+            # final task to the native host.
+            raise ValueError("deferred final task has actionable proposal")
+        else:
+            action_refs.append(entry)
+    previous = request["previousHandled"]
+    changed = True
+    if previous is not None:
+        fields(previous, ("goalDigest", "frontierDigest", "checkpointRef"))
+        string(previous["checkpointRef"], "reconciliation checkpoint", 1024)
+        changed = (pin(previous["goalDigest"]), pin(previous["frontierDigest"])) != (goal, frontier)
+    if not changed:
+        decision, action_refs = "WAIT_MATERIAL_CHANGE", []
+    elif not remaining:
+        decision = "RECONCILE_GOAL"
+    elif action_refs:
+        decision = "ROUTE_ACTIONS"
+    else:
+        decision = "AWAIT_OBSERVED_CONDITIONS"
+    return {"schemaVersion": 1, "kind": "flow-frontier-routing",
+            "decision": decision, "frontierChanged": changed,
+            "goalDigest": goal, "frontierDigest": frontier,
+            "snapshotRevision": revision, "proposalRef": ref,
+            "actions": action_refs, "waiting": waiting,
+            "authorized": False, "runtimeVerified": False,
+            "notice": "Use existing per-task router and claims; reconcile host events before acknowledging this frontier."}
+
+
 def main():
     try:
-        raw = sys.stdin.buffer.read(MAX_BYTES + 1)
-        if len(raw) > MAX_BYTES:
+        # A full goal proposal is larger than a per-attempt event batch.
+        flow_limit = 8_388_608
+        raw = sys.stdin.buffer.read(flow_limit + 1)
+        if len(raw) > flow_limit:
             raise ValueError("input too large")
-        print(json.dumps(project(json.loads(raw)), sort_keys=True))
+        request = json.loads(raw)
+        if isinstance(request, dict) and request.get("kind") == "flow-frontier-input":
+            result = flow_frontier(request)
+        else:
+            if len(raw) > MAX_BYTES:
+                raise ValueError("event batch too large")
+            result = project(request)
+        print(json.dumps(result, sort_keys=True))
         return 0
     except (ValueError, TypeError, KeyError, OSError) as exc:
         print(str(exc), file=sys.stderr)
