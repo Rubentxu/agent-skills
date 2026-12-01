@@ -235,6 +235,28 @@ class FlowGoalTests(unittest.TestCase):
                                     for tid,cost in (("A",1000),("B",10))}
         self.assertEqual(schedule(packet)["assignments"][0]["taskId"],"B")
 
+    def test_frontier_detects_contract_and_resource_changes_not_heartbeats(self):
+        from multi_agent import PREFIX
+        packet = self.goal([row("A"), row("B")])
+        task = packet["details"]["A"]
+        task.update(description="Deliver", acceptanceCriteria=["observable"], definitionOfDone=[])
+        def append(kind, ident, **fields):
+            event = dict(v=1,type=kind,id=ident,actor="worker",generation=1,
+                         at="2026-11-22T11:00:00Z",claimId="c",**fields)
+            task["comments"].append({"body": PREFIX+json.dumps(event)})
+        append("CLAIM","c",harness="codex",resources=["repo://p/A"],leaseUntil="2026-11-22T11:30:00Z")
+        first = schedule(packet)["flow"]
+        append("HEARTBEAT","h",leaseUntil="2026-11-22T11:40:00Z")
+        packet["authorityRevision"]="a"*40
+        self.assertEqual(schedule(packet)["flow"]["frontierDigest"],first["frontierDigest"])
+        append("ACQUIRE_SCOPES","s",resources=["test://p/build"],evidenceRef="host:resource")
+        second = schedule(packet)["flow"]
+        self.assertNotEqual(second["frontierDigest"],first["frontierDigest"])
+        self.assertEqual(second["goalDigest"],first["goalDigest"])
+        self.assertEqual(second["authorityRevision"],"a"*40)
+        task["description"]="Changed requirement"
+        self.assertNotEqual(schedule(packet)["flow"]["frontierDigest"],second["frontierDigest"])
+
     def test_preserve_specialist(self):
         packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
         packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},

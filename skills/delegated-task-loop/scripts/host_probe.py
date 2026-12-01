@@ -42,6 +42,7 @@ def evaluate(report):
         observations[cid] = status
     capabilities = {cap: observations.get(case) == "PASS" for cap, case in CAPABILITIES.items()}
     capabilities["reviewReadOnly"] = observations.get("read-only-review") == "PASS"
+    capabilities["explorationReadOnly"] = observations.get("read-only-exploration") == "PASS"
     limitations = [case for case in sorted(CASES) if observations.get(case) != "PASS"]
     if not capabilities["fresh"]:
         level = "NOT_RUN"
