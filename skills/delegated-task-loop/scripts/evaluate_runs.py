@@ -15,6 +15,7 @@ METRICS = ("acceptedTasks", "totalTokens", "elapsedMs", "transferBytes", "superv
            "repeatedReads", "interventions", "recoveryMs", "resourceLeaks", "reopenedTasks", "confirmedDefects", "briefPreparationMs", "firstUsefulChangeMs", "contextQuestions",
            "redundantVerificationMs", "administrativeWorkerMs", "stewardMs", "bureaucracyBlockedMs",
            "activeWallMs", "verificationWallMs", "queueWallMs", "coordinationWallMs",
+           "resolvedBlockers", "unresolvedBlockers", "recurringBlockerRoots", "blockerResolutionMs", "deliveryLagMs",
            "duplicateOperations", "workerOutputTokens", "workerRounds", "relayCount", "relayPreparationMs", "successorFirstUsefulChangeMs", "repeatedHypotheses", "lostProgressEvents", "deadlineOverruns", "tasksAcceptedWithinHour")
 STATUSES = ("completed", "failed", "blocked", "not-run")
 MAX_BYTES = 1048576

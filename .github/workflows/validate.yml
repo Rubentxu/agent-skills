@@ -33,6 +33,8 @@ jobs:
         run: python3 -m unittest discover -s skills/supervised-task-loop/tests -p 'test_*.py' -v
       - name: Run delegated task loop tests
         run: python3 -m unittest discover -s skills/delegated-task-loop/tests -p 'test_*.py' -v
+      - name: Check observed flow retrospective aggregation
+        run: python3 -m unittest discover -s skills/retrospective-cycle-audit/tests -p 'test_flow_cycle.py' -v
       - name: Run collection validator tests
         run: python3 -m unittest discover -s tests -p 'test_*.py' -v
       - name: Check Backlog CRUD command-plan smoke

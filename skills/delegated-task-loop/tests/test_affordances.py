@@ -143,6 +143,14 @@ class RouterTests(unittest.TestCase):
         for change in ({"capabilities": {"fresh": True}}, {"ownership": "unknown"}, {"budgetRemaining": 0}):
             self.assertNotIn("delegate-flow-resolver", rels(route(s | change)))
 
+    def test_retrospective_is_optional_and_observation_scoped(self):
+        s = state(phase="learn", outcome="accepted", goalMode="drain-backlog",
+                  cycleObservationRef="host:cycle",
+                  availableSkills=state()["availableSkills"]+["retrospective-cycle-audit"])
+        self.assertIn("audit-flow-cycle", rels(route(s)))
+        self.assertNotIn("audit-flow-cycle", rels(route(s|{"outcome":"blocked"})))
+        self.assertNotIn("audit-flow-cycle", rels(route(s|{"availableSkills":[]})))
+
     def test_strict_inputs(self):
         for change in ({"capabilities": {"fresh": "yes"}}, {"phase": []}, {"budgetRemaining": True}, {"taskId": None, "phase": "running"}, {"schemaVersion": True}, {"extra": 1}):
             with self.assertRaises(ValueError):

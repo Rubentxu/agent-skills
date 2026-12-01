@@ -73,3 +73,18 @@ Si `backlog-agile-workflow` está disponible, enlazar IDs de tarea/decisión y s
 
 ## Cierres contradichos
 Si una tarea Done no resulta consumible, reconstruir AC originales, destino, PR y evidencia primaria; distinguir el veredicto de sesión del de entrega. Buscar bypass de fixtures, pruebas que omiten cliente exigido, falta de integración y cambios de alcance. Refutar antes de reabrir; preservar commits y notas, comprobar dependientes y entregar un caso de regresión focalizado. Una tarea abierta con código existente se inspecciona antes de redelegar.
+
+
+## Flujo y bloqueos recurrentes (opcional)
+
+Al cerrar un objetivo amplio o cuando se solicita retrospectiva de flujo,
+usar scripts/flow_cycle.py por stdin con flow-cycle-observations v1:
+cycleRef y episodes (id, rootKey, category, taskIds, status resolved/open,
+resolutionMs observado o null, evidenceRefs). La fuente son eventos,
+operaciones y checkpoints existentes, no otro registro. El resumen agrupa
+raíces recurrentes y métricas de episodios; no deduce causas ni suma tiempos
+como makespan cuando se solapan. Investigar solo una hipótesis material por
+grupo, refutar primero y proponer mejoras a la tarea/decisión correspondiente.
+No crear tickets por cada espera ni bloquear el cierre por esta revisión.
+Sin episodios observados: NOT_OBSERVED. Usar métricas en evaluate_runs.py
+de delegated-task-loop si está disponible, conservando evidencia y controles.

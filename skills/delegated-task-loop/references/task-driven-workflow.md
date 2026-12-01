@@ -68,3 +68,10 @@ STALE o repetido no produce recomendación; ningún resultado autoriza
 escrituras. Un veredicto no acredita fuentes por sí solo: contrastar
 evidencia primaria. Enviar al planificador solo el resultado material y
 su referencia; no exigir esta ruta para bloqueos sencillos.
+
+
+Con objetivo amplio y ciclo observado, el router en learn ofrece
+audit-flow-cycle solo si retrospective-cycle-audit está disponible y
+cycleObservationRef apunta al paquete de observaciones existente. El
+análisis es opcional, fuera del camino crítico de entrega y no crea otra
+autoridad. No inferir métricas sin resultados del host.

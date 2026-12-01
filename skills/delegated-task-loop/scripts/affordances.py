@@ -9,6 +9,7 @@ BACKLOG = "backlog-agile-workflow"
 KNOWLEDGE = "software-knowledge"
 GOLDFISH = "goldfish-review"
 TESTING = "delivery-first-testing"
+RETROSPECTIVE = "retrospective-cycle-audit"
 PHASES = {"discover", "ready", "running", "verify", "review", "accept", "learn", "release", "interrupted", "stopped"}
 CAPS = {"fresh", "background", "notify", "progress", "steer", "cancel", "resume", "reviewReadOnly", "explorationReadOnly"}
 SIGNALS = {"normal", "repeated-failure", "stalled", "budget-exhausted", "context-pressure", "scope-drift", "question", "result", "pending", "silence", "resource-drift","relay-assess","relay-checkpoint","relay-deadline"}
@@ -17,7 +18,7 @@ def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef","cycleObservationRef"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
@@ -30,6 +31,8 @@ def validate(s):
         raise ValueError("invalid observed blocker reference")
     if "resolverRequestRef" in s and (not isinstance(s["resolverRequestRef"], str) or not s["resolverRequestRef"].strip() or len(s["resolverRequestRef"]) > 1024):
         raise ValueError("invalid validated resolver request reference")
+    if "cycleObservationRef" in s and (not isinstance(s["cycleObservationRef"], str) or not s["cycleObservationRef"].strip() or len(s["cycleObservationRef"]) > 1024):
+        raise ValueError("invalid retrospective observation reference")
     preflight=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     if preflight not in ("unknown","needs-refinement","prepared") or resources not in ("unknown","clear","live","adoptable"):
@@ -269,6 +272,9 @@ def route(s):
             link("reconcile-result")
         else:
             provider("reconcile-learning", KNOWLEDGE, "checkpoint")
+            if goal_mode and s.get("cycleObservationRef") and RETROSPECTIVE in skills:
+                link("audit-flow-cycle", skill=RETROSPECTIVE, operation="flow-cycle",
+                     observationRef=s["cycleObservationRef"])
             link("checkpoint-supervisor")
     elif phase == "release":
         if ownership not in {"clear", "terminated"}:
