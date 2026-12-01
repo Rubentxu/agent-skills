@@ -469,6 +469,73 @@ def checkpoint(v, e):
     refs(v["resourceRefs"], "resources")
     text(v["nextAction"], "next action", 512)
 
+def flow_resolver_request(v):
+    """Bounded, read-only diagnosis. A new hypothesis requires material novelty."""
+    header(v, "flow-resolver-request", ("objective", "goalTaskIds", "generation",
+           "taskDigest", "frontierDigest", "snapshotRef", "blockerRef",
+           "hypothesis", "sourceRefs", "attemptRefs", "priorHypothesisDigests", "budgetMs"))
+    for name in ("objective", "snapshotRef", "blockerRef", "hypothesis"):
+        text(v[name], name, 2048)
+    targets = refs(v["goalTaskIds"], "goal task IDs", 256)
+    if v["taskId"] not in targets:
+        raise ValueError("resolver task outside goal")
+    if type(v["generation"]) is not int or v["generation"] < 0:
+        raise ValueError("invalid generation")
+    if not isinstance(v["taskDigest"], str) or not re.fullmatch(r"sha256:[a-f0-9]{64}", v["taskDigest"]):
+        raise ValueError("task contract digest required")
+    if not isinstance(v["frontierDigest"], str) or not re.fullmatch(r"[a-f0-9]{64}", v["frontierDigest"]):
+        raise ValueError("frontier digest required")
+    if not refs(v["sourceRefs"], "permitted sources"):
+        raise ValueError("immutable source references required")
+    refs(v["attemptRefs"], "previous attempts")
+    prior = refs(v["priorHypothesisDigests"], "previous hypothesis digests")
+    if any(not re.fullmatch(r"[a-f0-9]{64}", d) for d in prior):
+        raise ValueError("invalid hypothesis digest")
+    if type(v["budgetMs"]) is not int or not 1 <= v["budgetMs"] <= 3600000:
+        raise ValueError("invalid resolver budget")
+    key = digest({k: v[k] for k in ("project", "taskId", "generation", "taskDigest",
+                                    "frontierDigest", "hypothesis")})
+    return {"status": "ALREADY_INVESTIGATED" if key in prior else "CANDIDATE_ONLY",
+            "hypothesisDigest": key, "requestDigest": digest(v),
+            "authorized": False, "runtimeVerified": False}
+
+
+def flow_resolver_result(request, result, current):
+    proposed = flow_resolver_request(request)
+    header(result, "flow-resolver-result", ("requestDigest", "verdict", "cause",
+           "evidenceRefs", "alternative", "affectedTasks", "resumeWhen"))
+    if any(result[k] != request[k] for k in IDENTITY) or result["requestDigest"] != proposed["requestDigest"]:
+        raise ValueError("resolver result does not match request")
+    obj(current, ("taskDigest", "generation", "frontierDigest"))
+    if type(current["generation"]) is not int or current["generation"] < 0:
+        raise ValueError("invalid current generation")
+    if result["verdict"] not in ("CONFIRMED", "REFUTED", "UNKNOWN"):
+        raise ValueError("invalid resolver verdict")
+    text(result["cause"], "cause", 2048)
+    evidence = refs(result["evidenceRefs"], "diagnostic evidence")
+    if result["verdict"] != "UNKNOWN" and not evidence:
+        raise ValueError("diagnostic verdict requires evidence")
+    affected = refs(result["affectedTasks"], "affected tasks", 256)
+    if not set(affected).issubset(request["goalTaskIds"]):
+        raise ValueError("resolver cannot expand goal")
+    text(result["resumeWhen"], "observable resume condition")
+    alternative = result["alternative"]
+    obj(alternative, ("action", "rationale", "requiresAuthority"))
+    if alternative["action"] not in ("investigate", "adopt", "verify", "prepare-read-only",
+            "correct-within-task", "propose-dependency-change", "seek-authority", "await", "none"):
+        raise ValueError("invalid resolver recommendation")
+    text(alternative["rationale"], "rationale", 2048)
+    if type(alternative["requiresAuthority"]) is not bool:
+        raise ValueError("invalid authority hint")
+    if alternative["action"] in ("correct-within-task", "propose-dependency-change", "seek-authority") and not alternative["requiresAuthority"]:
+        raise ValueError("effects require separate authority")
+    stale = any(current[k] != request[k] for k in current)
+    return {"status": "STALE" if stale else proposed["status"],
+            "hypothesisDigest": proposed["hypothesisDigest"], "resultDigest": digest(result),
+            "recommendation": None if stale or proposed["status"] != "CANDIDATE_ONLY" else alternative,
+            "authorized": False, "runtimeVerified": False}
+
+
 def byte_size(v):
     return len(json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
@@ -500,6 +567,12 @@ def read(name):
 
 def main():
     try:
+        if len(sys.argv) == 3 and sys.argv[1] == "resolver-request":
+            print(json.dumps(flow_resolver_request(read(sys.argv[2])), sort_keys=True))
+            return 0
+        if len(sys.argv) == 5 and sys.argv[1] == "resolver-result":
+            print(json.dumps(flow_resolver_result(read(sys.argv[2]), read(sys.argv[3]), read(sys.argv[4])), sort_keys=True))
+            return 0
         if len(sys.argv) == 5 and sys.argv[1] == "project-acceptance":
             print(json.dumps(project_acceptance(read(sys.argv[2]), read(sys.argv[3]), read(sys.argv[4])), sort_keys=True))
             return 0
