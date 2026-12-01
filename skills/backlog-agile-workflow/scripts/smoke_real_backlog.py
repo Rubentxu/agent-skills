@@ -43,7 +43,7 @@ def main():
         run(["git", "config", "user.name", "Coordination Canary"], home)
         run(["git", "config", "user.email", "canary@example.invalid"], home)
         run([backlog, "init", "Multiagent Canary", "--defaults", "--no-git"], home)
-        run([backlog, "task", "create", "A safe test task", "--ac", "Show coordination"], home)
+        run([backlog, "task", "create", "A safe test task", "-d", "Observe a live operation without duplicating effects", "--ac", "Show coordination"], home)
         run([backlog, "task", "create", "Independent task", "--ac", "Preserve resource fencing"], home)
         data = json.loads(run([backlog, "task", "list", "--json"], home).stdout)
         assert data["kind"] == "task-list" and len(data["tasks"]) == 2
