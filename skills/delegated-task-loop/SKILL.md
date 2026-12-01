@@ -23,6 +23,12 @@ Si el host descubre `backlog-agile-workflow` en `available_skills`, consultar [g
 
 El supervisor coordina, no absorbe el trabajo técnico. Elegir el [perfil de workflow](references/task-driven-workflow.md) según objetivo y riesgo de la tarea; delegar refinamiento, planificación de gates y verificación técnica si hay incertidumbre y capacidades nativas observadas. Usar resultados existentes antes de abrir otro subagente. Mantener la aceptación autorizada y las reservas; el supervisor valida procedencia y suficiencia del veredicto, no vuelve a investigar código por costumbre. El router admite workflowProfile opcional y capacidades de lectura observadas; conserva el flujo anterior si no se aportan.
 
+En objetivos de varias tareas, aportar goalMode al router para pedir
+schedule-work del proveedor Backlog. Ante espera o bloqueo, mantener la
+reserva y replanificar trabajo independiente; delegar un Flow Resolver de
+solo lectura únicamente ante incertidumbre material y capacidad demostrada.
+Ver [workflow dirigido por tarea](references/task-driven-workflow.md).
+
 ## Bucle de entrega
 
 - **Seleccionar** una tarea lista de valor, con AC y DoD, desde backlog-agile-workflow. Dimensionar por valor observable, dividir oversized cuando sea viable. Antes del claim confirmar anclajes y resolver dudas materiales con readiness técnica; mantener un trabajador escritor. Para investigaciones independientes y permisos probados, consultar [fan-out de lectura](references/parallel-read.md). La reserva protege de escritores concurrentes, no impone un gate WIP al tablero.

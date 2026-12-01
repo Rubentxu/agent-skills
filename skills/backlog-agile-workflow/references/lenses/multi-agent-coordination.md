@@ -49,3 +49,45 @@ El cliente conserva clone aislado y push fast-forward no forzado en cada mutaci�
 --measure añade timing al JSON, con checkoutMs, operationMs, elapsedMs medidos mediante reloj monotónico (no incluye limpieza final del clone), readJobs y shallowRequested. Comparar lecturas dry-run/triage sobre la misma autoridad y entorno antes de activar aceleradores. No inferir ahorro a partir de la configuración. Sin nueva caché compartida, sin desactivar CAS, sin modificar configuración de Backlog.
 
 El canario existente `python3 scripts/smoke_real_backlog.py` contrasta triage secuencial y shallow/paralelo con la CLI instalada sobre dos tareas de una autoridad bare temporal; exige igualdad de la proyección y tip Git intacto. También prueba rechazo por conflicto entre tareas y claim tras liberación mediante el modo optimizado. Reporta tiempos observados sin umbral de rendimiento. Esto acredita ese recorrido y versión, no la seguridad de todas las versiones/hosts ni un ahorro general en tableros grandes. La activación en producción sigue siendo opt-in tras observar el host. No ejecutar el canario en el tablero de trabajo ni usarlo como puerta por tarea.
+
+
+## Planificación por objetivo (opt-in)
+
+El mismo `multi-agent-plan-v1` acepta `goal`:
+`{mode, taskIds, terminalStatuses, unlockFirst?}`. Modos: task, milestone,
+drain-backlog, unblock, release, continuous. Enumerar IDs autorizados de la
+instantánea completa y columnas terminales realmente observadas; no inferir
+permiso para tareas upstream. Por defecto conserva la prioridad de producto;
+`unlockFirst: true` solo cuando el usuario autoriza prioridad de ejecución por
+desbloqueo. No modifica prioridades. El modo es intención, no una política de
+publicación. Se excluyen del dispatch los ciclos y todos sus descendientes,
+manteniendo los componentes independientes; el modo anterior no cambia.
+
+El resultado añade `flow.remaining`, `flow.actions`, `dependencyBlockers`
+y `frontierDigest`. Las asignaciones conservan todas las comprobaciones de
+claims, scopes, isReady y entregas pendientes. `integrationCandidates`
+sigue siendo la vista global compatible; actuar solo sobre IDs autorizados.
+El impacto transitivo deduplica diamantes y la profundidad no estima tiempo.
+El mejor encaje prefiere menos capacidades sobrantes, no garantiza un óptimo.
+`previousFrontierDigest` opcional devuelve `frontierChanged`.
+
+`flowObservations` opcional por ID del objetivo:
+`{kind, generation, contractDigest, evidenceRef, resumeWhen, operationRef?,
+remainingChecks?, remainingCostMs?}`. El digest usa `multi_agent.contract_digest`
+sobre el task-view completo. El host aporta evidencia primaria y generación
+observada; desajuste o contrato incompleto exige reconciliación, nunca nuevo
+escritor. Tipos: operation-pending (requiere operationRef), external-wait,
+authority-required, artifact-unavailable, alternative-available,
+remaining-verification, evidence-stale, ready-to-close, stalled, yield-needed.
+No enviar secretos ni datos de logs. Una observación no autentica al productor,
+no acredita PASS y no concede claims. Las observaciones apartan la tarea del
+lote de nueva implementación para que se reconcilie el trabajo existente.
+
+Acciones: RECONCILE_INTEGRATION → integración existente; RECONCILE_ACCEPTANCE /
+VERIFY_REMAINING → aceptación y verificación existentes; ADOPT_OPERATION /
+RECONCILE_OWNERSHIP → adopción y recuperación; REQUEST_YIELD → negociación;
+RECONCILE_ALTERNATIVE → autoridad y dependencias; IMPLEMENT → claim normal;
+INVESTIGATE_BLOCKER → flow-recovery; AWAIT_CONDITION / OBSERVE_OWNER → observar
+y continuar trabajo compatible; ESCALATE → recuperar autorización. No
+interpretar la lista como permiso para liberar scopes ni como ejecución en
+orden obligatorio. Revalidar antes de cada efecto.

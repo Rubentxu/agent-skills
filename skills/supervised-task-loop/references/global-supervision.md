@@ -7,3 +7,10 @@ Para proveedores heterogéneos, consultar el bridge de eventos `backlog-agile-wo
 Cada revisión es puntual, sin nuevo daemon. Varios supervisores pueden leer simultáneamente; toda escritura necesita un claim/generación verificados y publicación Git CAS. Si aparece `SUSPECT`, no reiniciar automáticamente otro proceso: solicitar cesión si el host responde, o cuarentena y observación de recursos. `QUARANTINED` conserva sus recursos hasta prueba de parada/adopción.
 
 No mezclar la métrica de sesión (llamadas, compaction, CPU) con progreso material de tarea ni declarar que un timeout demuestra parada. Regresar a [fallos](04-failure-modes.md) y [medición](03-measurement.md) cuando proceda, sin leer todos los documentos por defecto.
+
+
+En objetivos amplios, tras un evento material reconciliado consultar el
+`schedule-work` del proveedor con goal autorizado. En espera de operación
+viva, conservar claim y recursos; proponer trabajo independiente a otros
+workers compatibles. No duplicar el scheduler ni reanalizar el mismo
+frontierDigest sin información nueva. La ausencia de eventos no libera nada.

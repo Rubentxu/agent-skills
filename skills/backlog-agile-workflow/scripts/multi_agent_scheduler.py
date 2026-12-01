@@ -7,12 +7,13 @@ never accesses the CLI, mutates tasks, reserves work or launches workers.
 from __future__ import annotations
 
 from collections import deque
+import hashlib
 import json
 from pathlib import Path
 import sys
 from typing import Any
 
-from multi_agent import _resources, conflict_with_active, scope_conflict, task_candidate, task_state
+from multi_agent import _resources, conflict_with_active, contract_digest, scope_conflict, task_candidate, task_state
 
 
 class InvalidPlan(ValueError):
@@ -87,7 +88,10 @@ def _graph(tasks: list[dict[str, Any]]) -> tuple[dict[str, list[str]], dict[str,
                         todo.append(prv)
             if len(component) > 1 or start in next_tasks[start]:
                 components.append(sorted(component))
-        return next_tasks, {}, sorted(components)
+        depth = {i: 0 for i in topo}
+        for i in reversed(topo):
+            depth[i] = 1 + max((depth[n] for n in next_tasks[i] if n in depth), default=0)
+        return next_tasks, depth, sorted(components)
 
     depth = {i: 0 for i in topo}
     for i in reversed(topo):
@@ -107,6 +111,184 @@ def _workflow_hint(task: dict[str, Any]) -> dict[str, Any]:
     if len(values) == 1 and values <= known:
         return {"workflowHint": {"profile": next(iter(values)), "source": "task-label", "authorized": False}}
     return {"workflowHint": {"profile": None, "source": "conflicting-or-unknown-label", "authorized": False}}
+
+
+def _goal(payload, ids):
+    """Explicit scope; never expand permission to upstream or unrelated tasks."""
+    goal = payload.get("goal")
+    if goal is None:
+        return None
+    if not isinstance(goal, dict) or set(goal) - {"mode", "taskIds", "terminalStatuses", "unlockFirst"}:
+        raise InvalidPlan("Invalid flow goal")
+    if goal.get("mode") not in {"task", "milestone", "drain-backlog", "unblock", "release", "continuous"}:
+        raise InvalidPlan("Invalid goal mode")
+    targets, terminal = goal.get("taskIds"), goal.get("terminalStatuses")
+    if (not isinstance(targets, list) or not targets or
+            any(not isinstance(t, str) or t not in ids for t in targets) or len(set(targets)) != len(targets)):
+        raise InvalidPlan("Goal requires explicit unique task IDs in the snapshot")
+    if (not isinstance(terminal, list) or not terminal or
+            any(not isinstance(t, str) or not t.strip() for t in terminal)):
+        raise InvalidPlan("Goal requires observed terminal statuses")
+    if type(goal.get("unlockFirst", False)) is not bool:
+        raise InvalidPlan("Invalid unlockFirst")
+    return goal
+
+
+def _impact(tasks, edges, depth, targets):
+    """Unique reachable target count (bitsets avoid diamond double counting).
+    Cyclic residuals are excluded from estimates, not treated as satisfied.
+    """
+    bits = {tid: 1 << i for i, tid in enumerate(sorted(targets))}
+    reached = {}
+    for tid in sorted(depth, key=lambda t: depth[t]):
+        mask = bits.get(tid, 0)
+        for child in edges[tid]:
+            mask |= reached.get(child, 0)
+        reached[tid] = mask
+    return {t["id"]: (reached.get(t["id"], 0) & ~bits.get(t["id"], 0)).bit_count()
+            for t in tasks}
+
+
+def _outstanding(goal, tasks, states):
+    targets = set(goal["taskIds"])
+    terminal = {s.casefold().strip() for s in goal["terminalStatuses"]}
+    return {t["id"] for t in tasks if t["id"] in targets and
+            (states[t["id"]]["phase"] not in {"AVAILABLE", "COMPLETED"} or
+             str(t.get("status")).casefold().strip() not in terminal)}
+
+
+OBSERVATION_ACTIONS = {
+    "operation-pending": "ADOPT_OPERATION",
+    "external-wait": "AWAIT_CONDITION",
+    "authority-required": "ESCALATE",
+    "artifact-unavailable": "INVESTIGATE_BLOCKER",
+    "alternative-available": "RECONCILE_ALTERNATIVE",
+    "remaining-verification": "VERIFY_REMAINING",
+    "evidence-stale": "VERIFY_REMAINING",
+    "ready-to-close": "RECONCILE_ACCEPTANCE",
+    "stalled": "INVESTIGATE_BLOCKER",
+    "yield-needed": "REQUEST_YIELD",
+}
+
+
+def _observations(payload, targets, states, details):
+    rows = payload.get("flowObservations", {})
+    if not isinstance(rows, dict) or set(rows) - targets:
+        raise InvalidPlan("Flow observations must refer to scoped tasks")
+    result = {}
+    for tid, row in rows.items():
+        required = {"kind", "generation", "contractDigest", "evidenceRef", "resumeWhen"}
+        optional = {"operationRef", "remainingChecks", "remainingCostMs"}
+        if not isinstance(row, dict) or required - set(row) or set(row) - required - optional:
+            raise InvalidPlan("Malformed flow observation")
+        if (row["kind"] not in OBSERVATION_ACTIONS or type(row["generation"]) is not int or
+                row["generation"] < 0 or any(not isinstance(row[k], str) or not row[k].strip()
+                    or len(row[k]) > 1024 for k in ("evidenceRef", "resumeWhen"))):
+            raise InvalidPlan("Invalid flow observation identity")
+        if "operationRef" in row and (not isinstance(row["operationRef"], str) or not row["operationRef"].strip()
+                                     or len(row["operationRef"]) > 1024):
+            raise InvalidPlan("Invalid operation reference")
+        if row["kind"] == "operation-pending" and "operationRef" not in row:
+            raise InvalidPlan("Pending operation requires native reference")
+        checks = row.get("remainingChecks", [])
+        if (not isinstance(checks, list) or len(checks) > 256 or
+                any(not isinstance(c, str) or not c.strip() or len(c) > 128 for c in checks)):
+            raise InvalidPlan("Invalid remaining check references")
+        cost = row.get("remainingCostMs")
+        if cost is not None and (type(cost) is not int or cost < 0):
+            raise InvalidPlan("Invalid observed cost")
+        pin = row["contractDigest"]
+        if not isinstance(pin, str) or len(pin) != 71 or not pin.startswith("sha256:") or any(c not in "0123456789abcdef" for c in pin[7:]):
+            raise InvalidPlan("Invalid observation contract digest")
+        try:
+            current_pin = contract_digest(details[tid])
+        except ValueError:
+            current_pin = None
+        current = row["generation"] == states[tid]["generation"] and pin == current_pin
+        result[tid] = (row if current else
+                       {"kind": "stale-observation", "generation": states[tid]["generation"]})
+    return result
+
+
+def _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations):
+    """Advisory action frontier. No claims, executions or inferred permissions."""
+    targets = set(goal["taskIds"])
+    by_id = {t["id"]: t for t in tasks}
+    active = _outstanding(goal, tasks, states)
+    pending = {r["taskId"]: r for r in integration}
+    assigned = {r["taskId"]: r for r in assignments}
+    reasons = {r["taskId"]: r for r in skipped}
+    actions = []
+    for tid in sorted(active):
+        state = states[tid]
+        row = reasons.get(tid, {})
+        reason = row.get("reason", "UNKNOWN")
+        extra = {}
+        if tid not in depth:
+            action, reason = "INVESTIGATE_BLOCKER", "CYCLIC_DEPENDENCY_REGION"
+        elif tid in pending:
+            action, reason = "RECONCILE_INTEGRATION", "EXISTING_DELIVERY_CANDIDATE"
+            extra = {"candidate": pending[tid]["candidate"], "generation": state["generation"]}
+        elif tid in assigned:
+            action, reason = "IMPLEMENT", "CLAIM_CANDIDATE"
+            extra = {"assignment": assigned[tid]}
+        elif state["phase"] == "QUARANTINED":
+            action, reason = "RECONCILE_OWNERSHIP", "QUARANTINED"
+        elif tid in observations:
+            observation = observations[tid]
+            action = OBSERVATION_ACTIONS.get(observation["kind"], "INVESTIGATE_BLOCKER")
+            if action == "REQUEST_YIELD" and state["phase"] != "ACTIVE":
+                action = "RECONCILE_OWNERSHIP"
+            reason = observation["kind"].upper().replace("-", "_")
+            extra = {"observation": observation, "owner": state["owner"]}
+        elif state["phase"] in {"ACTIVE", "YIELD_REQUESTED"}:
+            action, reason = "OBSERVE_OWNER", state["phase"]
+            extra = {"owner": state["owner"], "generation": state["generation"]}
+        elif reason in {"ASSIGNED_WITHOUT_COORDINATION", "UNMANAGED_ACTIVE_OR_TERMINAL"}:
+            action = "RECONCILE_OWNERSHIP"
+        elif reason in {"RESOURCE_BUSY", "BATCH_CONFLICT", "NO_ELIGIBLE_AGENT", "PRIORITIZE_INTEGRATION"}:
+            action = "AWAIT_CONDITION"
+            extra = {k: row[k] for k in ("conflictsWith",) if k in row}
+        elif reason in {"NOT_READY", "DEPENDENCY_DELIVERY_PENDING"}:
+            action = "INVESTIGATE_BLOCKER"
+            dependencies = row.get("dependencies", by_id[tid].get("dependencies") or [])
+            extra = {"dependencies": dependencies,
+                     "outsideGoal": [d for d in dependencies if d not in targets],
+                     "unknownDependencies": [d for d in dependencies if d not in by_id]}
+        else:
+            action = "INVESTIGATE_BLOCKER"
+        actions.append({"taskId": tid, "action": action, "reason": reason,
+                        "unlockImpact": impact[tid], "depth": depth.get(tid),
+                        "authority": "PROPOSAL_ONLY", **extra})
+    order = {"RECONCILE_INTEGRATION": 0, "RECONCILE_ACCEPTANCE": 0, "ADOPT_OPERATION": 0,
+             "VERIFY_REMAINING": 1, "RECONCILE_ALTERNATIVE": 1, "RECONCILE_OWNERSHIP": 1,
+             "IMPLEMENT": 2, "REQUEST_YIELD": 1, "INVESTIGATE_BLOCKER": 3, "ESCALATE": 3,
+             "OBSERVE_OWNER": 4, "AWAIT_CONDITION": 5}
+    priority = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+    def action_key(r):
+        product = priority.get(str(by_id[r["taskId"]].get("priority")).lower(), 2)
+        rank = (-r["unlockImpact"], product) if goal.get("unlockFirst") else (product, -r["unlockImpact"])
+        cost = r.get("observation", {}).get("remainingCostMs")
+        return (order[r["action"]], *rank, -(r["depth"] or 0),
+                cost is None, cost or 0, r["taskId"])
+    actions.sort(key=action_key)
+    # Group direct dependency references. Transitive impact is an upper bound,
+    # not a promise that all descendants are immediately runnable.
+    dependency_waiters = {}
+    for action in actions:
+        for dep in action.get("dependencies", []):
+            dependency_waiters.setdefault(dep, set()).add(action["taskId"])
+    blockers = [{"dependencyId": dep, "directWaiters": sorted(waiters),
+                 "unlockImpact": impact.get(dep), "inGoal": dep in targets,
+                 "inSnapshot": dep in by_id}
+                for dep, waiters in sorted(dependency_waiters.items())]
+    # Fingerprint of the material frontier, not a proof of snapshot freshness.
+    material = {"goal": goal, "actions": actions, "cycles": cycles,
+                "dependencies": {tid: by_id[tid].get("dependencies") or [] for tid in sorted(targets)}}
+    fingerprint = hashlib.sha256(json.dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return {"mode": goal["mode"], "remaining": sorted(active), "actions": actions,
+            "dependencyBlockers": blockers, "frontierDigest": fingerprint, "authority": "PROPOSAL_ONLY",
+            "notice": "Revalidate authority, effects and evidence. A wait or ownership observation is not permission to release."}
 
 
 def schedule(payload: dict[str, Any]) -> dict[str, Any]:
@@ -141,8 +323,9 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         for field in ("status", "isReady", "archived", "assignees"):
             if t.get(field) != detail.get(field):
                 raise InvalidPlan("Task snapshot changed: " + field)
+    goal = _goal(payload, set(ids))
     next_tasks, depth, cycles = _graph(tasks)
-    if cycles:
+    if cycles and goal is None:
         return {"kind": "multi-agent-proposal-v1", "status": "INVALID_DEPENDENCY_GRAPH",
                 "cycles": cycles, "assignments": [], "_links": [
                 {"rel": "inspect-dependencies", "href": "references/lenses/dependency-management.md"}]}
@@ -152,10 +335,18 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
                 not all(isinstance(x, str) for x in a["skills"]) or
                 type(a.get("capacity")) is not int or not 0 <= a["capacity"] <= 8):
             raise InvalidPlan("Invalid worker capacity/capabilities")
+    if len({a["id"] for a in agents}) != len(agents):
+        raise InvalidPlan("Duplicate agent identity")
     candidates = []
     skipped = []
     integration = []
     states = {tid: task_state(details[tid]) for tid in ids}
+    targets = set(goal["taskIds"]) if goal else set(ids)
+    outstanding = _outstanding(goal, tasks, states) if goal else set()
+    observations = _observations(payload, targets, states, details) if goal else {}
+    if not goal and "flowObservations" in payload:
+        raise InvalidPlan("Flow observations require a scoped goal")
+    impact = _impact(tasks, next_tasks, depth, outstanding) if goal else {}
     for task in tasks:
         state = states[task["id"]]
         if state["phase"] == "AWAITING_INTEGRATION":
@@ -173,6 +364,12 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     for rank, task in enumerate(tasks):
         tid = task["id"]
         state = states[tid]
+        if goal and (tid not in outstanding or tid not in depth):
+            skipped.append({"taskId": tid, "reason": "OUTSIDE_GOAL_OR_TERMINAL" if tid not in outstanding else "CYCLIC_DEPENDENCY_REGION"})
+            continue
+        if goal and tid in observations:
+            skipped.append({"taskId": tid, "reason": "OBSERVATION_REQUIRES_RECONCILIATION"})
+            continue
         eligible = task_candidate(task, state, claimable_statuses)
         if eligible != "CANDIDATE":
             skipped.append({"taskId": tid, "reason": eligible})
@@ -202,7 +399,8 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         priority = task.get("priority")
         # Existing product priority dominates optimization; when absent use CLI order.
         priority_index = {"critical": 0, "high": 1, "medium": 2, "low": 3}.get(str(priority).lower(), 2)
-        candidates.append((priority_index, -len(next_tasks[tid]), -depth[tid], rank, tid, scopes, set(needs)))
+        rank_key = (-impact[tid], priority_index) if goal and goal.get("unlockFirst") else (priority_index, -impact[tid] if goal else -len(next_tasks[tid]))
+        candidates.append((*rank_key, -depth[tid], rank, tid, scopes, set(needs)))
     candidates.sort()
     occupied = []
     assignments = []
@@ -216,13 +414,21 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
             skipped.append({"taskId": tid, "reason": "NO_ELIGIBLE_AGENT"})
             continue
         # Stable best-fit: prefer most free capacity, then agent ID.
-        chosen = min(matches, key=lambda a: (-remaining[a["id"]], a["id"]))
+        chosen = min(matches, key=lambda a: (len(set(a["skills"]) - needs) if goal else 0,
+                                             -remaining[a["id"]], a["id"]))
         remaining[chosen["id"]] -= 1
         occupied.extend(scopes)
         assignments.append({"taskId": tid, "agentId": chosen["id"], "resources": scopes,
                             "authority": "PROPOSAL_ONLY", **_workflow_hint(details[tid])})
+    flow = {"flow": _flow(goal, tasks, states, depth, impact, cycles, assignments, skipped, integration, observations),
+            "cycles": cycles} if goal else {}
+    previous = payload.get("previousFrontierDigest")
+    if previous is not None:
+        if not goal or not isinstance(previous, str) or len(previous) != 64 or any(c not in "0123456789abcdef" for c in previous):
+            raise InvalidPlan("Invalid previous frontier digest")
+        flow["flow"]["frontierChanged"] = previous != flow["flow"]["frontierDigest"]
     return {"kind": "multi-agent-proposal-v1", "status": "PROPOSAL_ONLY",
-            "assignments": assignments, "skipped": skipped, "integrationCandidates": integration, "pendingIntegrations": pending, "_links": [
+            **flow, "assignments": assignments, "skipped": skipped, "integrationCandidates": integration, "pendingIntegrations": pending, "_links": [
                 {"rel": "claim", "href": "references/lenses/multi-agent-coordination.md"},
                 {"rel": "recover", "href": "references/lenses/stalled-work-recovery.md"}],
             "notice": "Recheck all claims and scopes atomically on authority branch before execution."}

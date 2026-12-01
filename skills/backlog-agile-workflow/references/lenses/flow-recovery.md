@@ -32,3 +32,35 @@
 - Esta skill no supervisa procesos en segundo plano: el agente aplica la regla durante ejecuciones y revisiones con evidencias disponibles.
 
 **Salida mínima:** `entrega pendiente | señal observable | hipótesis probada | decisión (CONTINUAR / REDUCIR / DESBLOQUEAR / CREAR_DESBLOQUEANTE / REPRIORIZAR / ESCALAR / CERRAR) | siguiente acción técnica | evidencia`. Registrarlo en la tarea actual mediante Backlog.md, no en un fichero nuevo.
+
+
+## Objetivo completo: recuperación del flujo entre tareas
+
+Cuando el usuario pide completar un objetivo o vaciar un ámbito del backlog, el
+supervisor no debe detener el flujo por una tarea ocupada. Leer el objetivo y
+los límites autorizados; usar la proyección `goal` del planificador existente
+([coordinación](multi-agent-coordination.md)). Primero adoptar operaciones,
+integraciones y evidencias válidas; después resolver los bloqueos causales y
+ejecutar trabajo independiente. Un bloqueo de recurso, propiedad, autoridad,
+artefacto, evidencia o entrega no es automáticamente una arista del DAG.
+
+La proyección `flow.actions` es una lista ordenada de **propuestas**, no una
+autorización ni un lote de efectos ejecutables. Cada acción debe pasar la
+frontera que ya le corresponde. `dependencyBlockers` agrupa referencias
+directas; `unlockImpact` cuenta descendientes objetivo únicos y expresa
+impacto potencial, no tareas inmediatamente listas. Investigar desde la
+entrega final hasta encontrar la condición realmente faltante. No reclamar
+una tarea fuera del objetivo sin autoridad explícita.
+
+Una espera conocida debe indicar evidencia, condición de reanudación, operación
+nativa si existe y recursos que siguen reservados. No confundir PENDING con
+RELEASE. Cuando el host confirme capacidad independiente, replanificar sin
+reiniciar la operación. Si el mismo frontierDigest reaparece, evitar repetir
+análisis semántico sin información nueva; seguir observando cambios reales
+y respetar presupuesto. El digest no demuestra vigencia del tablero, del
+contrato, de permisos ni de la ejecución.
+
+Si la causa requiere razonamiento técnico (dos intentos estériles, arista
+sospechosa o alternativa material), delegar un Flow Resolver de solo lectura
+si el host y la skill de delegación lo permiten. No exigirlo para esperas
+conocidas, ni crear una tarea nueva por cada bloqueo.

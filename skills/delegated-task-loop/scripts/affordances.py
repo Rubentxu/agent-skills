@@ -17,13 +17,17 @@ def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
         raise ValueError("missing or unexpected state fields")
     if "workflowProfile" in s and s["workflowProfile"] not in ("fast","standard","critical","research","release","recovery"):
         raise ValueError("invalid workflow profile")
+    if "goalMode" in s and s["goalMode"] not in ("task", "milestone", "drain-backlog", "unblock", "release", "continuous"):
+        raise ValueError("invalid goal mode")
+    if "blockerRef" in s and (not isinstance(s["blockerRef"], str) or not s["blockerRef"].strip() or len(s["blockerRef"]) > 1024):
+        raise ValueError("invalid observed blocker reference")
     preflight=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     if preflight not in ("unknown","needs-refinement","prepared") or resources not in ("unknown","clear","live","adoptable"):
@@ -58,6 +62,7 @@ def route(s):
     prepared=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     profile = s.get("workflowProfile")
+    goal_mode = s.get("goalMode")
     links, lenses, limits = [], [], []
     decision = "READY"
 
@@ -103,7 +108,10 @@ def route(s):
             decision = "DEGRADED"
             limits.append("Backlog authority unavailable")
         elif not s["taskId"]:
-            provider("select-task", BACKLOG, "ready_candidates")
+            if goal_mode:
+                provider("plan-goal", BACKLOG, "schedule-work")
+            else:
+                provider("select-task", BACKLOG, "ready_candidates")
         elif resources!="clear":
             decision="RECONCILE"
             lenses.append("references/resource-adoption.md")
@@ -140,6 +148,11 @@ def route(s):
             elif signal in {"repeated-failure", "stalled"}:
                 decision = "INTERVENE"
                 provider("recover-flow", BACKLOG, "stalled-work")
+                if goal_mode and s["budgetRemaining"] > 0:
+                    provider("replan-independent", BACKLOG, "schedule-work")
+                    if BACKLOG in skills and s.get("blockerRef") and caps.get("fresh") and caps.get("explorationReadOnly"):
+                        link("delegate-flow-resolver", capability="fresh", requires=["explorationReadOnly"],
+                             blockerRef=s["blockerRef"], mode="read-only")
                 native("steer", "steer")
             elif signal == "scope-drift":
                 decision = "INTERVENE"
@@ -164,6 +177,8 @@ def route(s):
                 decision = "WAIT_PENDING"
                 link("reconcile-live-resources")
                 link("await-existing-operation")
+                if goal_mode and s["budgetRemaining"] > 0:
+                    provider("replan-independent", BACKLOG, "schedule-work")
             elif signal in {"silence","resource-drift"}:
                 decision = "RECONCILE"
                 link("observe-liveness")
@@ -171,6 +186,8 @@ def route(s):
                 native("steer", "steer")
             elif signal == "result":
                 link("reconcile-result")
+                if goal_mode and s["budgetRemaining"] > 0:
+                    provider("replan-after-reconciliation", BACKLOG, "schedule-work")
             else:
                 if caps.get("progress"):
                     native("observe-events", "progress")
