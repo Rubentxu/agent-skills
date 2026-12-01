@@ -93,4 +93,50 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(result["integrationCandidates"][0]["taskId"],"A")
         self.assertIn("DEPENDENCY_DELIVERY_PENDING",[x["reason"] for x in result["skipped"]])
 
+class FlowGoalTests(unittest.TestCase):
+    def goal(self, tasks, targets=None, **options):
+        packet = plan(tasks, {t["id"]: ["repo://p/" + t["id"]] for t in tasks})
+        packet["goal"] = {"mode": "drain-backlog", "taskIds": targets or [t["id"] for t in tasks],
+                          "terminalStatuses": ["Done"], **options}
+        return packet
+
+    def test_transitive_diamond_and_scope(self):
+        items = [row("A"), row("B"), row("C", ["A"], ready=False),
+                 row("D", ["A"], ready=False), row("E", ["C", "D"], ready=False),
+                 row("F", ["B"], ready=False), row("G", priority="critical")]
+        packet = self.goal(items, ["A", "B", "C", "D", "E", "F"])
+        packet["agents"] = [{"id": "w", "capacity": 1, "skills": []}]
+        result = schedule(packet)
+        self.assertEqual([a["taskId"] for a in result["assignments"]], ["A"])
+        actions = {a["taskId"]: a for a in result["flow"]["actions"]}
+        self.assertEqual(actions["A"]["unlockImpact"], 3)
+        self.assertEqual(actions["B"]["unlockImpact"], 1)
+        self.assertNotIn("G", actions)
+        self.assertEqual(result["flow"]["frontierDigest"], schedule(packet)["flow"]["frontierDigest"])
+
+    def test_local_cycle_does_not_dispatch_residual(self):
+        items = [row("A", ["B"], ready=False), row("B", ["A"], ready=False),
+                 row("C", ["B"], ready=True), row("D")]
+        result = schedule(self.goal(items))
+        self.assertEqual([a["taskId"] for a in result["assignments"]], ["D"])
+        self.assertEqual(result["cycles"], [["A", "B"]])
+        self.assertEqual({a["taskId"] for a in result["flow"]["actions"]
+                          if a["reason"] == "CYCLIC_DEPENDENCY_REGION"}, {"A", "B", "C"})
+
+    def test_done_and_external_dependency_never_claimed(self):
+        items = [row("A", status="Done"), row("B", ["missing"]), row("C")]
+        result = schedule(self.goal(items))
+        self.assertEqual([a["taskId"] for a in result["assignments"]], ["C"])
+        self.assertEqual(result["flow"]["remaining"], ["B", "C"])
+        self.assertEqual(next(a for a in result["flow"]["actions"] if a["taskId"] == "B")["action"],
+                         "INVESTIGATE_BLOCKER")
+
+    def test_preserve_specialist(self):
+        packet = self.goal([row("A"), row("B", requiredSkills=["rust"])])
+        packet["agents"] = [{"id": "a", "capacity": 1, "skills": ["rust"]},
+                            {"id": "z", "capacity": 1, "skills": []}]
+        self.assertEqual([(a["taskId"], a["agentId"]) for a in schedule(packet)["assignments"]],
+                         [("A", "z"), ("B", "a")])
+
+
 if __name__ == '__main__': unittest.main()
