@@ -31,3 +31,19 @@ Añadir una campaña distinta del piloto corto existente. V2 de evaluate_runs pe
 ## Comparar dos versiones del workflow sin cambiar el producto
 
 El piloto existente admite `python3 scripts/pilot.py plan --workflow-before <SHA> --workflow-after <SHA> --repetitions 2`. Fija ambas revisiones completas de skills y los mismos workloads/oráculos de código existentes. Dos repeticiones por caso (12 ejecuciones planificadas, no observadas), orden alternado; ampliar pares solo si el coste/objetivo lo justifica. Instalar cada versión de skills de forma selectiva en contextos separados, con checkout de producto idéntico al baseRevision del manifest de workloads; no modificarlo para acomodar un tratamiento. Los IDs de variante incluyen SHA, y los resultados se registran con evaluate_runs.py, no con otra base de datos. Medir tiempo hasta aceptación, tokens de todos los roles, duplicados y defectos, y los cuatro relojes observados de role_cost.py. Los intervalos de categorías simultáneas no son aditivos. Usar los oráculos existentes independientemente de cada agente. Solo el host puede lanzar sesiones nativas; este plan no ejecuta ninguna. Ausencia de agentes/observaciones es NOT_RUN/not-evaluated, no reducción de tiempos acreditada. Para otros ecosistemas, usar el contrato v2 de evaluate_runs con casos reales equivalentes, revisiones y digest de workload observados, sin introducir un runner o una puerta obligatoria.
+
+
+## Flow-first: medir cierre del objetivo, no despacho
+
+Para contrastar el evolutivo, fijar un workload real con dependencias en
+diamante, tarea ocupada, candidato no integrado, operación viva, recurso
+compartido y una tarea final explícita. Comparar versión previa y posterior
+en evaluate_runs v2, mismos AC/DoD, presupuesto, host, modelo y permisos,
+rotando el orden. Nuevas métricas opcionales: resolvedBlockers,
+unresolvedBlockers, recurringBlockerRoots, blockerResolutionMs (suma de
+duraciones observadas de episodios resueltos, pueden solaparse),
+deliveryLagMs (tiempo medido de candidato a entrega según el mismo alcance).
+Makespan = elapsedMs hasta aceptación completa. No extrapolar tokens o
+tiempos de un canario de scripts; si no existen sesiones nativas reales,
+la campaña se mantiene NOT_RUN. Usar retrospectiva para hipótesis, no
+alterar prioridades o aceptación por una métrica.

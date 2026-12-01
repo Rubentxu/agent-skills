@@ -12,6 +12,9 @@ import subprocess
 import sys
 import tempfile
 
+from multi_agent import contract_digest, task_state
+from multi_agent_scheduler import schedule
+
 CLIENT = Path(__file__).with_name("multi_agent_cli.py")
 
 
@@ -87,6 +90,56 @@ def main():
                          "--claim-id", "claim-other", "--lease-until", lease,
                          "--resource", "repo://canary/src"] + optimized, False, task_id=other_tid)
         assert denied["result"] == "REFUSED" and "Resource scopes conflict" in denied["reason"], denied
+        # Replan an actual live operation on authoritative snapshots. The local
+        # process is a canary, not a native LLM worker or benchmark.
+        command("acquire-scopes", "agent-a", "live-operation-reserve",
+                ["--claim-id", "claim-1", "--generation", "1",
+                 "--resource", "test://canary/live", "--evidence-ref", "canary:preflight"])
+        def flow_packet(observation=None, previous=None):
+            snapshot = command("snapshot", "observer", "flow-snapshot", [])
+            packet = dict(snapshot, kind="multi-agent-plan-v1",
+                          goal={"mode":"drain-backlog", "taskIds":[tid,other_tid],
+                                "terminalStatuses":["Done"]},
+                          resources={tid:["repo://canary/src"],other_tid:["repo://canary/other"]},
+                          agents=[{"id":"free-worker","capacity":1,"skills":[]}])
+            if observation is not None:
+                packet["flowObservations"] = {tid:observation}
+            if previous is not None:
+                packet["previousFrontierDigest"] = previous
+            return packet
+
+        with subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.buffer.read(); print('complete')"],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as operation:
+            try:
+                assert operation.poll() is None
+                packet = flow_packet()
+                observed = packet["details"][tid]
+                state = task_state(observed)
+                assert state["generation"] == 1 and "test://canary/live" in state["temporaryScopes"]
+                ref = "local-process:" + str(operation.pid)
+                packet["flowObservations"] = {tid:{
+                    "kind":"operation-pending","generation":state["generation"],
+                    "contractDigest":contract_digest(observed),"evidenceRef":ref,
+                    "operationRef":ref,"resumeWhen":"process exits"}}
+                projection = schedule(packet)
+                assert [a["taskId"] for a in projection["assignments"]] == [other_tid], projection
+                assert next(a for a in projection["flow"]["actions"] if a["taskId"]==tid)["action"] == "ADOPT_OPERATION"
+                prior = projection["flow"]["frontierDigest"]
+                unchanged = schedule(flow_packet(packet["flowObservations"][tid], prior))
+                assert unchanged["flow"]["frontierChanged"] is False
+                output, _ = operation.communicate(b"finish", timeout=10)
+                assert operation.returncode == 0 and b"complete" in output
+            finally:
+                if operation.poll() is None:
+                    operation.kill()
+                    operation.communicate(timeout=10)
+        command("release-scopes", "agent-a", "live-operation-clear",
+                ["--claim-id", "claim-1", "--generation", "1",
+                 "--resource", "test://canary/live", "--resources-clear",
+                 "--evidence-ref", "canary:observed-process-exit"])
+        next_projection = schedule(flow_packet(previous=prior))
+        assert next_projection["flow"]["frontierChanged"] is True
+        assert [a["taskId"] for a in next_projection["assignments"]] == [other_tid]
         # A second writer can own independent code while the build resource is serialized.
         independent = command("claim", "agent-b", "phase-claim", ["--harness", "claude",
                               "--claim-id", "claim-other", "--lease-until", lease,
@@ -118,7 +171,37 @@ def main():
         second = command("claim", "agent-b", "evt-9", ["--harness", "claude", "--claim-id", "claim-2",
                  "--lease-until", lease, "--resource", "repo://canary/src"] + optimized)
         assert second["result"] == "CONFIRMED" and second["generation"] == 2, second
+        # Real archive behavior depends on the installed Backlog version.
+        # Test both the native read and the claim path; no missing ID is presumed done.
+        archive_home = root / "archive-home"
+        run(["git", "clone", "--quiet", str(remote), str(archive_home)])
+        run(["git", "config", "user.name", "Coordination Canary"], archive_home)
+        run(["git", "config", "user.email", "canary@example.invalid"], archive_home)
+        run([backlog, "task", "create", "Completed prerequisite", "--ac", "Prove archive readiness"], archive_home)
+        data = json.loads(run([backlog, "task", "list", "--json"], archive_home).stdout)
+        parent = next(t["id"] for t in data["tasks"] if t["title"]=="Completed prerequisite")
+        run([backlog, "task", "create", "Dependent after archive", "--ac", "Consume prerequisite", "--dep", parent], archive_home)
+        data = json.loads(run([backlog, "task", "list", "--json"], archive_home).stdout)
+        child = next(t["id"] for t in data["tasks"] if t["title"]=="Dependent after archive")
+        run([backlog, "task", "edit", parent, "--check-ac", "1", "--status", "Done"], archive_home)
+        run([backlog, "task", "archive", parent], archive_home)
+        run(["git", "add", "."], archive_home)
+        run(["git", "commit", "-m", "archive disposable prerequisite"], archive_home)
+        run(["git", "push", "origin", "main"], archive_home)
+        archived_snapshot = command("snapshot", "observer", "archive-snapshot", [])
+        parent_view = archived_snapshot["dependencyViews"].get(parent) or archived_snapshot["details"].get(parent)
+        child_view = archived_snapshot["details"][child]
+        flags = ["--harness", "test", "--claim-id", "archive-claim", "--lease-until", lease,
+                 "--resource", "repo://canary/archive-consumer", "--dependency-terminal-status", "Done"]
+        archive_status = "NOT_RUN_NATIVE_VIEW_OR_READINESS"
+        if parent_view and parent_view.get("archived") is True and child_view.get("isReady") is True:
+            result = command("claim", "archive-worker", "archive-claim", flags, task_id=child)
+            assert result["result"] == "CONFIRMED"
+            archive_status = "PASS"
+        else:
+            command("claim", "archive-worker", "archive-claim", flags, False, task_id=child)
         print(json.dumps({"status": "PASS", "taskId": tid, "generation": 2,
+                          "liveOperationReplan": "PASS", "archivedDependencyCanary": archive_status,
                           "baseLifecycleEvents": 9, "temporaryScopeExclusion": True, "authority": str(remote),
                           "optimizedReadEquivalence": True,
                           "optimizedCrossTaskConflictRefused": True,
