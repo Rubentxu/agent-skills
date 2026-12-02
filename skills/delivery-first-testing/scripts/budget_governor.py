@@ -97,9 +97,11 @@ def evaluate(payload):
     require(bool(required), "explicit destination guarantees required")
 
     checks = {}
+    dependencies = {}
     require(isinstance(plan["checks"], list), "checks required")
     for c in plan["checks"]:
-        mapping(c, "id class covers minProfile priority")
+        require(isinstance(c, dict), "check object required")
+        mapping({k: v for k, v in c.items() if k != "dependsOn"}, "id class covers minProfile priority")
         cid = text(c["id"])
         require(cid not in checks, "duplicate check")
         category = enum(c["class"], CLASSES)
@@ -107,20 +109,32 @@ def evaluate(payload):
         enum(c["minProfile"], PROFILES)
         number(c["priority"])
         checks[cid] = (c, category, covers)
+        dependencies[cid] = names(c.get("dependsOn", []))
     required_ids = {cid for cid, (_, category, _) in checks.items() if category == "REQUIRED"}
     require(mandatory <= required_ids, "mandatory check cannot be optional")
+    require(all(ds <= set(checks) for ds in dependencies.values()), "unknown dependency")
+    require(all(dependencies[cid] <= required_ids for cid in required_ids),
+            "required check cannot depend on optional work")
+    # Kahn traversal detects cycles without deep recursion.
+    from graphlib import TopologicalSorter, CycleError
+    try:
+        tuple(TopologicalSorter(dependencies).static_order())
+    except CycleError as exc:
+        raise ValueError("cyclic check dependencies") from exc
     planned = set().union(*(checks[cid][2] for cid in required_ids))
     require(required <= planned, "required guarantees need required instruments")
 
     observed = {}
     require(isinstance(obs["checks"], list), "check observations required")
     for o in obs["checks"]:
-        mapping(o, "id status remainingMs estimateRef evidenceRef operationRef cancelSafe")
+        mapping(o, "id status remainingMs estimateRef evidenceRef operationRef cancelSafe resourceReady")
         cid = text(o["id"])
         require(cid in checks and cid not in observed, "unknown or duplicate observation")
         status = enum(o["status"], STATUSES)
         estimate = number(o["remainingMs"], nullable=True)
         flag(o["cancelSafe"])
+        if o["resourceReady"] is not None:
+            flag(o["resourceReady"])
         if estimate is not None:
             text(o["estimateRef"])
         if status in {"PASS", "FAIL", "BLOCKED", "CANCELLED", "DEFERRED"}:
@@ -129,6 +143,10 @@ def evaluate(payload):
             text(o["operationRef"])
         observed[cid] = o
     require(set(observed) == set(checks), "incomplete observations")
+    def prerequisites_ready(cid):
+        return all(observed[d]["status"] == "PASS" for d in dependencies[cid])
+    require(all(prerequisites_ready(cid) for cid, o in observed.items()
+                if o["status"] in {"PASS", "RUNNING"}), "unmet check prerequisites")
 
     pending_required = sorted(cid for cid in required_ids if observed[cid]["status"] != "PASS")
     passed_coverage = set().union(*(checks[cid][2] for cid in required_ids - set(pending_required)))
@@ -156,11 +174,15 @@ def evaluate(payload):
     required_cost = cost(pending_required)
     optional_cost = cost(optional_pending)
     full_cost = cost(set(pending_required) | set(optional_pending) | set(active))
+    active_required_cost = cost(set(pending_required) | set(active))
     budget_risk = full_cost is not None and full_cost > remaining
     cutoff = remaining == 0 or budget_risk or pressure in {"SATURATED", "CRITICAL"}
     optimization_candidate = (
-        elapsed >= validation or budget_risk
-        or (bool(eligible_optional) and len(optional_unfinished) * 10 >= len(eligible_optional) * 3)
+        elapsed > validation + validation // 4
+        or (full_cost is not None and full_cost > remaining + max(1000, validation // 4))
+        or (bool(eligible_optional) and len(optional_unfinished) * 10 >= len(eligible_optional) * 3
+            and (len(optional_unfinished) >= 2 or (optional_cost or 0) >= validation // 4
+                 or elapsed >= validation))
     )
 
     def result(action, reason, ids=(), skipped=()):
@@ -199,7 +221,11 @@ def evaluate(payload):
         return result("RECONCILE_OPERATION", "Unknown or cancelling effects retain reservations", uncertain)
     if active:
         optional_active = [cid for cid in active if cid not in required_ids]
-        must_cut = (cutoff or full_cost is None or preflight != "READY" or delivery is None
+        # Prefer finishing a cheap active check over cancelling it because of a
+        # different expensive optional check that has not even started.
+        must_cut = (remaining == 0 or pressure in {"SATURATED", "CRITICAL"}
+                    or active_required_cost is None or active_required_cost > remaining
+                    or preflight != "READY" or delivery is None
                     or any(cid not in eligible_optional for cid in optional_active))
         if overrun == "ask" and must_cut and remaining > 0:
             return result("REQUEST_DECISION", "Forecast exceeds authorization; do not launch more")
@@ -227,7 +253,11 @@ def evaluate(payload):
             return unavailable("Required validation does not fit; cannot silently downgrade guarantees")
         if pressure == "CRITICAL":
             return unavailable("Resource pressure prevents admitting required work")
-        cid = min(pending_required, key=lambda x: (observed[x]["remainingMs"], -checks[x][0]["priority"], x))
+        runnable = [cid for cid in pending_required if prerequisites_ready(cid)
+                    and observed[cid]["resourceReady"] is True]
+        if not runnable:
+            return unavailable("Required resources or prerequisites not ready")
+        cid = min(runnable, key=lambda x: (observed[x]["remainingMs"], -checks[x][0]["priority"], x))
         return result("RUN_CHECK", "Required work fits conservative forecast", [cid])
     if not delivery_resource or delivery > total_remaining:
         return unavailable("Destination resources or total delivery budget insufficient")
@@ -235,7 +265,8 @@ def evaluate(payload):
         return result("REQUEST_DECISION", "Optional validation exceeds selected budget or resources")
     if remaining > 0 and pressure not in {"SATURATED", "CRITICAL"}:
         fitting = [cid for cid in optional_pending if observed[cid]["remainingMs"] is not None
-                   and observed[cid]["remainingMs"] <= remaining]
+                   and observed[cid]["remainingMs"] <= remaining
+                   and observed[cid]["resourceReady"] is True and prerequisites_ready(cid)]
         if fitting:
             cid = min(fitting, key=lambda x: (-checks[x][0]["priority"], observed[x]["remainingMs"], x))
             return result("RUN_CHECK", "Highest priority optional check fits remaining budget", [cid])

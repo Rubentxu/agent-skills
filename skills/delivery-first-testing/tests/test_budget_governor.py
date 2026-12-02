@@ -79,6 +79,19 @@ class BudgetGovernorTests(unittest.TestCase):
         self.observe(elapsedMs=600000)
         self.assertEqual(governor.evaluate(self.payload)["action"], "CANCEL_CHECKS")
 
+    def test_admission_requires_observed_capacity(self):
+        self.check().update(status="PENDING", remainingMs=1000, evidenceRef=None,
+                            resourceReady=None)
+        self.observe(pressure="HEALTHY", elapsedMs=0)
+        self.assertEqual(governor.evaluate(self.payload)["action"], "OFFER_FALLBACK")
+        self.check()["resourceReady"] = True
+        self.assertEqual(governor.evaluate(self.payload)["checkIds"], ["smoke"])
+
+    def test_required_dependency_is_not_optional(self):
+        self.payload["plan"]["checks"][0]["dependsOn"] = ["review"]
+        with self.assertRaises(ValueError):
+            governor.evaluate(self.payload)
+
     def test_no_automatic_optimization_if_disabled(self):
         self.payload["policy"]["optimization"] = "disabled"
         self.assertIsNone(governor.evaluate(self.payload)["optimization"])

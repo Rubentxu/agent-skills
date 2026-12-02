@@ -476,9 +476,10 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
         raise InvalidPlan("Invalid optional optimization selection")
     excluded_optional = optional_ids - set(selected_optional)
     goal = _goal(payload, set(ids))
-    if goal:
-        goal = {**goal, "taskIds": [t for t in goal["taskIds"] if t not in excluded_optional],
-                "finalTaskIds": [t for t in goal.get("finalTaskIds", []) if t not in excluded_optional]}
+    if goal and excluded_optional.intersection(goal["taskIds"]):
+        goal = {**goal, "taskIds": [t for t in goal["taskIds"] if t not in excluded_optional]}
+        if "finalTaskIds" in goal:
+            goal["finalTaskIds"] = [t for t in goal["finalTaskIds"] if t not in excluded_optional]
     dependency_views = payload.get("dependencyViews", {})
     missing = {d for t in tasks for d in (t.get("dependencies") or []) if d not in details}
     if not isinstance(dependency_views, dict) or set(dependency_views) - missing:

@@ -62,7 +62,8 @@
         "estimateRef": "example-estimate",
         "evidenceRef": "example-receipt",
         "operationRef": null,
-        "cancelSafe": false
+        "cancelSafe": false,
+        "resourceReady": true
       },
       {
         "id": "review",
@@ -71,7 +72,8 @@
         "estimateRef": "example-estimate",
         "evidenceRef": null,
         "operationRef": null,
-        "cancelSafe": true
+        "cancelSafe": true,
+        "resourceReady": true
       }
     ]
   }
