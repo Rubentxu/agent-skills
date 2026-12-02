@@ -24,3 +24,5 @@ Objetivos iniciales orientativos, sujetos a baseline: inner loop ~30–120s, mer
 ## Optimización elegible después de entrega
 
 Usar las observaciones del governor y el histórico comparable para proponer, no imponer, una tarea de ajuste al perfil elegido. Distinguir sobrecoste intrínseco de presión CPU/RAM/I/O/locks; un episodio de saturación no demuestra deuda. Priorizar reutilización, composición y eliminación demostrada; no añadir nuevas pruebas permanentes como reflejo. Registrar ahorro esperado/medido y garantías preservadas, agrupar por proyecto/gate/perfil/destino, nunca dependencia de release por exceso temporal. El usuario decide si crea o ejecuta la tarea.
+
+Usar gate_optimizer.py ([contrato](evidence-economics.md)) si hay observaciones suficientes; detectar ejecuciones equivalentes, preparación componible, excesos comparables y cortes materiales. El resultado no ejecuta ni añade gates; la creación de tarea es opt-in y se deduplica con autoridad Backlog.md.
