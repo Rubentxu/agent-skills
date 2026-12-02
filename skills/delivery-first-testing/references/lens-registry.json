@@ -162,6 +162,48 @@
         "protocol",
         "persistence"
       ]
+    },
+    {
+      "id": "validation-policy",
+      "status": "ready",
+      "question": "Qué perfil y presupuesto autoriza el usuario",
+      "playbook": "references/lenses/validation-policy.md",
+      "intents": [
+        "feature",
+        "merge",
+        "integration",
+        "release",
+        "audit"
+      ],
+      "signals": []
+    },
+    {
+      "id": "execution-readiness",
+      "status": "ready",
+      "question": "Qué prerrequisito invalida el recorrido antes de empezar",
+      "playbook": "references/lenses/execution-readiness.md",
+      "intents": [
+        "feature",
+        "merge",
+        "integration",
+        "release",
+        "audit"
+      ],
+      "signals": []
+    },
+    {
+      "id": "budget-governance",
+      "status": "ready",
+      "question": "Cómo ajustar o cortar trabajo y continuar entrega",
+      "playbook": "references/lenses/budget-governance.md",
+      "intents": [
+        "feature",
+        "merge",
+        "integration",
+        "release",
+        "audit"
+      ],
+      "signals": []
     }
   ]
 }

@@ -20,3 +20,7 @@ El [Harness Base portable](../../assets/test-harness-base/README.md) proporciona
 Objetivos iniciales orientativos, sujetos a baseline: inner loop ~30–120s, merge ~2–5min, aceptación selectiva ~1–5min, suite automatizada aplicable <=15min y código de tests <= código productivo. **Nunca** usar estos límites para omitir una garantía crítica; escalar explícitamente cuando el riesgo lo requiera. Medir tiempo y defectos escapados tras la reducción.
 
 **Cierre:** oportunidad, garantía, prueba original/sustituta, evidencia de discriminación, ahorro medido o esperado identificado como hipótesis, riesgo residual. Evitar un segundo ledger; aprovechar el registro existente.
+
+## Optimización elegible después de entrega
+
+Usar las observaciones del governor y el histórico comparable para proponer, no imponer, una tarea de ajuste al perfil elegido. Distinguir sobrecoste intrínseco de presión CPU/RAM/I/O/locks; un episodio de saturación no demuestra deuda. Priorizar reutilización, composición y eliminación demostrada; no añadir nuevas pruebas permanentes como reflejo. Registrar ahorro esperado/medido y garantías preservadas, agrupar por proyecto/gate/perfil/destino, nunca dependencia de release por exceso temporal. El usuario decide si crea o ejecuta la tarea.

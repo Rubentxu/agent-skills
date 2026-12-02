@@ -62,3 +62,7 @@ Las lentes recomendadas se infieren de `changed`, `risk`, `intent` y estado obse
 ## Descubrimiento de skills y propuestas de lentes
 
 `available_skills`: nombres reales observados por el agente/cliente, nunca inferidos por presencia de una URL. `related_skills` ofrece posibles delegaciones sin instalarlas. `lens_gap=true` permite proponer una lente, pero exige validar contraejemplos antes de activarla. Ver [skill-discovery](related-skills.md).
+
+## Ruta adaptativa
+
+Antes de cualquier acción run-* o finish-* que implique aceptación/entrega, obtener política explícita y preflight según validation-policy.md y execution-readiness.md; usar budget_governor.py durante ejecución. Los resultados del router clásico son recomendaciones, no autorizaciones; no ejecutar su acción si contradice el presupuesto, ni inferir DONE a partir de RECONCILE_DESTINATION. El host puede utilizar la ruta adaptativa de forma independiente para preservar compatibilidad.

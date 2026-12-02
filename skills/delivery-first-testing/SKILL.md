@@ -7,6 +7,10 @@ description: "Orquesta verificación rápida orientada a entrega de valor en cam
 
 **Objetivo:** maximizar funcionalidades consumibles entregadas con evidencia suficiente y coste de feedback controlado. **No** maximizar número de tests, contratos, recibos o gates. Es UNA skill instalable, no un nuevo framework CI, harness, servidor REST, MCP ni motor de conocimiento.
 
+## Adaptive Lean Delivery: política de ejecución (antes de correr gates)
+
+Para cualquier objetivo de validación o entrega, abrir [perfiles y autorización](references/lenses/validation-policy.md), hacer [preflight](references/lenses/execution-readiness.md) y obtener elección explícita del usuario de perfil, destino, presupuesto total, reserva y política de corte. Reutilizar aprobación vigente del objetivo, no preguntar por cada check. Esta política gobierna los pasos siguientes: no ejecutar suite amplia ni revisión adicional por defecto. Gate Planner compone garantías obligatorias y opcionales; [Budget Governor](references/lenses/budget-governance.md) decide reusar, simplificar, interrumpir o continuar con la entrega dentro del presupuesto. Helper puro: `python3 scripts/budget_governor.py < examples/adaptive-delivery.json`. Un timeout no obliga a revalidar lo terminado; si solo faltan opcionales, reconciliar destino y distribuir con alcance explícito. Si faltan garantías indispensables, preservar candidato y ofrecer destino alternativo autorizado o decisión. No ampliar presupuesto por saturación; adaptar concurrencia, recursos y selección. Gate Optimizer propone tareas elegibles, nunca dependencias de release.
+
 ## Ontología y límites
 
 - **Capacidad**: comportamiento observable que importa al consumidor. **Garantía**: propiedad que no puede romperse. **Prueba**: instrumento para contrastarla; nunca la identidad de una garantía.

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "approvalRef": "example-only:operator-choice",
+    "scopeDigest": "example-scope",
+    "profile": "V2",
+    "destination": "release",
+    "validationBudgetMs": 600000,
+    "deliveryBudgetMs": 900000,
+    "deliveryReserveMs": 240000,
+    "overrun": "deliver",
+    "optimization": "suggest",
+    "fallbackDestinations": [
+      "rc"
+    ]
+  },
+  "plan": {
+    "scopeDigest": "example-scope",
+    "planDigest": "example-plan",
+    "project": "example-project",
+    "gateRef": "example-gate",
+    "requiredGuarantees": [
+      "consumer"
+    ],
+    "mandatoryCheckIds": [
+      "smoke"
+    ],
+    "checks": [
+      {
+        "id": "smoke",
+        "class": "REQUIRED",
+        "covers": [
+          "consumer"
+        ],
+        "minProfile": "V1",
+        "priority": 10
+      },
+      {
+        "id": "review",
+        "class": "ASSURANCE",
+        "covers": [],
+        "minProfile": "V2",
+        "priority": 1
+      }
+    ]
+  },
+  "observation": {
+    "scopeDigest": "example-scope",
+    "planDigest": "example-plan",
+    "elapsedMs": 480000,
+    "preflight": "READY",
+    "preflightRef": "example-preflight",
+    "pressure": "SATURATED",
+    "resourceRef": "example-resource",
+    "deliveryRemainingMs": 180000,
+    "deliveryResourceReady": true,
+    "checks": [
+      {
+        "id": "smoke",
+        "status": "PASS",
+        "remainingMs": 0,
+        "estimateRef": "example-estimate",
+        "evidenceRef": "example-receipt",
+        "operationRef": null,
+        "cancelSafe": false
+      },
+      {
+        "id": "review",
+        "status": "PENDING",
+        "remainingMs": 240000,
+        "estimateRef": "example-estimate",
+        "evidenceRef": null,
+        "operationRef": null,
+        "cancelSafe": true
+      }
+    ]
+  }
+}

@@ -48,3 +48,7 @@ FAIL/BLOCKED se proyecta como stalled para triaje, no se oculta en una
 selección posterior. Sin checks pendientes, ready-to-close significa
 reconciliar aceptación, nunca Done ni permiso. El host valida identidad,
 generación, contrato y evidencia primaria antes de enviar/usar la proyección.
+
+## Composición adaptativa y presupuesto total
+
+El compilador v1 se conserva como selector de instrumentos y evidencias. knownAcceptanceCostMs no es coste total ni límite ejecutable. Antes de ejecutar, derivar un plan explícito según [política](validation-policy.md) y [governor](budget-governance.md): separar REQUIRED, ASSURANCE, ADVISORY y CAMPAIGN; mapear todas las garantías del destino y conservar mandatory/independent exigidos. Si el radio es global, investigar composición proporcional antes de fijar un gate integral; las reglas v1 de global y reutilización siguen siendo conservadoras mientras el proyecto no autorice un cambio de contrato. No reutilizar un global/mandatory/independent entre árboles por simple heurística. Presupuestar integración, espera, preflight, revisiones y distribución con un reloj compartido. El helper de decisión no cambia recibos ni autorización.
