@@ -16,3 +16,7 @@ Una pregunta falsable por incertidumbre material, target fijado, fuentes autoriz
 ## Relevo y Fresh Eyes
 
 Fresh Eyes del sucesor es inspección operativa de 2–5 minutos, no Goldfish por defecto. Invocar Goldfish solo si detecta premisa arquitectónica contradictoria, seguridad, contrato público u otra incertidumbre material; pregunta falsable, target fijado y fuentes autorizadas, sin razonamiento heredado. No exigir una revisión adicional al cambiar de agente; conservar evidencia independiente vigente. Si ya se agotó el presupuesto, resolver en supervisor o elevar bloqueo; no esconder sobrecoste creando más revisores.
+
+## Composición con entrega adaptativa
+
+Si delivery-first-testing ha fijado presupuesto, mapear V0/V1 a none salvo revisión obligatoria; V2 a lite, V3 a focused y V4 a deep solo por pregunta crítica. Perfil no es autorización para todas las rúbricas. Usar presupuesto restante y reserva del objetivo (no uno nuevo por revisor o ronda). Si review es assurance/advisory y no cabe, diferir/cancelar por handle nativo autorizado; no declarar ronda limpia si incompleta. Si es obligatoria, mantener pendiente y solicitar decisión/destino válido. Un hallazgo confirmado relevante sigue necesitando triaje. El supervisor adopta informes originales, no exige nueva Goldfish por cambio de agente.

@@ -31,6 +31,8 @@ STATUSES = {'ready', 'planned'}
 
 ACTIONS = {
     'list-lenses': 'references/extend-lenses.md',
+    'choose-validation-policy': 'references/lenses/validation-policy.md',
+    'apply-budget-decision': 'references/lenses/budget-governance.md',
     'inspect-project': 'references/lenses/change-impact.md',
     'refresh-basis': 'references/evidence.md',
     'resolve-impact': 'references/lenses/change-impact.md',
@@ -223,6 +225,40 @@ def affordances(state: dict, catalog: dict[str, dict] | None = None) -> dict:
             'discovery': [{'rel':'propose-lens','href':ACTIONS['propose-lens'], 'why':'Investigate unmatched guarantees; does not activate a new lens'}] if gap else [],
             'notice': 'Decision aid only; no suite executed and no evidence verified',
         }
+    # Explicit opt-in state preserves historical router consumers. An adaptive
+    # caller cannot fall through to a legacy run/finish recommendation.
+    if 'adaptive' in state:
+        if state['adaptive'] is None:
+            return result('choose-validation-policy', 'NEEDS_DECISION',
+                          'Select and authorize a validation policy before executing')
+        if s['inventory'] != 'ready' or s['basis'] != 'current':
+            return result('inspect-project' if s['inventory'] != 'ready' else 'refresh-basis',
+                          'NEEDS_EVIDENCE', 'Observe project and current evidence first')
+        if s['impact'] == 'unknown' and s['intent'] != 'audit':
+            return result('resolve-impact', 'NEEDS_EVIDENCE', 'Resolve affected guarantees before planning')
+        if s['selector'] == 'unverified' and s['scope'] != 'global':
+            return result('verify-selector', 'NEEDS_EVIDENCE', 'Verify selector before reducing coverage')
+        if any(s[k] == 'failed' for k in ('affected', 'merge_checks', 'integration_checks',
+                                         'release_checks', 'uat')):
+            return result('classify-failure', 'FAILED', 'Reconcile observed failure before adaptive decision')
+        try:
+            # Load sibling by path: installed skills and importlib tests need no PYTHONPATH.
+            import importlib.util
+            spec = importlib.util.spec_from_file_location('budget_governor', BASE / 'scripts/budget_governor.py')
+            governor = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(governor)
+            payload = state['adaptive']
+            expected = {'feature': {'development'}, 'merge': {'merge'},
+                        'integration': {'integration'}, 'release': {'release', 'rc'},
+                        'audit': {'audit'}}
+            decision = governor.evaluate(payload)
+            if payload['policy']['destination'] not in expected[s['intent']]:
+                raise ValueError('adaptive destination differs from router intent')
+        except (ValueError, KeyError, TypeError) as exc:
+            raise InvalidState(str(exc)) from exc
+        answer = result('apply-budget-decision', 'ADVISORY', decision['reason'])
+        answer['budgetDecision'] = decision
+        return answer
     if s['inventory'] != 'ready':
         return result('inspect-project', 'NEEDS_EVIDENCE', 'Observe real build, tests, tools and risk before planning')
     if s['basis'] != 'current':

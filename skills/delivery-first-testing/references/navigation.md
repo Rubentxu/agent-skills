@@ -66,3 +66,5 @@ Las lentes recomendadas se infieren de `changed`, `risk`, `intent` y estado obse
 ## Ruta adaptativa
 
 Antes de cualquier acción run-* o finish-* que implique aceptación/entrega, obtener política explícita y preflight según validation-policy.md y execution-readiness.md; usar budget_governor.py durante ejecución. Los resultados del router clásico son recomendaciones, no autorizaciones; no ejecutar su acción si contradice el presupuesto, ni inferir DONE a partir de RECONCILE_DESTINATION. El host puede utilizar la ruta adaptativa de forma independiente para preservar compatibilidad.
+
+El estado del router admite opcionalmente adaptive: null (recomienda elegir política) u objeto completo del governor (recomienda apply-budget-decision con budgetDecision). Sin campo conserva la API legacy v1 para clientes anteriores; sus resultados nunca autorizan ejecución. Para nuevos agentes usar siempre ruta adaptativa, no cambiar a legacy para saltarse un corte. La ruta verifica inventario, vigencia, impacto, selector y fallos observados antes de evaluar; su estado ADVISORY no es DONE. Los destinos del payload deben coincidir con la intención.

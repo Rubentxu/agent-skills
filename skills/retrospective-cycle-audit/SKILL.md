@@ -88,3 +88,7 @@ grupo, refutar primero y proponer mejoras a la tarea/decisión correspondiente.
 No crear tickets por cada espera ni bloquear el cierre por esta revisión.
 Sin episodios observados: NOT_OBSERVED. Usar métricas en evaluate_runs.py
 de delegated-task-loop si está disponible, conservando evidencia y controles.
+
+## Economía de validación opt-in
+
+Si delivery-first-testing está instalada, analizar oportunidades comunicadas por su governor solo tras entrega o cuando el usuario elija la campaña. Comparar alcance, herramienta, caché y presión de recursos de runs; distinguir deuda del harness de saturación, no relanzar batería para medir sin presupuesto. Proponer retirada/composición de pruebas con garantía equivalente, ahorro y escapes observables. No crear automáticamente tarea, gate, regresión permanente ni dependencia de release; respetar selección de usuario y Backlog.md como autoridad.

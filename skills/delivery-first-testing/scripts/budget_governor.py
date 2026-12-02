@@ -195,7 +195,7 @@ def evaluate(payload):
         return result("RECONCILE_OPERATION", "Unknown or cancelling effects retain reservations", uncertain)
     if active:
         optional_active = [cid for cid in active if cid not in required_ids]
-        must_cut = (cutoff or preflight != "READY" or delivery is None
+        must_cut = (cutoff or full_cost is None or preflight != "READY" or delivery is None
                     or any(cid not in eligible_optional for cid in optional_active))
         if overrun == "ask" and must_cut and remaining > 0:
             return result("REQUEST_DECISION", "Forecast exceeds authorization; do not launch more")

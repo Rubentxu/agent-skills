@@ -47,6 +47,10 @@ Si el usuario no nombra modo, infiérelo por intención. Una adopción desde cer
 11. **Recuperación conservadora.** Los runs durables usan journal, control root, lease y cursor persistentes. Consultar `15-crash-resume.md` antes de iniciar de nuevo tras fallo del proceso: nunca reejecutar un efecto externo incierto, ni considerar un manifiesto de sesión autoridad sobre el journal.
 12. **Jenkins-familiar ≠ Jenkins mágico.** Mantén nombres/patrones familiares donde tengan semántica real; fail-closed para lo aún no soportado.
 
+## Política de entrega adaptativa (si delivery-first-testing está instalada)
+
+PipelineK sigue siendo ejecutor y autoridad de resultados; delivery-first-testing elige perfil, plan y presupuesto. Descubrir disponibilidad y autorización antes de iniciar gate; no ampliar por costumbre. Aplicar [verificación progresiva](references/12-progressive-verification.md) y [observaciones de recursos](references/14-local-metrics.md). Reservar tiempo de publicación, usar límites y eventos nativos observados, cancelar solo operaciones propias con capacidad comprobada y reconciliar terminal/recibos. Una validación opcional interrumpida no exige repetir las completadas. No equiparar corte a PASS. Si falta capacidad del runner, declarar limitación y acordar un plan granular acotado.
+
 ## Flujo por defecto
 
 ### 1. Inspeccionar

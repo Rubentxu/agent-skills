@@ -20,6 +20,10 @@ description: "Orquesta releases de aplicaciones orientadas al consumidor: descub
 - **Candidate**: bytes inmutables con revisión, versión, digest y estados de gates; `PUBLISHED` nunca significa `CERTIFIED`.
 - **Lens**: pregunta especializada y playbook de decisión. **Affordance**: enlace `rel + href` local a una guía; no es un endpoint ni una acción ejecutada.
 
+## Entrega adaptativa y certificación diferencial
+
+Si delivery-first-testing está instalada, obtener su política autorizada de perfil, destino, reserva y presupuesto antes de build/gate. Release no implica una suite completa. Adoptar recibos vigentes y los mismos bytes, certificar únicamente garantías pendientes y comprobar consumo/publicación real. Ante corte opcional, reconciliar garantías obligatorias, candidato y autorización; continuar distribución si suficientes, declarando alcance limitado. Si faltan garantías indispensables, conservar candidato y ofrecer destino alternativo autorizado con su propio contrato. No reiniciar presupuesto ni ejecutar otra batería de oficio. Las propuestas de optimizar gates son elegibles y no bloquean la release.
+
 ## Router: observar → descubrir → actuar → reobservar
 
 1. [Descubrir TODOS los productos publicables](references/lenses/product-discovery.md) por módulo desde los manifiestos y el build real, consumidores, contratos de versión, SDK, plugins y exclusiones explícitas. Helper local conservador opcional: `python3 scripts/product_candidates.py --repo /ruta/al/proyecto` (no compila, no certifica). **Nunca inferir producto público solo por extensión `.jar`**.

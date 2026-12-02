@@ -72,3 +72,7 @@ alcance o de una instantánea observada requieren recuperar autoridad y
 evidencia; no se consideran satisfechas. Las tareas finales explícitas
 se difieren en el plan sin modificar el DAG. Las esperas por recursos
 indican la condición de reanudación, no una hora inventada.
+
+## Incumplimientos de validación: opción elegible, no dependencia
+
+Cuando delivery-first-testing comunique corte o exceso, continuar entrega si garantías del destino están satisfechas y autorizadas; no reabrir por opcionales diferidos. Una propuesta de optimización puede incluir perfil/presupuesto objetivo, gateRef, coste comparable, presión CPU/RAM/I/O/locks, cobertura actual, oportunidades concretas, AC de ahorro y garantías a preservar. Dedupe por proyecto/gate/perfil/destino en el tablero existente, enriquecer tarea abierta. Modos disabled (nada), suggest (mostrar opción sin mutar), auto-optional/campaign (solo si usuario autorizó explícitamente y señal material corroborada; agrupar). Crear únicamente por CLI nativa autorizada, estado To Do y prioridad elegible, sin asignación automática a worker ni dependencia desde la entrega. No convertir una saturación aislada en tarea de adelgazamiento. Si falta una garantía realmente indispensable, tratar la causa técnica por workflow normal, no confundir con optimización. Las tareas opcionales solo entran al objetivo si el usuario las selecciona; el objetivo de vaciar backlog no amplía por sí solo esa selección.

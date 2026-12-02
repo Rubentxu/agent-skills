@@ -25,6 +25,10 @@ y [recuperación](references/lenses/flow-recovery.md). Una propuesta no es un
 claim; no cambiar el tablero ni liberar reservas por una espera. Sin objetivo
 explícito se conserva la selección existente.
 
+## Optimización de gates elegible
+
+Si delivery-first-testing está disponible, sus excesos y cortes pueden producir propuestas, no tareas obligatorias. Aplicar [recuperación del flujo](references/lenses/flow-recovery.md): sugerir/deduplicar por gate y perfil, crear solo con elección explícita o política de creación autorizada, sin dependencia desde release ni despacho automático. Los objetivos activos excluyen estas propuestas/tareas opcionales hasta selección del usuario. Mantener el contrato de aceptación técnico y no crear un tracker paralelo.
+
 ## La tarea dirige el workflow
 
 Cuando software-knowledge esté disponible, usar referencias documentales, anclajes y contextos existentes para routing de conocimiento e instrucciones. No añadir metadatos obligatorios ni convertir enlaces semánticos en dependencias de trabajo. Auditorías y correcciones de instrucciones son trabajo material solo cuando aportan valor; no gate global ni tracker paralelo.

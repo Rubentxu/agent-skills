@@ -46,6 +46,26 @@ class RegistryTests(unittest.TestCase):
         self.assertNotIn('fake',[l['id'] for l in router.affordances(s())['lenses']])
 
 
+class AdaptiveTests(unittest.TestCase):
+    def test_choice_before_run(self):
+        v = router.affordances(s(adaptive=None, affected='not_run'))
+        self.assertEqual(v['recommended'], 'choose-validation-policy')
+
+    def test_adaptive_partial_is_not_legacy_done(self):
+        payload = json.loads((ROOT / 'examples/adaptive-delivery.json').read_text())
+        v = router.affordances(s(intent='release', artifact='ready', adaptive=payload))
+        self.assertEqual(v['recommended'], 'apply-budget-decision')
+        self.assertEqual(v['budgetDecision']['action'], 'RECONCILE_DESTINATION')
+        self.assertEqual(v['status'], 'ADVISORY')
+        self.assertFalse(v['budgetDecision']['authorized'])
+
+    def test_observed_failure_precedes_adaptive(self):
+        payload = json.loads((ROOT / 'examples/adaptive-delivery.json').read_text())
+        v = router.affordances(s(intent='release', artifact='ready', adaptive=payload,
+                                 release_checks='failed'))
+        self.assertEqual(v['recommended'], 'classify-failure')
+
+
 class FeatureTests(unittest.TestCase):
     def test_catalog_is_read_only(self):
         v=router.affordances({'intent':'catalog'})
