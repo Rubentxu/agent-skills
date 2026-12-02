@@ -51,3 +51,7 @@ description: "Audita calidad de código de cualquier repositorio o PR con eviden
 Separar regla humana aprobada con fuente comprobable, decisión documental no autenticada, preferencia del auditor y comportamiento observado. Un incumplimiento arquitectónico solo es violación de política cuando su autoridad y vigencia están comprobadas; de lo contrario es recomendación o riesgo.
 
 Si `backlog-agile-workflow` está disponible, enlazar IDs de tarea/decisión y su origen. Si no, conservar la incertidumbre sin crear otra autoridad.
+
+## Composición de validación elegida
+
+Cuando delivery-first-testing esté instalada y exista plan autorizado, usarlo para escoger alcance, dimensiones y coste. Una revisión focal no dispara las 12 dimensiones, tools extra, full suite o certificación por reflejo; la auditoría global es una campaña elegida. Compartir presupuesto y evidencia original, parar al responder hipótesis material o agotar límite. Diferir reviews opcionales sin bloquear entrega suficiente; distinguir NO VERIFICADO de PASS y no ocultar hallazgos confirmados. No imponer otro gate.

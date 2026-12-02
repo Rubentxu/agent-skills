@@ -42,3 +42,7 @@ scripts/verify-all.sh            # solo en frontera de integración acordada
 ```
 
 Estos flags pertenecen al script de PipelineK. Para otros repositorios descubrir wrappers reales; no inventar que cualquier `pipeline.kts` acepta `--stage`.
+
+## Ejecución bajo presupuesto compartido
+
+Si delivery-first-testing está observada, su política y governor son autoridad de planificación: usar impact-plan.py solo como proveedor de señales, no como segunda decisión de gates. Tras preflight y elección del usuario, ejecutar los instrumentos REQUIRED/optativos que el plan autoriza; no disparar IMMEDIATE→AFFECTED→FULL→CERTIFY por reflejo. Adoptar operaciones y evidencia originales, reservar recursos para distribución, configurar timeouts reales antes de arrancar y un wakeup nativo al deadline. Observar eventos Stage/Step/Run y presión material, enviar remainingMs y elapsedMs al governor mediante el host. Usar control de cancelación por identidad y versión realmente soportados; consultar help/capabilities y journal, nunca inventar CLI ni matar por nombre. Gate indivisible: no prometer corte granular, negociar composición o cancelar operación propia segura y rescatar recibos. Reconciliar CANCEL_REQUESTED/UNKNOWN antes de soltar reservas. Una terminación parcial no es PASS global. Si no hay integración efectiva de eventos/timer, ejecutar checks granularmente con límites nativos y reevaluar entre ellos; no iniciar un gate largo ininterrumpible por defecto.

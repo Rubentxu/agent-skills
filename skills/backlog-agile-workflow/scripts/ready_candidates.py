@@ -23,8 +23,15 @@ def candidates(payload: dict[str, Any], limit: int = 5) -> dict[str, Any]:
     items = payload.get("tasks")
     if not isinstance(items, list) or len(items) > MAX_TASKS:
         raise ValueError("Task list missing or too large")
+    selected = payload.get("selectedOptionalTaskIds", [])
+    if (not isinstance(selected, list) or any(not isinstance(t, str) for t in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError("Invalid optional optimization selection")
+    selected = set(selected)
     seen = set()
     result: list[dict[str, Any]] = []
+    ready_count = 0
+    excluded = []
     for item in items:
         if not isinstance(item, dict):
             raise ValueError("Malformed task")
@@ -37,12 +44,20 @@ def candidates(payload: dict[str, Any], limit: int = 5) -> dict[str, Any]:
             raise ValueError("Missing authoritative archived/isReady boolean")
         if ready and archived:
             raise ValueError("Contradictory archived/ready task")
+        labels = item.get("labels", [])
+        if not isinstance(labels, list) or any(not isinstance(v, str) for v in labels):
+            raise ValueError("Invalid task labels")
         if ready:
+            ready_count += 1
+        if ready and "delivery:optional-optimization" in labels and tid not in selected:
+            excluded.append(tid)
+        if ready and ("delivery:optional-optimization" not in labels or tid in selected):
             result.append({"id": tid, "title": title,
                            "status": item.get("status") if isinstance(item.get("status"), str) else None,
                            "priority": item.get("priority") if isinstance(item.get("priority"), str) else None})
     return {"status": "NAVIGATION_ONLY", "source_kind": "task-list", "total_in_snapshot": len(items),
-            "ready_in_snapshot": len(result), "candidates": result[:limit],
+            "ready_in_snapshot": ready_count, "eligible_in_snapshot": len(result),
+            "optional_excluded": excluded, "candidates": result[:limit],
             "truncated_candidates": len(result) > limit,
             "notice": "Mantiene el orden del CLI. isReady solo acredita dependencias: ni claim ni exclusividad. Confirmar estado operativo con la lente multi-agent-coordination; la instantánea puede estar filtrada/paginada."}
 

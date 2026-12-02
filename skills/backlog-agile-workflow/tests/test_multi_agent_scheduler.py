@@ -27,6 +27,19 @@ def plan(tasks, resources, agents=None, details=None):
 
 
 class SchedulerTests(unittest.TestCase):
+    def test_optional_optimization_requires_explicit_selection(self):
+        items = [row("A"), row("OPT", labels=["delivery:optional-optimization"])]
+        packet = plan(items, {"A": ["repo://p/a"], "OPT": ["repo://p/opt"]})
+        packet["goal"] = {"mode": "drain-backlog", "taskIds": ["A", "OPT"],
+                          "terminalStatuses": ["Done"]}
+        result = schedule(packet)
+        self.assertEqual([x["taskId"] for x in result["assignments"]], ["A"])
+        self.assertEqual(result["flow"]["remaining"], ["A"])
+        self.assertIn("OPTIONAL_OPTIMIZATION_NOT_SELECTED",
+                      [x["reason"] for x in result["skipped"]])
+        packet["selectedOptionalTaskIds"] = ["OPT"]
+        self.assertEqual({x["taskId"] for x in schedule(packet)["assignments"]}, {"A", "OPT"})
+
     def test_independent_work_allocated(self):
         a,b,c=row('A'),row('B'),row('C',['A','B'],ready=False)
         result=schedule(plan([a,b,c],{'A':['repo://project/a'],'B':['repo://project/b']}))

@@ -18,6 +18,10 @@ hecho) y el **handoff** (cómo fue la anterior). Todo lo demás —el objetivo, 
 perfil, el estado de la máquina— se vuelve a derivar en cada iteración, y por eso se deriva
 en el sitio donde se puede derivar: el fichero de configuración.
 
+## Presupuesto de validación entre sesiones
+
+Si delivery-first-testing está realmente instalada, al iniciar objetivo acordar perfil, destino, límite total, reserva de entrega y política de corte. El handoff existente lleva referencia a autorización/plan, reloj acumulado y observaciones de operaciones; no reiniciar presupuesto al abrir sesión fresca. Antes de despachar un gate verificar preflight y recursos; configurar límites de runner, wakeup nativo, adoptar operaciones en vuelo y usar el governor puro en eventos materiales. No sondear mediante el modelo ni lanzar agentes para esperar. Si no existe control nativo granular, declarar limitación y ejecutar instrumentos acotados; no simular hard stop. Cancelar solo operaciones propias seguras, conservar reservas hasta terminal confirmado y evidencias completadas. Continuar entrega con alcance limitado si garantías requeridas satisfechas; en otro caso proponer destino autorizado o decisión. Las propuestas de optimización no son tareas por defecto ni criterio de éxito del supervisor.
+
 ## Los tres sitios
 
 Una configuración que no distingue estos tres no funciona en el patrón home repo, que es

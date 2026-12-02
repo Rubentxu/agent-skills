@@ -3,7 +3,7 @@
 **Pregunta:** ¿Cómo automatizar publicaciones de producto sin crear un segundo CI ni dejar gates en 73 etapas?
 
 1. Descubrir si existe y está disponible `pipelinek-local-ci`, qué versión de PipelineK está instalada, su `pipeline.kts` por proyecto (que puede estar FUERA del repo), las tareas y las normas `AGENTS/ADR`. Delegar `bootstrap|scaffold|review|run` en la skill observada; de lo contrario proponer comandos concretos sin afirmar que la integración funciona.
-2. **CI local es autoridad de gates.** PipelineK ejecuta `affected verify` en desarrollo, `integration` en merge y `release gate` al preparar candidato. No duplicar la matriz en GitHub Actions. Un trigger remoto mínimo puede actuar como transporte, sin redefinir tests.
+2. **CI local es autoridad de gates.** PipelineK ejecuta únicamente los checks autorizados para desarrollo, integración y candidato; si delivery-first-testing está disponible, su plan de garantías y governor coordinan el presupuesto de extremo a extremo. No duplicar la matriz en GitHub Actions. Un trigger remoto mínimo puede actuar como transporte, sin redefinir tests.
 3. Flujo de publicación por revisión fija:
    `discover products → resolve routes → build once → stage and enumerate exact bytes → verify consumer → certify gate → request publish authorization → upload per channel → read remote → install/pull remote → reconcile global inventory`.
 4. Staging por `<product>/<version>/<channel>` fuera del repositorio; evitar que `archiveArtifacts` se interprete como publicación externa. `archiveArtifacts` conserva artefactos locales, **no publica automáticamente en GitHub Packages, Maven Central o GHCR**. El adaptador del canal debe ser la herramienta real (`gradle publish...`, `mvn deploy`, `gh release upload`, `docker/podman push`, `npm publish`, etc.), y validar su disponibilidad y semántica de credenciales.
@@ -16,3 +16,7 @@
 **Salida:** por producto, gate que lo creó, path/digest de staging, canal, comando real, resultado de upload, URI/coordenada remota, prueba consumer y estado. Estado global = agregación verificable de productos obligatorios.
 
 PipelineK local CI: `skills/pipelinek-local-ci/SKILL.md` · Migración CI: `skills/pipelinek-local-ci/references/03-migration-hosted-ci.md`.
+
+## Corte y continuación
+
+Antes de la primera validación, reservar tiempo/capacidad para packaging pendiente, smoke del consumidor, upload y resolución remota. No consumir reserva en assurance adicional. Con RECONCILE_DESTINATION del governor, contrastar recibos originales, exactos bytes, productos/rutas obligatorias, permisos, integridad, riesgos y recursos de publicación. Separar resultado de ejecución COMPLETE/PARTIAL/CANCELLED, validación SUFFICIENT/INCOMPLETE/FAILED, certificación CERTIFIED (alcance explícito)/LIMITED_SCOPE/NOT_CERTIFIED y distribución STAGED/PUBLISHED/FAILED. Si los checks pendientes son opcionales, publicar cuando autorizado sin regenerar candidato ni declarar full verde. Si faltan obligatorios o hay fallo confirmado no resuelto, no publicar ese destino; ofrecer RC/integración autorizados solo con su propio contrato. Si el efecto de upload es incierto, consultar autoridad del canal antes de reintentar; el deadline no autoriza duplicar ni matar una publicación irreversible. Las métricas y tareas de optimización son informativas y no añaden dependencia.

@@ -22,6 +22,17 @@ def task(tid, ready=True, archived=False):
 
 
 class SnapshotTests(unittest.TestCase):
+    def test_optimization_is_visible_but_not_eligible_by_default(self):
+        a = task("OPT")
+        a["labels"] = ["delivery:optional-optimization"]
+        p = payload([task("A"), a])
+        o = helper.candidates(p)
+        self.assertEqual(o["ready_in_snapshot"], 2)
+        self.assertEqual(o["optional_excluded"], ["OPT"])
+        self.assertEqual([x["id"] for x in o["candidates"]], ["A"])
+        p["selectedOptionalTaskIds"] = ["OPT"]
+        self.assertEqual([x["id"] for x in helper.candidates(p)["candidates"]], ["A", "OPT"])
+
     def test_preserves_upstream_order_without_reinventing_priority(self):
         tasks=[task('T-12'),task('T-6',False),task('T-2')]
         o=helper.candidates(payload(tasks))

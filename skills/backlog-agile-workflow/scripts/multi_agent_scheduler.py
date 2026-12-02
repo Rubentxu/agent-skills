@@ -457,7 +457,29 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
                 raise InvalidPlan("Task snapshot changed: " + field)
         if "dependencies" in detail and (t.get("dependencies") or []) != (detail.get("dependencies") or []):
             raise InvalidPlan("Task snapshot changed: dependencies")
+    # Optional gate maintenance is never implied by a bulk goal. The host
+    # supplies explicit user-selected IDs; this remains a proposal, not a claim.
+    optional_ids = set()
+    for task in tasks:
+        tid = task["id"]
+        labels = details[tid].get("labels", [])
+        summary_labels = task.get("labels", [])
+        if (not isinstance(labels, list) or not isinstance(summary_labels, list)
+                or any(not isinstance(v, str) for v in labels + summary_labels)):
+            raise InvalidPlan("Invalid task labels")
+        if "delivery:optional-optimization" in labels + summary_labels:
+            optional_ids.add(tid)
+    selected_optional = payload.get("selectedOptionalTaskIds", [])
+    if (not isinstance(selected_optional, list)
+            or any(not isinstance(t, str) or t not in optional_ids for t in selected_optional)
+            or len(set(selected_optional)) != len(selected_optional)):
+        raise InvalidPlan("Invalid optional optimization selection")
+    excluded_optional = optional_ids - set(selected_optional)
     goal = _goal(payload, set(ids))
+    if goal and excluded_optional.intersection(goal["taskIds"]):
+        goal = {**goal, "taskIds": [t for t in goal["taskIds"] if t not in excluded_optional]}
+        if "finalTaskIds" in goal:
+            goal["finalTaskIds"] = [t for t in goal["finalTaskIds"] if t not in excluded_optional]
     dependency_views = payload.get("dependencyViews", {})
     missing = {d for t in tasks for d in (t.get("dependencies") or []) if d not in details}
     if not isinstance(dependency_views, dict) or set(dependency_views) - missing:
@@ -510,6 +532,9 @@ def schedule(payload: dict[str, Any]) -> dict[str, Any]:
     for rank, task in enumerate(tasks):
         tid = task["id"]
         state = states[tid]
+        if tid in excluded_optional:
+            skipped.append({"taskId": tid, "reason": "OPTIONAL_OPTIMIZATION_NOT_SELECTED"})
+            continue
         if goal and (tid not in outstanding or tid not in depth):
             skipped.append({"taskId": tid, "reason": "OUTSIDE_GOAL_OR_TERMINAL" if tid not in outstanding else "CYCLIC_DEPENDENCY_REGION"})
             continue

@@ -24,7 +24,7 @@ Investigar el trabajo anterior **no es hacer una review del diff**. Una review b
 ## No negociables
 
 1. **Nunca arregles antes de refutar.** Una hipótesis sin refutación intentada no es un hallazgo, es una corazonada. Escribe primero la operación que la tumbaría si fuera falsa.
-2. **Un test que no has visto rojo no es evidencia.** Si no pudiste observar el fallo, no sabes si el test discriminaba. Di explícitamente "no pude refutar" cuando sea el caso.
+2. **No atribuyas poder discriminante sin evidencia.** Ante un falso verde sospechado, buscar el control negativo mínimo; adoptar evidencias válidas existentes, no forzar rojo/mutación de toda prueba en cada entrega. Di explícitamente "no pude refutar" cuando sea el caso.
 3. **Un test verde en un default que permite todo no prueba nada.** Si la política, el flag o el permiso por defecto concede lo que quieres negar, toda prueba pasa exista o no la puerta. Instala un caso de control que niegue.
 4. **Afirmación positiva sobre ausencia de error.** `code != Upstream` dentro de `if let Error` también pasa con un éxito. Prefiere `match` exhaustivo, o un marcador positivo que sólo el camino real produce.
 5. **El control y el caso de denegación van juntos, mismo fixture.** Si el caso negativo puede explicarse por un vault cerrado, una sesión ajena o un argumento malformado, no midió la puerta que creías.
@@ -88,3 +88,7 @@ grupo, refutar primero y proponer mejoras a la tarea/decisión correspondiente.
 No crear tickets por cada espera ni bloquear el cierre por esta revisión.
 Sin episodios observados: NOT_OBSERVED. Usar métricas en evaluate_runs.py
 de delegated-task-loop si está disponible, conservando evidencia y controles.
+
+## Economía de validación opt-in
+
+Si delivery-first-testing está instalada, analizar oportunidades comunicadas por su governor solo tras entrega o cuando el usuario elija la campaña. Comparar alcance, herramienta, caché y presión de recursos de runs; distinguir deuda del harness de saturación, no relanzar batería para medir sin presupuesto. Proponer retirada/composición de pruebas con garantía equivalente, ahorro y escapes observables. No crear automáticamente tarea, gate, regresión permanente ni dependencia de release; respetar selección de usuario y Backlog.md como autoridad.
