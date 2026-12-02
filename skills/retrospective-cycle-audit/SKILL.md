@@ -24,7 +24,7 @@ Investigar el trabajo anterior **no es hacer una review del diff**. Una review b
 ## No negociables
 
 1. **Nunca arregles antes de refutar.** Una hipótesis sin refutación intentada no es un hallazgo, es una corazonada. Escribe primero la operación que la tumbaría si fuera falsa.
-2. **Un test que no has visto rojo no es evidencia.** Si no pudiste observar el fallo, no sabes si el test discriminaba. Di explícitamente "no pude refutar" cuando sea el caso.
+2. **No atribuyas poder discriminante sin evidencia.** Ante un falso verde sospechado, buscar el control negativo mínimo; adoptar evidencias válidas existentes, no forzar rojo/mutación de toda prueba en cada entrega. Di explícitamente "no pude refutar" cuando sea el caso.
 3. **Un test verde en un default que permite todo no prueba nada.** Si la política, el flag o el permiso por defecto concede lo que quieres negar, toda prueba pasa exista o no la puerta. Instala un caso de control que niegue.
 4. **Afirmación positiva sobre ausencia de error.** `code != Upstream` dentro de `if let Error` también pasa con un éxito. Prefiere `match` exhaustivo, o un marcador positivo que sólo el camino real produce.
 5. **El control y el caso de denegación van juntos, mismo fixture.** Si el caso negativo puede explicarse por un vault cerrado, una sesión ajena o un argumento malformado, no midió la puerta que creías.

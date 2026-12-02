@@ -51,6 +51,15 @@ class AdaptiveTests(unittest.TestCase):
         v = router.affordances(s(adaptive=None, affected='not_run'))
         self.assertEqual(v['recommended'], 'choose-validation-policy')
 
+    def test_adaptive_choice_requires_observed_inventory(self):
+        v = router.affordances(s(adaptive=None, inventory='unknown'))
+        self.assertEqual(v['recommended'], 'inspect-project')
+
+    def test_adaptive_release_requires_candidate(self):
+        payload = json.loads((ROOT / 'examples/adaptive-delivery.json').read_text())
+        v = router.affordances(s(intent='release', artifact='missing', adaptive=payload))
+        self.assertEqual(v['recommended'], 'inspect-artifact')
+
     def test_adaptive_partial_is_not_legacy_done(self):
         payload = json.loads((ROOT / 'examples/adaptive-delivery.json').read_text())
         v = router.affordances(s(intent='release', artifact='ready', adaptive=payload))

@@ -228,14 +228,14 @@ def affordances(state: dict, catalog: dict[str, dict] | None = None) -> dict:
     # Explicit opt-in state preserves historical router consumers. An adaptive
     # caller cannot fall through to a legacy run/finish recommendation.
     if 'adaptive' in state:
-        if state['adaptive'] is None:
-            return result('choose-validation-policy', 'NEEDS_DECISION',
-                          'Select and authorize a validation policy before executing')
         if s['inventory'] != 'ready' or s['basis'] != 'current':
             return result('inspect-project' if s['inventory'] != 'ready' else 'refresh-basis',
                           'NEEDS_EVIDENCE', 'Observe project and current evidence first')
         if s['impact'] == 'unknown' and s['intent'] != 'audit':
             return result('resolve-impact', 'NEEDS_EVIDENCE', 'Resolve affected guarantees before planning')
+        if state['adaptive'] is None:
+            return result('choose-validation-policy', 'NEEDS_DECISION',
+                          'Select and authorize a validation policy before executing')
         if s['selector'] == 'unverified' and s['scope'] != 'global':
             return result('verify-selector', 'NEEDS_EVIDENCE', 'Verify selector before reducing coverage')
         if any(s[k] == 'failed' for k in ('affected', 'merge_checks', 'integration_checks',
@@ -256,6 +256,9 @@ def affordances(state: dict, catalog: dict[str, dict] | None = None) -> dict:
                 raise ValueError('adaptive destination differs from router intent')
         except (ValueError, KeyError, TypeError) as exc:
             raise InvalidState(str(exc)) from exc
+        if (s['intent'] == 'release' and decision['action'] == 'RECONCILE_DESTINATION'
+                and s['artifact'] != 'ready'):
+            return result('inspect-artifact', 'BLOCKED', 'Reconcile exact consumable candidate before delivery')
         answer = result('apply-budget-decision', 'ADVISORY', decision['reason'])
         answer['budgetDecision'] = decision
         return answer
