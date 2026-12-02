@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from instruction_audit import audit, resolve, plan, compare, capture
+from instruction_audit import audit, resolve, plan, compare, capture, profile, verify_alignment
 from affordances import affordances
 
 
@@ -79,6 +79,40 @@ class InstructionAuditTests(unittest.TestCase):
         diff = compare({"schemaVersion": 1, "kind": "instruction-comparison",
                         "project": "demo", "before": [rule], "after": []})
         self.assertEqual(diff["changes"][0]["changes"], ["POLICY_REMOVED"])
+
+    def test_profile_preserves_adequate_architecture(self):
+        data = {"schemaVersion": 1, "kind": "instruction-profile", "project": "demo",
+                "signals": {"multipleRepositories": False, "distinctLocalPolicies": False,
+                            "crossCuttingDomains": True, "regulatedObligations": False,
+                            "existingArchitectureAdequate": True}}
+        result = profile(data)
+        self.assertEqual(result["profile"], "domain-driven")
+        self.assertTrue(result["preserveExisting"])
+
+    def test_alignment_mapping_and_discovery(self):
+        before = inventory()
+        after = inventory()
+        after["revision"] = "new"
+        rule = {"id": "p", "source": "AGENTS.md", "sourceDigest": before["files"][0]["digest"],
+                "scope": ".", "rule": "Preserve secrets"}
+        final = dict(rule, id="renamed")
+        proposal = {"schemaVersion": 1, "kind": "instruction-plan", "project": "demo",
+                    "revision": "rev", "policies": [rule],
+                    "dispositions": [{"id": "p", "action": "KEEP", "target": "AGENTS.md",
+                                      "semanticChange": False, "authorityApproved": False,
+                                      "evidence": "unchanged"}]}
+        data = {"schemaVersion": 1, "kind": "instruction-alignment", "project": "demo",
+                "beforeInventory": before, "afterInventory": after, "plan": proposal,
+                "afterPolicies": [final], "mapping": {"p": ["renamed"]}}
+        result = verify_alignment(data)
+        self.assertEqual(result["status"], "STRUCTURE_MATCHED")
+        self.assertFalse(result["editAuthorized"])
+        after["files"][0]["targetDiscovery"] = {"src/x.py": "shadowed"}
+        self.assertTrue(any(x["code"] == "DISCOVERY_LOST" for x in verify_alignment(data)["issues"]))
+        final["sourceDigest"] = "a" * 64
+        self.assertTrue(any(x["code"] == "SOURCE_UNRESOLVED" for x in verify_alignment(data)["issues"]))
+        data["mapping"] = {"p": []}
+        self.assertTrue(any(x["code"] == "POLICY_LOST" for x in verify_alignment(data)["issues"]))
 
     def test_router_no_corpus(self):
         state = {"intent": "align-agents", "project": "demo", "basis": "observed",

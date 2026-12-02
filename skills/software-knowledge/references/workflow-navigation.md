@@ -24,3 +24,5 @@ Para persistencia, comenzar por locate-home e initialize-home siguiendo [Knowled
 ## Instrucciones y routing
 
 inspect-agents, design-agents, align-agents, resolve-instructions y verify-alignment requieren proyecto, basis observado, read_authorized e input_ready; funcionan sin corpus. El host proporciona inventario/plan/comparación explícitos según la lente, no rutas arbitrarias en el estado. align/design son PROPOSE_ONLY incluso con mode=apply. route-knowledge reutiliza context-pack con corpus listo; garden-knowledge guía mantenimiento por evento sin nueva persistencia. El router conserva máximo dos lentes y no ejecuta efectos.
+
+El intent design-agents usa profile con observaciones explícitas y devuelve una sugerencia, no crea archivos. verify-alignment usa verify con plan y ambos inventarios; compare queda disponible para Instruction Diff sin plan. Ninguna salida autoriza escrituras.

@@ -263,8 +263,119 @@ def compare(data):
             "limitations": ["No semantic equivalence, precedence or coverage certification."]}
 
 
+def profile(data):
+    """Suggest the smallest architecture from explicit observations, not repo size alone."""
+    envelope(data, "instruction-profile")
+    signals = data["signals"]
+    keys = {"multipleRepositories", "distinctLocalPolicies", "crossCuttingDomains",
+            "regulatedObligations", "existingArchitectureAdequate"}
+    require(isinstance(signals, dict) and set(signals) == keys and
+            all(type(v) is bool for v in signals.values()), "Invalid profile observations")
+    candidates = [("regulated", "regulatedObligations"),
+                  ("ecosystem", "multipleRepositories"),
+                  ("domain-driven", "crossCuttingDomains"),
+                  ("modular", "distinctLocalPolicies")]
+    selected = next(((p, k) for p, k in candidates if signals[k]), ("minimal", "default"))
+    return {"project": data["project"], "status": "PROPOSE_ONLY",
+            "profile": selected[0], "reason": selected[1],
+            "preserveExisting": signals["existingArchitectureAdequate"],
+            "limitations": ["Profile is advisory; no new files required without demonstrated value."]}
+
+
+def verify_alignment(data):
+    """Check declared policy mapping and its source pins across two observed inventories."""
+    project = envelope(data, "instruction-alignment")
+    before, after = inventory(data["beforeInventory"]), inventory(data["afterInventory"])
+    proposal = data["plan"]
+    require(before["project"] == after["project"] == proposal.get("project") == project,
+            "Alignment project mismatch")
+    require(before["revision"] == proposal.get("revision"), "Plan revision mismatch")
+    plan_result = plan(proposal)
+    original, final = policies(proposal["policies"]), policies(data["afterPolicies"])
+    dispositions = {d["id"]: d for d in proposal["dispositions"]}
+    mapping = data["mapping"]
+    require(isinstance(mapping, dict) and set(mapping) <= set(original),
+            "Unknown policy mapping")
+    for ids in mapping.values():
+        require(isinstance(ids, list) and len(ids) <= 100 and
+                all(isinstance(i, str) and i in final for i in ids) and len(ids) == len(set(ids)),
+                "Invalid destination policy identities")
+    issues = []
+    def issue(code, identity, detail):
+        issues.append({"code": code, "id": identity, "detail": detail})
+    def source_file(rule, inv):
+        name = rule["source"].split("#", 1)[0]
+        return next((f for f in inv["files"] if f["path"] == name), None)
+    def check_pin(rule, inv, side):
+        file = source_file(rule, inv)
+        if file is None or rule["sourceDigest"] != file["digest"]:
+            issue("SOURCE_UNRESOLVED", rule["id"], side)
+            return
+        if not within(rule["scope"], file["scope"]):
+            issue("POLICY_OUTSIDE_FILE_SCOPE", rule["id"], side)
+        if rule["rule"] not in file["text"]:
+            # Rules can be normalized by the host; never certify an unmatched quote.
+            issue("RULE_TEXT_UNCONFIRMED", rule["id"], side)
+    for rule in original.values():
+        check_pin(rule, before, "before")
+    for rule in final.values():
+        check_pin(rule, after, "after")
+    for key in plan_result["missing"]:
+        issue("MISSING_DISPOSITION", key, "No plan decision")
+    for key in plan_result["pendingAuthority"]:
+        issue("PENDING_AUTHORITY", key, "Plan requires decision")
+    mapped = set()
+    for key, rule in original.items():
+        d = dispositions.get(key)
+        if d is None:
+            continue
+        if key not in mapping:
+            issue("MISSING_MAPPING", key, "No explicit destination mapping")
+            continue
+        ids = mapping[key]
+        mapped.update(ids)
+        if not ids:
+            if d["action"] != "REMOVE" or not d["authorityApproved"]:
+                issue("POLICY_LOST", key, "No destination and no approved removal")
+            continue
+        if d["action"] == "REMOVE":
+            issue("DISPOSITION_MISMATCH", key, "REMOVE maps to a surviving policy")
+        if not d["authorityApproved"] and not any(final[i]["scope"] == rule["scope"] for i in ids):
+            issue("SCOPE_CHANGED", key, "No destination with original scope")
+        if d["action"] in {"KEEP", "PRESERVE"} and not any(
+                final[i]["source"] == rule["source"] and final[i]["rule"] == rule["rule"]
+                and final[i]["scope"] == rule["scope"] for i in ids):
+            issue("DISPOSITION_MISMATCH", key, "KEEP/PRESERVE not reflected")
+        if not d["semanticChange"] and not any(final[i]["rule"] == rule["rule"] for i in ids):
+            issue("SEMANTIC_REVIEW_REQUIRED", key, "Text differs; no automatic equivalence")
+        for target in before["targets"]:
+            if not within(target, rule["scope"]):
+                continue
+            original_file = source_file(rule, before)
+            if original_file is None or discovery(original_file, target) != "applicable":
+                issue("ORIGINAL_DISCOVERY_UNRESOLVED", key, target)
+                continue
+            if target not in after["targets"]:
+                issue("TARGET_NOT_RECHECKED", key, target)
+                continue
+            if not any(within(target, final[i]["scope"]) and
+                       (f := source_file(final[i], after)) is not None and
+                       discovery(f, target) == "applicable" for i in ids):
+                if not d["authorityApproved"]:
+                    issue("DISCOVERY_LOST", key, target)
+    for key in sorted(set(final) - mapped):
+        issue("UNMAPPED_NEW_POLICY", key, "Review newly introduced policy")
+    return {"project": project, "beforeRevision": before["revision"],
+            "afterRevision": after["revision"], "status": "REVIEW_REQUIRED" if issues else "STRUCTURE_MATCHED",
+            "issues": issues, "coverage": "partial" if "partial" in {before["coverage"], after["coverage"]}
+            else "declared-complete", "editAuthorized": False,
+            "limitations": ["Mapping and discovery are supplied observations, not semantic equivalence, "
+                            "real harness verification or permission certification."]}
+
+
 def main():
-    commands = {"audit": audit, "resolve": resolve, "plan": plan, "compare": compare}
+    commands = {"audit": audit, "resolve": resolve, "plan": plan, "compare": compare,
+                "profile": profile, "verify": verify_alignment}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=[*commands, "capture"])
     parser.add_argument("input")

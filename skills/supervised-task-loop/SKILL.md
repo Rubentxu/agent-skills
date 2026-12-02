@@ -133,6 +133,10 @@ Con `backlog-agile-workflow` confirmado en el inventario del host, abrir [global
 
 El runtime no mide JSON vacío, incompleto ni error de arranque como sesión terminada. Reutiliza informe válido sin recalcular. Si hay intento incompleto, reconciliar proceso/operaciones y archivar sin borrar. Ver [recuperación](references/04-failure-modes.md). El supervisor prepara pruebas proporcionales mediante delivery-first-testing si disponible y traslada hechos, políticas y recursos; no se presupone rama ni autorización de publicación.
 
+## Routing de conocimiento (opt-in)
+
+Si software-knowledge está disponible y el alcance lo justifica, la sesión resuelve instrucciones aplicables y dominios mediante sus lentes de routing y context-pack. El supervisor transmite anclajes y políticas observadas; no carga todo el corpus ni audita instrucciones en cada sesión. La tarea y las políticas originales conservan autoridad; si no hay corpus, usar referencias autorizadas y declarar limitación.
+
 ## Endurance Relay externo
 
 Máximo 60 minutos por sesión, soft deadline antes del hard. El relay externo admite un segundo intento explícitamente reconciliado de la misma tarea (ver [fallos](references/04-failure-modes.md)); conserva presupuesto acumulado de 120 min y evidencia. No confundir bloqueo de pipeline con autorización de retry. La versión nativa sigue en delegated-task-loop y no requiere este driver.

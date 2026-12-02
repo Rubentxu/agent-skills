@@ -153,8 +153,8 @@ def affordances(state):
         if not state.get("input_ready", False):
             return finish("DISCOVER", link("prepare-input", "Obtener inventario y evidencias explícitas según la lente.", href))
         commands = {"inspect-agents": "audit", "resolve-instructions": "resolve",
-                    "verify-alignment": "compare", "align-agents": "plan",
-                    "design-agents": "plan"}
+                    "verify-alignment": "verify", "align-agents": "plan",
+                    "design-agents": "profile"}
         if intent in commands:
             return finish("PROPOSE_ONLY" if intent in {"align-agents", "design-agents"} else "READY",
                 operation(intent, "Analizar entradas observadas; no modifica políticas ni concede autoridad.",
