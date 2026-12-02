@@ -11,7 +11,7 @@ forma natural de esperarlo es un bucle `until [ -f ... ]; do sleep 20; done` den
     mismo trabajo medido cinco veces, con el mismo resultado y el doble de tiempo;
   - el sondeo cada 20 segundos quema turnos de agente por minutos, y con ellos tokens.
 
-Este script hace la espera una sola vez, con un timeout holgado por defecto y sin volver a
+Este script hace la espera una sola vez, con timeout configurable (usar presupuesto restante del objetivo para gates) y sin volver a
 preguntar. Cuando el fichero aparece, lo imprime y traduce su veredicto al código de salida
 de la casa.
 
@@ -121,7 +121,8 @@ def esperar(fichero: Path, timeout: int) -> bool:
     limite = time.monotonic() + timeout
     dormir = INITIAL_SLEEP
     while not fichero.exists():
-        if time.monotonic() >= limite:
+        restante = limite - time.monotonic()
+        if restante <= 0:
             print(
                 f"await-verdict: no pude medir — {fichero} no aparecio en {timeout}s.",
                 file=sys.stderr,
@@ -131,7 +132,7 @@ def esperar(fichero: Path, timeout: int) -> bool:
                 file=sys.stderr,
             )
             return False
-        time.sleep(dormir)
+        time.sleep(min(dormir, restante))
         if dormir < MAX_SLEEP:
             dormir = min(dormir * 2, MAX_SLEEP)
     return True

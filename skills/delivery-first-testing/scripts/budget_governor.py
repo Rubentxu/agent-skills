@@ -181,6 +181,10 @@ def evaluate(payload):
                 "validationRemainingMs": remaining, "deliveryRemainingMs": total_remaining,
                 "requiredForecastMs": required_cost, "optionalForecastMs": optional_cost,
                 "budgetRisk": budget_risk, "pressure": pressure,
+                "resourceAdvice": {"HEALTHY": "NORMAL", "BUSY": "REDUCE_CONCURRENCY",
+                                   "SATURATED": "PRESERVE_DELIVERY_CAPACITY",
+                                   "CRITICAL": "DO_NOT_ADMIT_HEAVY_WORK",
+                                   "UNKNOWN": "VERIFY_CAPACITY"}[pressure],
                 "fallbackDestinations": sorted(fallback), "optimization": proposal,
                 "scopeDigest": plan["scopeDigest"], "planDigest": plan["planDigest"],
                 "authorized": False, "runtimeVerified": False}

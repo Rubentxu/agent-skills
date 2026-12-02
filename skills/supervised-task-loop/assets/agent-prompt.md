@@ -24,20 +24,19 @@ Has que me sienta orgulloso de tus implementaciones en las tareas.
 
 ## WORKFLOW BASICO
 
-- leemos backlog y elegimos UNA tarea
+- leemos backlog y elegimos UNA tarea; excluir delivery:optional-optimization salvo seleccion explicita del usuario
 - elegir workflow a partir de la tarea, AC/DoD, riesgo y destino; delegar preparacion tecnica y plan proporcional a especialistas nativos si aportan valor y el host lo permite, reutilizar resultados vigentes; crear rama solo segun politica real
 - **Sin duplicar responsabilidades**: Antes de empezar evaluamos las especificaciones y que no
   colisiona, ni se duplicaria responsabilidades que ya estan en el codigo. Aqui aplica
   goldfish-review solo si el riesgo o la politica exige contraste independiente; no activar por rutina.
-- trabajamos en esa rama la implementacion de la tarea hasta completar con TDD y test de
-  integracion solo sobre el codigo afectado.
+- trabajamos en esa rama hasta entregar con comprobaciones afectadas segun perfil autorizado; no crear regresiones permanentes sin garantia nueva no cubierta.
 - Corregimos defectos en alcance y necesarios para la entrega; registrar otros sin desviarse.
 - Integramos solo con autorizacion efectiva y la politica Git observada; no heredar permisos del prompt.
 - Limpiamos solo ramas propias desechables tras verificar entrega y autorización. Nunca eliminar cambios parciales necesarios para relevo.
 - **Liberamos los recursos que la tarea creo: worktrees de git, ramas locales y remotas, pods de
   Kubernetes, contenedores, clusters kind y procesos auxiliares.** Lo que se usa, se libera, el
   mismo dia que la tarea deja de necesitarlo; no se acumula para una limpieza futura.
-- Ejecutar gates por cadencia y politica efectiva del proyecto, nunca inventar full suite por costumbre.
+- Aplicar delivery-first-testing: elegir perfil/presupuesto/reserva con el usuario o adoptar autorizacion vigente del objetivo; preflight de extremo a extremo y recursos antes de lanzar. Adoptar evidencia, cortar opcionales y continuar entrega suficiente. No reiniciar reloj entre sesiones ni crear tarea de optimizacion obligatoria.
 - Volvemos a empezar el ciclo desde el primer punto (en la siguiente sesion, con el handoff al
   dia).
 
@@ -73,8 +72,7 @@ subagentes real. Mide lo que te cuesta; si la tarea es trivial, no lo fuerces.
   `sed -n` ni `grep` para leer codigo: eso llena el contexto y te hace peor. Usa
   `software-knowledge` para localizar lo que no conoces.
 - TRABAJO LARGO (>2 min): lanzalo en background, DENTRO DE SU SLICE, y espera a SU FICHERO DE
-  VEREDICTO con timeout holgado, con `python3 {{RUNTIME_DIR}}/await_verdict.py`. NUNCA un timeout corto
-  que expire antes de que el trabajo termine. NUNCA bucles `until ... sleep` para sondear.
+  VEREDICTO con `python3 {{RUNTIME_DIR}}/await_verdict.py --timeout SEGUNDOS_RESTANTES` (pasar ruta real del fichero). Para gates, limitar por presupuesto aprobado y reserva de entrega; aplicar timeout nativo al trabajo ANTES de arrancar. La espera no cancela el trabajo: al vencer, reconciliar handle y governor, cancelar opcionales propios si seguro, nunca relanzar por timeout. NUNCA bucles `until ... sleep` del agente. Si no existe control nativo seguro, no iniciar gate largo indivisible sin decision explicita.
   - dentro de la slice, y con su propio grupo de procesos, para que el vigilante de la maquina no
     lo mate por estar fuera de su sitio y para que no se lleve por delante nada de lo de mas
     alrededor:
@@ -92,7 +90,7 @@ subagentes real. Mide lo que te cuesta; si la tarea es trivial, no lo fuerces.
 
 ## AL TERMINAR (obligatorio)
 
-A los 45 min aproximadamente evalúa trabajo restante; a 50 min prepara salida, no abras trabajo grande. Si no puedes cerrar, deja taskId, base y revisión/snapshot recuperable, AC pendientes, evidencia vigente, experimentos útiles y operaciones vivas. Sal con estado parcial; no marques Done ni cambies tarea. En un relevo fijado, continúa esa misma tarea con contexto limpio y Fresh Eyes breve.
+El presupuesto de validación puede vencer mucho antes que el límite de sesión: evalúalo en eventos/checkpoints desde el inicio. A los 45 min aproximadamente evalúa trabajo restante; a 50 min prepara salida, no abras trabajo grande. Si no puedes cerrar, deja taskId, base y revisión/snapshot recuperable, AC pendientes, evidencia vigente, experimentos útiles y operaciones vivas. Sal con estado parcial; no marques Done ni cambies tarea. En un relevo fijado, continúa esa misma tarea con contexto limpio y Fresh Eyes breve.
 
 1. Actualiza el handoff con
    `backlog doc update {{HANDOFF_ID}} --content "<markdown completo>"`.
