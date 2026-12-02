@@ -13,6 +13,8 @@ Para cualquier objetivo de validación o entrega, abrir [perfiles y autorizació
 
 Para ejecución local realmente acotada, usar [slice local](references/lenses/local-execution.md) cuando el host autorice comandos propios cancelables. Para otros runners mantener control nativo. El adaptador utiliza preflight, aplica cortes reales y conserva recibos; no exige crear otro pipeline. No ejecutar todos los mecanismos: elegir la ruta más barata compatible con el proyecto.
 
+Antes de repetir checks, proyectar recibos vigentes con evidence_delta.py; si hay exceso o duplicidad material, usar gate_optimizer.py sobre histórico existente. Consultar [delta y economía](references/lenses/evidence-economics.md). Ambos son ayudas opcionales: no crear otro veredicto ni obligar a una campaña para terminar la entrega.
+
 ## Ontología y límites
 
 - **Capacidad**: comportamiento observable que importa al consumidor. **Garantía**: propiedad que no puede romperse. **Prueba**: instrumento para contrastarla; nunca la identidad de una garantía.

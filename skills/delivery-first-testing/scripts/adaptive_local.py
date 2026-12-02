@@ -44,10 +44,14 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
     root = Path(packet["root"]).resolve(strict=True)
     commands = packet["commands"]
     pending = {o["id"] for o in obs["checks"] if o["status"] == "PENDING"}
-    require(isinstance(commands, dict) and pending <= set(commands) <= {c["id"] for c in plan["checks"]},
-            "commands must cover pending checks only or explicitly mapped completed checks")
+    eligible = {c["id"] for c in plan["checks"] if c["class"] == "REQUIRED" or
+                (c["class"] in {"ASSURANCE", "ADVISORY"} and
+                 int(c["minProfile"][1]) <= int(policy["profile"][1]))}
+    require(isinstance(commands, dict) and pending & eligible <= set(commands) <= {c["id"] for c in plan["checks"]},
+            "commands must cover eligible pending checks")
+    commands = {cid: spec for cid, spec in commands.items() if cid in pending & eligible}
     for spec in commands.values():
-        validate_spec(root, spec)
+        validate_spec(root, spec, require_cwd=False)
     cleanup = packet["cleanupMs"]
     require(type(cleanup) is int and 100 <= cleanup <= 5000, "invalid cleanup reserve")
     budget = packet["preflightBudgetMs"]
@@ -58,8 +62,10 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
                 "invalid resource thresholds")
         if pressure_reader is None:
             from resource_snapshot import snapshot, classify
-            pressure_reader = lambda: classify(snapshot(), thresholds["busy"], thresholds["saturated"],
-                                               thresholds["criticalMiB"])
+            def pressure_reader():
+                sample = snapshot()
+                return classify(sample, thresholds["busy"], thresholds["saturated"],
+                                thresholds["criticalMiB"]), sample
     directory = Path(directory).resolve()
     require(not directory.is_relative_to(root), "session directory must be outside project")
     directory.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -68,6 +74,7 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
     ordered_ids = sorted(commands)
     refs = {cid: "check-" + str(i) for i, cid in enumerate(ordered_ids)}
     receipts = {}
+    original_resource_ref = obs["resourceRef"]
     def elapsed():
         obs["elapsedMs"] = now_ms() - start
     def save(decision=None):
@@ -76,6 +83,9 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
     def observe_pressure():
         if pressure_reader is not None:
             measured = pressure_reader()
+            sample = None
+            if isinstance(measured, tuple):
+                measured, sample = measured
             require(measured in {"HEALTHY", "BUSY", "SATURATED", "CRITICAL", "UNKNOWN"}, "invalid pressure")
             # Never weaken a host-observed pressure classification with a local sample.
             order = {"UNKNOWN": -1, "HEALTHY": 0, "BUSY": 1, "SATURATED": 2, "CRITICAL": 3}
@@ -84,6 +94,10 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
                     obs["pressure"] = "UNKNOWN"
             elif order[measured] > order[obs["pressure"]]:
                 obs["pressure"] = measured
+            resource_path = directory / "resource.json"
+            write_state(resource_path, {"hostRef": original_resource_ref, "observedMs": now_ms(),
+                                        "measured": measured, "effective": obs["pressure"], "sample": sample})
+            obs["resourceRef"] = str(resource_path)
     def decision_now():
         elapsed()
         return advisor(payload)
@@ -97,7 +111,7 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
         if cid not in pending:
             continue
         spec = commands[cid]
-        cwd, report = validate_spec(root, spec)
+        cwd, report = validate_spec(root, spec, require_cwd=False)
         result = probe(root, spec["prerequisites"], preflight_deadline)
         executable = spec["argv"][0]
         if "/" in executable:
@@ -108,7 +122,7 @@ def execute(packet, directory, approved_digest, *, advisor=None, pressure_reader
             path_env = os.pathsep.join(str(cwd / p) if not Path(p).is_absolute() else p
                                        for p in os.environ.get("PATH", "").split(os.pathsep))
             found = shutil.which(executable, path=path_env) is not None
-        if not rows[cid]["cancelSafe"] or not found or (report is not None and report.exists()):
+        if not cwd.is_dir() or not rows[cid]["cancelSafe"] or not found or (report is not None and report.exists()):
             result["status"] = "BLOCKED"
         checks[cid] = result
     write_state(directory / "preflight.json", {"global": global_result, "checks": checks})

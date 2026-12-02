@@ -79,14 +79,15 @@ def junit(path, minimum):
             "sufficient": len(cases) - skipped >= minimum and not failed and not skipped}
 
 
-def validate_spec(root, spec):
+def validate_spec(root, spec, *, require_cwd=True):
     require(isinstance(spec, dict) and set(spec) == {"argv", "cwd", "timeoutMs", "oracle", "prerequisites"},
             "invalid local check")
     argv = spec["argv"]
     require(isinstance(argv, list) and 0 < len(argv) <= 256 and
             all(isinstance(a, str) and a and "\0" not in a for a in argv), "invalid argv")
     cwd = contained(root, spec["cwd"])
-    require(cwd.is_dir(), "working directory missing")
+    if require_cwd:
+        require(cwd.is_dir(), "working directory missing")
     timeout = spec["timeoutMs"]
     require(type(timeout) is int and timeout > 0, "positive timeout required")
     oracle = spec["oracle"]
