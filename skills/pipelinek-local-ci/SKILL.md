@@ -113,3 +113,7 @@ Cuando `backlog-agile-workflow` esté disponible, asociar cada gate local a las 
 Antes de modificar gates, etapas o cobertura, contrastar decisiones humanas vigentes del Backlog con implementación y tests reales. Un handoff no autoriza rebajar CI; revisar permisos efectivos y riesgos. Una discrepancia entre rúbrica y pipeline actual se reporta, no se resuelve suprimiendo tests.
 
 Si `backlog-agile-workflow` está disponible, enlazar IDs de tarea/decisión y su origen. Si no, conservar la incertidumbre sin crear otra autoridad.
+
+## Control adaptativo de runs existentes
+
+Cuando delivery-first-testing esté instalada y exista un run completo cancelable con exclusión efectiva, usar [control nativo presupuestado](references/16-native-budget.md). Para runners distribuidos conservar su autoridad y reconciliar efectos antes de liberar reservas.

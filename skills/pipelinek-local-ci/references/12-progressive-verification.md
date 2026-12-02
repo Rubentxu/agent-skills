@@ -50,3 +50,5 @@ Si delivery-first-testing está observada, su política y governor son autoridad
 ### Elegir ejecutor
 
 Con delivery-first-testing instalada y comandos locales propios (sin daemon ni efectos remotos), su adaptive_local.py permite ejecutar una slice acotada sin crear otro pipeline. Para PipelineK real, mantener la ejecución nativa, journal y control de cancelación observado: el adaptador POSIX no cancela un worker remoto ni el controlador. En cada transición de etapa/terminal o timer nativo, proyectar recibos y métricas al governor; ante RECONCILE_DESTINATION continuar release sin volver a ejecutar checks vigentes. No usar runs cancel como sustituto de cancelación de un run activo: seguir semántica del runtime instalado.
+
+Para un run PipelineK service/2 completo y propio, usar [adopción nativa acotada](16-native-budget.md); nunca cancelar un run mixto o reanudable por otro actor. Si el host usa eventos, mantenerlos como autoridad; el watcher es fallback acotado y no certifica por sí mismo.
