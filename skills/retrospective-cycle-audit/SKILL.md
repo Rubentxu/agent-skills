@@ -94,3 +94,5 @@ de delegated-task-loop si está disponible, conservando evidencia y controles.
 Si delivery-first-testing está instalada, analizar oportunidades comunicadas por su governor solo tras entrega o cuando el usuario elija la campaña. Comparar alcance, herramienta, caché y presión de recursos de runs; distinguir deuda del harness de saturación, no relanzar batería para medir sin presupuesto. Proponer retirada/composición de pruebas con garantía equivalente, ahorro y escapes observables. No crear automáticamente tarea, gate, regresión permanente ni dependencia de release; respetar selección de usuario y Backlog.md como autoridad.
 
 Para economía de gates, si está instalada delivery-first-testing, usar gate_optimizer.py sobre las observaciones ya disponibles (no relanzar suites). Corroborar oportunidades, elegir solo la campaña solicitada y devolver propuesta deduplicable no bloqueante al flujo de Backlog.md.
+
+Si el usuario elige comparar economía antes/después, usar pilot_summary.py de delivery-first-testing sobre recibos disponibles; diferenciar resultados de entrega, presupuesto, presión y escapes desconocidos. No convertir la campaña en gate.

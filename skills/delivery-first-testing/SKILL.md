@@ -94,3 +94,7 @@ Cuando un supervisor delega, usar [plan de verificación transferible](reference
 ## Gate Planner bajo demanda
 
 Usar la lente de impacto y el [plan transferible](references/lenses/verification-plan.md) como un rol técnico delegable de solo lectura. AC/DoD y destino autorizado son entradas; identificar garantías nuevas, adoptar recibos originales y operaciones vivas antes de proponer ejecuciones. No abrir un agente adicional para cada cambio conocido. Gate Optimizer es la lente [economía](references/lenses/harness-economics.md) fuera del camino de entrega, no otra puerta. El supervisor coordina el resultado, no repite el análisis técnico.
+
+## Piloto opt-in
+
+Solo cuando el usuario elija medir una mejora, consultar [piloto de entrega ligera](references/lenses/delivery-pilot.md), usar históricos comparables y pilot_summary.py. No añadir una campaña al camino crítico ni ejecutar suites para medirlas por defecto.
