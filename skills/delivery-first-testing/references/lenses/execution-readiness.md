@@ -12,3 +12,7 @@ Antes de aprobar y lanzar trabajo caro, observar TODO el recorrido elegido, no e
 ## Observación Linux opcional
 
 `python3 scripts/resource_snapshot.py` captura MemAvailable, PSI CPU/mem/I/O, cgroup v2 visible, cuotas y headroom de memoria de ancestros, memory.events y cpu.stat. Sin umbrales de operador, pressure=UNKNOWN. El host puede suministrar conjuntamente --busy-psi, --saturated-psi y --critical-headroom-mib para clasificar con límites propios. --cgroup recibe solo una ruta observada del workload bajo el mount visible; por defecto mide cgroup del observador, no de otro runner. Si cgroup/mount/señales faltan, no inventa capacidad; no confundir límites visibles con límites ocultos en otro namespace. No instala ni cambia recursos, no lanza un collector. Tomar snapshots al inicio y eventos/checkpoints acotados; comparar contadores acumulados (OOM/throttling) entre muestras, no atribuirlos automáticamente al run. Clasificación no concede admisión resourceReady: el host contrasta demanda del check, afinidad, locks, presupuesto y reserva de entrega.
+
+## Probes ejecutables mínimos
+
+Usar execution_preflight.py y la [slice local](local-execution.md) para detectar ejecutables, archivos, variables presentes, disco y endpoints TCP explícitos antes de ejecutar. El inventario debe cubrir dependencias reales; estas sondas no prueban credenciales ni compatibilidad de versiones por sí solas. Un opcional ausente no bloquea garantías suficientes. Conservar evidencia y no volver a hacer un preflight caro por cambio de agente si sigue vigente.
