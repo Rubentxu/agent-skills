@@ -77,3 +77,7 @@ El índice opcional SQLite/FTS5 vive exclusivamente en la caché del usuario, fu
 ## Knowledge Home privado
 
 [Ubicación y configuración](references/knowledge-home.md): reutilizar Backlog existente del Home Repo privado; elegir explícitamente en init si no existe. `knowledge_home.py locate/recommend/plan/init/resolve`, `capture_backlog.py --home ID ...` y `knowledge.py --home ID ...` operan por binding. No crear una base de conocimiento en Git del proyecto. Estado y SQLite externos; entradas explícitas anteriores compatibles.
+
+## Arquitectura de instrucciones y routing
+
+[Auditar y alinear AGENTS.md](references/instruction-architecture.md), [resolver políticas y dominios](references/knowledge-routing.md), [mantenimiento dirigido por eventos](references/knowledge-gardening.md). El analizador consume un inventario explícito del host (sin escanear checkout ni ejecutar herramientas), ofrece candidatos y valida disposiciones, no demuestra equivalencia semántica. Ejemplo: python3 scripts/instruction_audit.py audit examples/instruction-inventory.json. La aplicación corresponde al host autorizado; no crea otra autoridad ni requiere corpus para auditar.

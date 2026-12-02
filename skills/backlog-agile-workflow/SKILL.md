@@ -27,6 +27,8 @@ explícito se conserva la selección existente.
 
 ## La tarea dirige el workflow
 
+Cuando software-knowledge esté disponible, usar referencias documentales, anclajes y contextos existentes para routing de conocimiento e instrucciones. No añadir metadatos obligatorios ni convertir enlaces semánticos en dependencias de trabajo. Auditorías y correcciones de instrucciones son trabajo material solo cuando aportan valor; no gate global ni tracker paralelo.
+
 Usar [transiciones](references/lenses/board-transitions.md) y [coordinación](references/lenses/multi-agent-coordination.md) para registrar valor y estado operativo en la tarea. AC/DoD y destino guían el perfil del workflow; etiquetas phase:*, wait:* y workflow:* son índices opcionales, no locks ni permisos. Delegar refinamiento, plan y contraste técnico mediante las skills instaladas; el supervisor coordina. Registrar únicamente cambios materiales, referencias a resultados y próxima acción. No migrar columnas ni añadir eventos incompatibles sin acuerdo.
 
 ## Principios obligatorios: valor antes que burocracia

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kind": "instruction-inventory",
+  "project": "demo",
+  "revision": "example",
+  "coverage": "partial",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "text": "",
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "scope": ".",
+      "discovery": "unknown"
+    }
+  ],
+  "targets": [
+    "src/main.py"
+  ],
+  "knownPaths": [
+    "AGENTS.md"
+  ],
+  "pathsComplete": false
+}
