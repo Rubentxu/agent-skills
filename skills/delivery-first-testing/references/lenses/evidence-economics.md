@@ -17,3 +17,5 @@ El analizador detecta ejecuciones equivalentes duplicadas, preparación componib
 ## Backlog y continuidad
 
 proposal es una propuesta con dedupeKey proyecto/gate/perfil/destino, etiqueta delivery:optional-optimization, AC de ahorro y garantías y blocking=false. mode disabled no propone; suggest pide selección sin mutar; auto-optional/campaign puede ofrecer creación bajo política previamente autorizada, tras corroborar señal material y deduplicar por la clave en el tablero real. Si hay tarea abierta, enriquecerla, no duplicarla. Usar CLI nativa de Backlog.md y reglas de autoridad; no escribir ficheros de tareas a mano. La propuesta no es una orden de ejecución ni una dependencia; selectedOptionalTaskIds sigue siendo elección explícita del usuario. Entregar primero, no hacer de este análisis un gate de release.
+
+Si backlog-agile-workflow está instalada y existe creación autorizada, su optimization_task.py materializa y deduplica por CLI real en un checkout local autorizado sin efectos Git/callback; otros casos usan autoridad existente. No invocarlo como requisito de entrega.

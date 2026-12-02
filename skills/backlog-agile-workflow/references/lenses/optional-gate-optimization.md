@@ -1,0 +1,15 @@
+# Materialización opcional de optimización de gates
+
+El helper scripts/optimization_task.py es un adaptador de la CLI real, no otro tracker. Consume proposal de gate_optimizer.py de delivery-first-testing. No se invoca como gate ni antes de entregar: solo si el usuario eligió esa optimización o aprobó expresamente creación auto-optional/campaign. disabled y suggest sin selección no llaman al CLI. Crear no autoriza ejecutar.
+
+El host verifica evidencia comparable y autorización efectiva y mantiene exclusión de escritor de la autoridad Backlog.md existente durante todo el read/create/read, incluida revisión de históricos, archivos y drafts. No basta una referencia escrita en JSON. En tableros con autoridad Git remota usar la transacción y fencing existentes; el helper solo muta un checkout autorizado **sin** autoCommit, remoteOperations, bypassGitHooks ni callbacks onStatusChange; no cambia esa configuración. Si no puede garantizarse el contexto, usar el flujo manual de board_crud con autoridad y CLI nativos. No generar un lock o segundo almacén de tareas.
+
+Paquete privado: proposal (la propuesta original), userSelected, autoCreationApproved, authorityRef, exclusiveWriterRef, evidenceRef, corroborated=true, historicalReview="clear", board={statuses,defaultStatus,terminalStatus,config={autoCommit:false,remoteOperations:false,bypassGitHooks:false,onStatusChange:false}}, root (checkout autoritativo), configPath (archivo de configuración observado dentro de root), configDigest (SHA256 bytes), backlogExecutable (ruta del CLI observado), budgetMs (1..30000). Verificar versión y capacidades del CLI; las opciones task create --labels y -a "" y task list --labels están en la CLI actual. Calcular el digest canónico del paquete con adaptive_local.py digest (delivery-first-testing instalada), fijar autorización real, invocar:
+
+```bash
+python3 scripts/optimization_task.py PACKET.json CHECKPOINT_NUEVO --approved-digest DIGEST
+```
+
+La clave proyecto/gate/perfil/destino se representa en etiqueta delivery:optimization:<sha256>, además de delivery:optional-optimization. Buscar por etiqueta exacta en una lista completa, leer task-view y reutilizar ID existente; no modificar automáticamente una tarea de otro agente. Entregar evidenceRef a su propietario para notas mediante el workflow normal. Si no existe y el histórico fue revisado, usar board_crud.plan para construir argv de creación, añadir etiquetas y assignee vacío, crear una vez y verificar vía list/view que la tarea es no terminal, sin dependencias ni responsables. No inventar prioridad ni estado. El checkpoint privado registra CREATE_REQUESTED antes del efecto; RECONCILE_WRITE significa escritura posiblemente realizada, no reintentar sin inspeccionar el tablero/autoridad. El helper nunca hace push, no desbloquea claims ni despacha esa tarea. El flujo selectedOptionalTaskIds sigue exigiendo elección explícita.
+
+La ruta opcional está probada con respuestas CLI de prueba; el canary real requiere Backlog.md instalado y checkout desechable autorizado. La ausencia de ese runtime no afecta a la entrega del producto.
