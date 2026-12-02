@@ -10,6 +10,16 @@ Activar por petición explícita o incertidumbre material sobre instrucciones. N
 4. Clasificar cada unidad relevante: política global/local, invariante, conocimiento, término, contrato, decisión, procedimiento, trabajo temporal, aprendizaje, preferencia del harness, ruido. No confundir hechos con instrucciones.
 5. Diseñar el menor cambio: minimal, modular, domain-driven, ecosystem o regulated. No crear archivos si no aportan. Las plantillas son ejemplos, nunca reemplazos ciegos.
 
+## Captura explícita opcional
+
+Si el host puede leer instrucciones del checkout con autorización y no existe una restricción de proveedor que lo impida, preparar instruction-capture v1: mismos campos de inventario salvo text/digest en files. Usar:
+
+    python3 scripts/instruction_audit.py capture capture.json --root /ruta/autorizada --confirm-read > inventory.json
+
+No escanea directorios, no sigue symlinks, solo lee rutas de instrucciones reconocidas, limita bytes y no cambia archivos. El host aporta revisión y cobertura observadas; no se confirman por captura. Para instrucciones personalizadas o proveedor remoto, construir inventario a partir de fuentes autorizadas. Mantener el JSON privado, nunca publicarlo por defecto. No usar esta operación como fallback en CogniCode-only.
+
+Para distinguir overrides por destino, cada entrada admite targetDiscovery {ruta: applicable|unknown|shadowed} que prevalece sobre discovery solo para esa ruta; el host observa esas decisiones. Una regla basada en glob o importaciones se evalúa en el host, no con inferencia automática.
+
 ## Policy Conservation
 
 El host inventaría todas las reglas de autoridad y su ámbito antes de editar. Por regla, KEEP/MOVE/LINK/MERGE/REFINE/SCOPE/ENFORCE/REMOVE/CONFLICT/PRESERVE con origen, destino, evidencia y decisión semántica. Conservar obligatoriedad, destinatarios, condiciones y restricciones; una política crítica no puede pasar a lectura opcional. Si hay duda, PRESERVE. Cambios de alcance, eliminación o relajación requieren decisión de autoridad, no un score. Las reglas duplicadas pueden converger solo si son realmente equivalentes y alcanzables. Recurre a historia y decisiones autorizadas para interpretar una regla antigua.

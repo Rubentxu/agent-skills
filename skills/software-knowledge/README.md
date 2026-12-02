@@ -81,3 +81,5 @@ El índice opcional SQLite/FTS5 vive exclusivamente en la caché del usuario, fu
 ## Arquitectura de instrucciones y routing
 
 [Auditar y alinear AGENTS.md](references/instruction-architecture.md), [resolver políticas y dominios](references/knowledge-routing.md), [mantenimiento dirigido por eventos](references/knowledge-gardening.md). El analizador consume un inventario explícito del host (sin escanear checkout ni ejecutar herramientas), ofrece candidatos y valida disposiciones, no demuestra equivalencia semántica. Ejemplo: python3 scripts/instruction_audit.py audit examples/instruction-inventory.json. La aplicación corresponde al host autorizado; no crea otra autoridad ni requiere corpus para auditar.
+
+Para preparar entradas desde documentos explícitos autorizados, usar capture con un manifiesto de rutas, --root y --confirm-read (no descubre ficheros ni resuelve precedencia automáticamente). Ver la lente antes de usarlo. Los modos read/propose/apply pertenecen al host; el script no modifica instrucciones.

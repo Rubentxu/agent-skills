@@ -1,10 +1,11 @@
 import hashlib
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from instruction_audit import audit, resolve, plan, compare
+from instruction_audit import audit, resolve, plan, compare, capture
 from affordances import affordances
 
 
@@ -33,6 +34,31 @@ class InstructionAuditTests(unittest.TestCase):
         self.assertEqual(len(targets[0]["applicable"]), 2)
         self.assertEqual(targets[0]["unresolved"], ["src/AGENTS.override.md"])
         self.assertEqual(len(targets[1]["applicable"]), 1)
+
+    def test_target_specific_discovery(self):
+        data = inventory()
+        data["files"][0]["targetDiscovery"] = {"src/x.py": "shadowed"}
+        targets = resolve(data)["targets"]
+        self.assertEqual(targets[0]["shadowed"], ["AGENTS.md"])
+        self.assertEqual(len(targets[1]["applicable"]), 1)
+
+    def test_capture_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_text("Mandatory rule", encoding="utf-8")
+            (root / "secret.txt").write_text("not an instruction", encoding="utf-8")
+            data = inventory()
+            data["kind"] = "instruction-capture"
+            data["files"] = [{"path": "AGENTS.md", "scope": ".", "discovery": "unknown"}]
+            out = capture(data, root)
+            self.assertEqual(out["files"][0]["text"], "Mandatory rule")
+            data["files"][0]["path"] = "secret.txt"
+            with self.assertRaises(ValueError):
+                capture(data, root)
+            (root / "CLAUDE.md").symlink_to(root / "secret.txt")
+            data["files"][0]["path"] = "CLAUDE.md"
+            with self.assertRaises(ValueError):
+                capture(data, root)
 
     def test_wrong_digest(self):
         data = inventory()

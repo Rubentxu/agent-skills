@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Pure analysis of host-observed instruction inventories; never writes or reads checkout."""
+"""Analyze observed inventories; optional explicit, bounded instruction-file capture."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import posixpath
 import re
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 LIMIT = 2_000_000
+CAPTURE_LIMIT = 512_000
 ACTIONS = {"KEEP", "MOVE", "LINK", "MERGE", "REFINE", "SCOPE", "ENFORCE",
            "REMOVE", "CONFLICT", "PRESERVE"}
 
@@ -61,6 +63,7 @@ def inventory(data):
     string(data.get("revision"))
     require(data.get("coverage") in {"partial", "declared-complete"}, "Invalid coverage")
     require(type(data.get("pathsComplete")) is bool, "Invalid pathsComplete")
+    target_set = {path(item) for item in array(data.get("targets"))}
     seen = set()
     for entry in array(data.get("files")):
         name = path(entry["path"])
@@ -68,12 +71,59 @@ def inventory(data):
         seen.add(name)
         path(entry["scope"], root=True)
         require(entry["discovery"] in {"applicable", "unknown", "shadowed"}, "Invalid discovery")
+        specific = entry.get("targetDiscovery", {})
+        require(isinstance(specific, dict) and set(specific) <= target_set and
+                all(x in {"applicable", "unknown", "shadowed"} for x in specific.values()),
+                "Invalid target-specific discovery")
         require(isinstance(entry["text"], str), "Invalid text")
         require(digest(entry["digest"]) == hashlib.sha256(entry["text"].encode()).hexdigest(),
                 "Digest mismatch")
     for item in array(data.get("targets")) + array(data.get("knownPaths")):
         path(item)
     return data
+
+
+def discovery(entry, target):
+    return entry.get("targetDiscovery", {}).get(target, entry["discovery"])
+
+
+def capture(data, root):
+    """Read only explicitly named instruction files, not a discovery crawl."""
+    envelope(data, "instruction-capture")
+    string(data.get("revision"))
+    require(isinstance(root, Path) and root.is_dir(), "Explicit directory required")
+    root = root.resolve(strict=True)
+    total = 0
+    files = []
+    for item in array(data.get("files")):
+        name = path(item["path"])
+        # Arbitrary project docs and code are not instruction files.
+        is_instruction = (PurePosixPath(name).name in {"AGENTS.md", "AGENTS.override.md", "CLAUDE.md"} or
+                          name == ".github/copilot-instructions.md" or
+                          (name.startswith(".claude/rules/") and name.endswith(".md")) or
+                          (name.startswith(".github/instructions/") and name.endswith(".instructions.md")))
+        require(is_instruction, "Unsupported instruction path; use observed inventory for custom files")
+        current = root
+        for part in PurePosixPath(name).parts:
+            current = current / part
+            require(not current.is_symlink(), "Symbolic links are not supported")
+        require(current.is_file() and current.resolve(strict=True).is_relative_to(root),
+                "Instruction is not a regular file inside root")
+        with current.open("rb") as stream:
+            raw = stream.read(CAPTURE_LIMIT - total + 1)
+        total += len(raw)
+        require(total <= CAPTURE_LIMIT, "Capture budget exceeded; narrow scope")
+        entry = {k: item[k] for k in ("path", "scope", "discovery")}
+        if "targetDiscovery" in item:
+            entry["targetDiscovery"] = item["targetDiscovery"]
+        files.append({**entry, "text": raw.decode("utf-8"),
+                      "digest": hashlib.sha256(raw).hexdigest()})
+    result = {k: data[k] for k in ("schemaVersion", "project", "revision", "coverage",
+                                  "pathsComplete", "targets", "knownPaths")}
+    result.update(kind="instruction-inventory", files=files)
+    inventory(result)
+    require(len(json.dumps(result, ensure_ascii=False).encode()) <= LIMIT, "Inventory exceeds input budget")
+    return result
 
 
 def resolve(data):
@@ -84,9 +134,9 @@ def resolve(data):
         targets.append({"path": target,
                         "applicable": [{"path": f["path"], "digest": f["digest"],
                                         "scope": f["scope"]} for f in matching
-                                       if f["discovery"] == "applicable"],
-                        "unresolved": [f["path"] for f in matching if f["discovery"] == "unknown"],
-                        "shadowed": [f["path"] for f in matching if f["discovery"] == "shadowed"]})
+                                       if discovery(f, target) == "applicable"],
+                        "unresolved": [f["path"] for f in matching if discovery(f, target) == "unknown"],
+                        "shadowed": [f["path"] for f in matching if discovery(f, target) == "shadowed"]})
     return {"project": data["project"], "revision": data["revision"], "coverage": data["coverage"],
             "targets": targets, "status": "OBSERVED_SCOPE_ONLY",
             "limitations": ["Host must verify actual discovery, precedence and semantics."]}
@@ -108,7 +158,7 @@ def audit(data):
                          "evidence": evidence, "status": status})
 
     for f in data["files"]:
-        if f["discovery"] == "shadowed":
+        if f["discovery"] == "shadowed" or "shadowed" in f.get("targetDiscovery", {}).values():
             finding("IA-21", f, 1, "Host observed shadowing")
         if len(f["text"].splitlines()) > (100 if f["scope"] == "." else 60):
             finding("IA-01", f, 1, "Exceeds advisory line budget; review cohesion, not a failure")
@@ -215,16 +265,25 @@ def compare(data):
 
 def main():
     commands = {"audit": audit, "resolve": resolve, "plan": plan, "compare": compare}
-    if len(sys.argv) != 3 or sys.argv[1] not in commands:
-        raise SystemExit("Usage: instruction_audit.py audit|resolve|plan|compare FILE|-")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=[*commands, "capture"])
+    parser.add_argument("input")
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--confirm-read", action="store_true")
+    args = parser.parse_args()
     try:
-        if sys.argv[2] == "-":
+        require(args.command != "capture" or (args.root is not None and args.confirm_read),
+                "Capture requires explicit root and read confirmation")
+        require(args.command == "capture" or (args.root is None and not args.confirm_read),
+                "Root/read confirmation are only valid for capture")
+        if args.input == "-":
             raw = sys.stdin.buffer.read(LIMIT + 1)
         else:
-            with open(sys.argv[2], "rb") as stream:
+            with open(args.input, "rb") as stream:
                 raw = stream.read(LIMIT + 1)
         require(len(raw) <= LIMIT, "Input too large")
-        result = commands[sys.argv[1]](json.loads(raw))
+        data = json.loads(raw)
+        result = capture(data, args.root) if args.command == "capture" else commands[args.command](data)
         print(json.dumps(result, ensure_ascii=False))
     except (ValueError, KeyError, TypeError, OSError) as exc:
         print(json.dumps({"status": "INVALID_INPUT", "error": str(exc)}), file=sys.stderr)
