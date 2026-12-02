@@ -80,6 +80,36 @@
         "evaluate"
       ],
       "playbook": "references/operational-evaluation.md"
+    },
+    {
+      "id": "instruction-architecture",
+      "status": "ready",
+      "intents": [
+        "inspect-agents",
+        "design-agents",
+        "align-agents",
+        "resolve-instructions",
+        "verify-alignment"
+      ],
+      "playbook": "references/instruction-architecture.md"
+    },
+    {
+      "id": "knowledge-routing",
+      "status": "ready",
+      "intents": [
+        "resolve-instructions",
+        "align-agents",
+        "route-knowledge"
+      ],
+      "playbook": "references/knowledge-routing.md"
+    },
+    {
+      "id": "knowledge-gardening",
+      "status": "ready",
+      "intents": [
+        "garden-knowledge"
+      ],
+      "playbook": "references/knowledge-gardening.md"
     }
   ]
 }

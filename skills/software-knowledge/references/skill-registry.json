@@ -23,7 +23,9 @@
     {
       "id": "agent-context-audit",
       "intents": [
-        "evaluate"
+        "evaluate",
+        "inspect-agents",
+        "verify-alignment"
       ],
       "reason": "Medir inventario de contexto estático sin confundirlo con telemetría de agentes."
     }

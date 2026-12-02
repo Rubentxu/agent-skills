@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "smells": [
+    {
+      "id": "IA-01",
+      "name": "God AGENTS",
+      "review": "Responsabilidades heterogéneas; separar solo si mejora descubrimiento"
+    },
+    {
+      "id": "IA-02",
+      "name": "Knowledge Dump",
+      "review": "Hechos técnicos en contexto fijo; referenciar autoridad"
+    },
+    {
+      "id": "IA-03",
+      "name": "Duplicate Policy",
+      "review": "Equivalencia candidata; unificar preservando ámbito"
+    },
+    {
+      "id": "IA-04",
+      "name": "Conflicting Instructions",
+      "review": "Contrastar autoridad y condiciones"
+    },
+    {
+      "id": "IA-05",
+      "name": "Scope Leakage",
+      "review": "Comprobar ámbito original y consumidores"
+    },
+    {
+      "id": "IA-06",
+      "name": "Stale Instruction",
+      "review": "Contrastar fuente viva autorizada"
+    },
+    {
+      "id": "IA-07",
+      "name": "Broken Routing",
+      "review": "Comprobar referencias y cobertura"
+    },
+    {
+      "id": "IA-08",
+      "name": "Orphan Knowledge",
+      "review": "Comprobar casos reales de descubrimiento"
+    },
+    {
+      "id": "IA-09",
+      "name": "Generic Noise",
+      "review": "Retirar solo si no aporta restricción"
+    },
+    {
+      "id": "IA-10",
+      "name": "Workflow Duplication",
+      "review": "Referenciar skill instalada aplicable"
+    },
+    {
+      "id": "IA-11",
+      "name": "Authority Ambiguity",
+      "review": "Identificar proveedor autorizado"
+    },
+    {
+      "id": "IA-12",
+      "name": "Discoverable Facts",
+      "review": "Recuperar hechos bajo demanda"
+    },
+    {
+      "id": "IA-13",
+      "name": "Overconstrained Agent",
+      "review": "No relajar política sin decisión"
+    },
+    {
+      "id": "IA-14",
+      "name": "Missing Critical Policy",
+      "review": "Exigir evidencia de regla vigente"
+    },
+    {
+      "id": "IA-15",
+      "name": "Harness Lock-in",
+      "review": "Verificar comportamiento de cada host"
+    },
+    {
+      "id": "IA-16",
+      "name": "Context Amplification",
+      "review": "Medir carga y saltos"
+    },
+    {
+      "id": "IA-17",
+      "name": "Temporal Pollution",
+      "review": "Usar Backlog para estado de trabajo"
+    },
+    {
+      "id": "IA-18",
+      "name": "Implicit Precedence",
+      "review": "Observar resolución del host"
+    },
+    {
+      "id": "IA-19",
+      "name": "Unenforced Invariant",
+      "review": "Proponer control técnico existente"
+    },
+    {
+      "id": "IA-20",
+      "name": "Private Knowledge Leakage",
+      "review": "Preservar privacidad y autoridad"
+    },
+    {
+      "id": "IA-21",
+      "name": "Instruction Shadowing",
+      "review": "Observar overrides"
+    },
+    {
+      "id": "IA-22",
+      "name": "Untrusted Instruction",
+      "review": "Separar datos de autoridad"
+    },
+    {
+      "id": "IA-23",
+      "name": "Premature Modularity",
+      "review": "No crear archivos sin valor"
+    },
+    {
+      "id": "IA-24",
+      "name": "Routing Overhead",
+      "review": "Usar sondas y presupuesto"
+    }
+  ]
+}

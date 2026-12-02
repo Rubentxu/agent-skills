@@ -20,3 +20,9 @@ No eliminar enlaces antiguos ni imponer otro paso obligatorio para cada get; usa
 La captura de Backlog requiere una consulta no vacía o IDs nativos observados task:TASK-N/doc:doc-N; no propone captura global. Markdown y snapshots se validan sin CLI Backlog tras autorización de lectura. Verificación/seguridad solicitan detail=evidence. La orientación de un corpus listo no vuelve a descubrirlo. Evaluar observaciones de agentes no exige un corpus instalado.
 
 Para persistencia, comenzar por locate-home e initialize-home siguiendo [Knowledge Home](knowledge-home.md). Campos adicionales: home_state (unknown/unbound/bound/invalid), placement (unknown/home-repo/user-local/git-ignored), home_candidate (unknown/absent/backlog-ready/present), placement_confirmed (bool). Un Backlog existente en Home Repo tiene prioridad; no proponer otra base si el estado observado es backlog-ready. El host valida ruta/proveedor y privacidad antes de init; no ejecutar automáticamente. Un binding inválido requiere revisión. Con home_state=bound, los enlaces de operaciones knowledge/capture transportan la identidad home para no volver al checkout.
+
+## Instrucciones y routing
+
+inspect-agents, design-agents, align-agents, resolve-instructions y verify-alignment requieren proyecto, basis observado, read_authorized e input_ready; funcionan sin corpus. El host proporciona inventario/plan/comparación explícitos según la lente, no rutas arbitrarias en el estado. align/design son PROPOSE_ONLY incluso con mode=apply. route-knowledge reutiliza context-pack con corpus listo; garden-knowledge guía mantenimiento por evento sin nueva persistencia. El router conserva máximo dos lentes y no ejecuta efectos.
+
+El intent design-agents usa profile con observaciones explícitas y devuelve una sugerencia, no crea archivos. verify-alignment usa verify con plan y ambos inventarios; compare queda disponible para Instruction Diff sin plan. Ninguna salida autoriza escrituras.

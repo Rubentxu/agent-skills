@@ -11,7 +11,8 @@ from model import identifier, require
 
 ROOT = Path(__file__).resolve().parents[1]
 NAV = {"understand", "implement", "refactor", "verify", "debug", "security", "architecture"}
-INTENTS = NAV | {"catalog", "discover", "capture", "follow", "index", "architecture-review",
+INSTRUCTION = {"inspect-agents", "design-agents", "align-agents", "resolve-instructions", "verify-alignment", "route-knowledge", "garden-knowledge"}
+INTENTS = NAV | INSTRUCTION | {"catalog", "discover", "capture", "follow", "index", "architecture-review",
                  "constitution", "checkpoint", "maintain", "context-pack", "federate", "evaluate", "initialize-home", "locate-home"}
 ACTIONS = {"get", "trace", "expand", "zoom-in", "zoom-out", "sections", "section", "capture-doc"}
 STATES = {
@@ -142,6 +143,28 @@ def affordances(state):
             "Captura acotada; seleccionar raíz y alcance explícitos.", href, "scripts/capture_backlog.py",
             "capture", **({"home": project} if values["home_state"]=="bound" else {}),
             **({"doc": native} if native else {"query": query, "docs": docs, "tasks": tasks})))
+    if intent in INSTRUCTION:
+        delegate()
+        href = {"route-knowledge": "references/knowledge-routing.md",
+                "garden-knowledge": "references/knowledge-gardening.md"}.get(
+                    intent, "references/instruction-architecture.md")
+        if not state.get("read_authorized", False):
+            return finish("INSPECT_MORE", link("inspect-scope", "Confirmar ámbito y lectura autorizada.", href))
+        if not state.get("input_ready", False):
+            return finish("DISCOVER", link("prepare-input", "Obtener inventario y evidencias explícitas según la lente.", href))
+        commands = {"inspect-agents": "audit", "resolve-instructions": "resolve",
+                    "verify-alignment": "verify", "align-agents": "plan",
+                    "design-agents": "profile"}
+        if intent in commands:
+            return finish("PROPOSE_ONLY" if intent in {"align-agents", "design-agents"} else "READY",
+                operation(intent, "Analizar entradas observadas; no modifica políticas ni concede autoridad.",
+                          href, "scripts/instruction_audit.py", commands[intent]))
+        if intent == "route-knowledge":
+            if values["home_state"] == "invalid" or values["corpus"] != "ready":
+                return finish("DISCOVER", link("inspect-source", "Resolver fuente autorizada; no crear otra autoridad.", href))
+            return finish("READY", operation("context-pack", "Recuperar conocimiento por anclajes y consultas acotadas.",
+                          href, "scripts/knowledge.py", "context-pack"))
+        return finish("PROPOSE_ONLY", link("inspect-drift", "Reutilizar architecture-review, diff y checkpoint según evento.", href))
     if intent == "initialize-home":
         href="references/knowledge-home.md"
         if values["home_state"]=="bound":
