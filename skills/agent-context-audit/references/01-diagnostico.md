@@ -3,6 +3,9 @@
 El síntoma "compacta y no avanza" tiene una firma medible. Esta referencia explica cómo
 reconocerla y dónde está la carga fija.
 
+Las rutas y consultas siguientes son ejemplos para hosts que exponen esos eventos. Verifica
+el formato de la versión observada antes de interpretarlos; un campo ausente queda desconocido.
+
 ## 1. La firma del bucle
 
 Tres hechos juntos, y sólo tres:
@@ -39,14 +42,18 @@ varias veces seguidas.
 ### Ver el contexto real por petición
 
 ```bash
-jq -r 'select(.type=="assistant" and .message.usage != null)
-       | [.timestamp, .message.usage.input_tokens,
-          .message.usage.cache_read_input_tokens] | @tsv' "$f" | tail -20
+jq -c 'select(.type=="assistant" and .message.usage != null)
+       | {timestamp, requestId: .requestId, usage: .message.usage}' "$f" | tail -20
 ```
 
-`input_tokens` es lo que va en la petición. Los valores que se repiten exactamente (el mismo
-número tres veces seguidas) son reintentos de la misma llamada, no turnos nuevos: contarlos
-como turnos distintos infla el recuento.
+Interpreta `usage` según el contrato observado, no por el nombre del modelo. En Messages,
+los contadores de entrada sin caché, lectura y creación de caché son disjuntos; en Responses
+o Chat Completions, el total de entrada ya incluye caché. Si falta un contador necesario,
+el total es desconocido, no cero. Conserva cobertura y distingue pico por petición de suma
+de consumo; ninguno demuestra por sí solo el contexto actual.
+
+Dos valores iguales no prueban un reintento. Deduplica por identidad de petición/mensaje y
+semántica del evento cuando el host las ofrezca; sin ella, declara la incertidumbre.
 
 ### Medir la carga fija (el paso que decide todo)
 
@@ -88,9 +95,8 @@ sed -n "${n}p" "$f" | jq -r '.attachment.tools[] | "\(.name)\t\((tojson|length))
                  END { for (f in b) printf "%-16s %4d tools  %7.0f KB\n", f, c[f], b[f]/1024 }' | sort -k4 -rn
 ```
 
-Un solo servidor con **más de 50 herramientas** es un hallazgo por sí solo: la regla general
-es que por encima de 20-30 herramientas el modelo empieza a confundir herramientas similares,
-ignorar descripciones y elegir mal, incluso si el contexto sobrara.
+Un catálogo grande es un candidato a investigación. Confirma su carga efectiva o errores de
+selección antes de atribuirle degradación; el número de herramientas no prueba el defecto.
 
 ### Ver si el harness difiere los esquemas
 

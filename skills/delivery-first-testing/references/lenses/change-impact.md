@@ -12,10 +12,10 @@ Un selector que recorta pruebas puede dar verdes falsos con la misma cara que un
 
 - **Dirección:** un cambio en una dependencia alcanza a quienes la usan, no al revés. Caso mínimo: base compartida → incluye a sus consumidores; hoja → solo ella.
 - **Fallo cerrado:** diff vacío, ruta desconocida, manifiesto/toolchain → nivel `global`, nunca selección vacía.
-- **Cobertura frente a un oráculo independiente** (otra forma de ver dependencias, p. ej. nombres que solo define un módulo y que otro menciona fuera de comentarios/strings): exigir un mínimo (≥98 %) y que los fallos sean explicables.
+- **Cobertura frente a un oráculo independiente** (otra forma de ver dependencias, p. ej. nombres que solo define un módulo y que otro menciona fuera de comentarios/strings): contrastar el alcance requerido por el proyecto y explicar omisiones; un porcentaje agregado no sustituye garantías críticas ni demuestra exhaustividad.
 - **Controles negativos:** romper el selector a propósito (invertir aristas, ignorar un tipo de import) debe poner su contrato en rojo.
 - **Reproducción sobre historial:** pasar el selector por los últimos N cambios fusionados para estimar ahorro y tamaño típico de selección **antes** de adoptarlo; es hipótesis de ahorro, no medición de escapes.
-- **Red y bucle de escape:** batería completa periódica en la rama principal; un rojo allí que un cambio dio por no afectado es `SELECTOR_ESCAPE` ([triaje](failure-triage.md)): se corrige la regla y su caso entra en el contrato del selector.
+- **Red y bucle de escape:** conservar la red de seguridad proporcional al selector y autorizada por el proyecto. Proponer una campaña periódica elegible si aporta valor; no imponer full suite universal. Un rojo allí que un cambio dio por no afectado es `SELECTOR_ESCAPE` ([triaje](failure-triage.md)): se corrige la regla y su caso entra en el contrato del selector. No activar un selector no validado para eludir el contrato vigente.
 
 Si existen decenas de variantes de la misma regla, consultar [data-driven-design](data-driven-design.md): identificar particiones, límites e invariantes antes de crear más tests. En contratos costosos considerar un E2E efímero solo para la composición que no quede demostrada por contratos. Para seleccionar tests históricos, usar historial únicamente para **ampliar**, no estrechar, la selección estática hasta medir falsos negativos.
 

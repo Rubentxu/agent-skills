@@ -6,15 +6,17 @@ carga en cada petición (always-on) y lo que sólo se carga al invocarse (on-dem
 reporta con una estimación de tokens.
 
 Los tokens se estiman como bytes/4 (esquema JSON, código, prosa técnica) o palabras*1.3
-(prosa). Es una estimación declarada, no una medición: para el número real hay que leer el
-`input_tokens` de una respuesta del harness.
+(prosa). Es una estimación declarada, no una medición: para el número real hay que observar
+el uso del harness y aplicar la semántica del proveedor, sin confundir caché con contexto.
 
 Uso:
-    python3 measure_context.py [--project DIR] [--config DIR] [--json] [--top N]
+    python3 measure_context.py [--project DIR] [--config DIR] [--skill-root DIR] [--json] [--top N]
 
     --project DIR   raíz del proyecto (por defecto, el directorio actual)
     --config DIR    directorio de configuración del harness
                     (por defecto $CLAUDE_CONFIG_DIR o ~/.claude)
+    --skill-root DIR  skill o colección de fuentes para comparar tamaños; repetible,
+                      no presupone instalación ni suma fuentes al presupuesto de sesión
     --json          salida en JSON para consumo programático
     --top N         cuántas entradas detalle listar por sección (por defecto 12)
 """
@@ -44,7 +46,7 @@ def tokens_of(text: str) -> int:
     words = len(text.split())
     if words and len(text) / max(words, 1) < 9:
         return int(words * 1.3)
-    return len(text) // 4
+    return len(text.encode("utf-8")) // 4
 
 
 def tokens_of_bytes(data: bytes) -> int:
@@ -101,6 +103,7 @@ class Inventory:
         self.plugins: list[dict] = []
         self.hook_events: dict[str, int] = {}
         self.warnings: list[str] = []
+        self.skill_sizes: list[dict] = []
 
     def add_always(self, source: str, scope: str, path: Path, tokens: int, note: str = "") -> None:
         self.always_on.append({
@@ -112,6 +115,39 @@ class Inventory:
         self.on_demand.append({
             "source": source, "path": str(path), "tokens": tokens,
         })
+
+
+def read_skill(path: Path, inv: Inventory) -> str | None:
+    """Keep unreadable input distinct from an observed empty skill."""
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        inv.warnings.append(f"No se pudo leer {path}; tamaño y carga desconocidos")
+        return None
+
+
+def record_skill_size(path: Path, text: str | None, inv: Inventory, scope: str) -> None:
+    """Measure source size separately from any claim about runtime activation."""
+    resolved = str(path.resolve())
+    if any(item["path"] == resolved for item in inv.skill_sizes):
+        return
+    inv.skill_sizes.append({
+        "path": resolved, "scope": scope,
+        "measurement_status": "UNKNOWN" if text is None else "MEASURED",
+        "bytes": len(text.encode("utf-8")) if text is not None else None,
+        "words": len(text.split()) if text is not None else None,
+        "lines": len(text.splitlines()) if text is not None else None,
+        "description_words": len(frontmatter_description(text).split()) if text is not None else None,
+        "estimated_tokens": tokens_of(text) if text is not None else None,
+    })
+
+
+def scan_skill_sources(roots: list[Path], inv: Inventory) -> None:
+    """Inspect explicit source directories without counting them as installed skills."""
+    for root in roots:
+        files = [root / "SKILL.md"] if (root / "SKILL.md").is_file() else sorted(root.glob("*/SKILL.md"))
+        for path in files:
+            record_skill_size(path, read_skill(path, inv), inv, "source-only")
 
 
 def scan_entry_files(project: Path, config_dir: Path, inv: Inventory) -> None:
@@ -166,7 +202,10 @@ def scan_skills(project: Path, config_dir: Path, inv: Inventory) -> None:
                 entry if entry.name in SKILL_FILES else None)
             if skill_file is None or not skill_file.is_file():
                 continue
-            text = read(skill_file)
+            text = read_skill(skill_file, inv)
+            record_skill_size(skill_file, text, inv, "catalogued")
+            if text is None:
+                continue
             description = frontmatter_description(text)
             catalogue = len(description.split()) * 1.3
             inv.add_always("skill-catalogue", "user" if root.is_relative_to(config_dir) else "project",
@@ -332,6 +371,14 @@ def report(inv: Inventory, top: int) -> str:
     lines.append("## Detalle (mayores primero)")
     for item in sorted(inv.always_on, key=lambda i: -i["tokens"])[:top]:
         lines.append(f"  ≈{item['tokens']:>7}  [{item['scope']}] {item['source']}: {item['path']}")
+    if inv.skill_sizes:
+        lines.extend(["", "## Tamaño medido de entradas de skills (no uso observado)"])
+        for item in sorted(inv.skill_sizes, key=lambda i: -(i["bytes"] if i["bytes"] is not None else -1))[:top]:
+            size = (f"{item['bytes']} bytes · {item['words']} palabras · {item['lines']} líneas"
+                    if item["bytes"] is not None else "tamaño desconocido (lectura fallida)")
+            lines.append(f"  {size} [{item['scope']}] {item['path']}")
+        lines.append("source-only no suma carga de sesión; catalogued depende del descubrimiento real del host. "
+                     "Pocas líneas no garantizan poco contexto. Comprobar activación y tokens observados.")
     if inv.servers:
         lines.append("")
         lines.append("## Servidores MCP")
@@ -351,7 +398,8 @@ def report(inv: Inventory, top: int) -> str:
             lines.append(f"  ! {warning}")
     lines.append("")
     lines.append("Los esquemas de herramientas MCP no se cuentan: dependen del harness y de "
-                 "si difiere la carga. Mide el `input_tokens` real de una respuesta.")
+                 "si difiere la carga. Contrasta uso observado con la semántica del proveedor; "
+                 "un contador de caché no mide el contexto completo.")
     return "\n".join(lines)
 
 
@@ -363,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="directorio de configuración del harness")
     parser.add_argument("--json", action="store_true", help="salida JSON")
     parser.add_argument("--top", type=int, default=12, help="entradas a detallar")
+    parser.add_argument("--skill-root", action="append", type=Path, default=[],
+                        help="skill o colección fuente a medir; no presupone instalación ni carga")
     args = parser.parse_args(argv)
 
     project = Path(args.project).resolve()
@@ -372,8 +422,12 @@ def main(argv: list[str] | None = None) -> int:
     if not project.is_dir():
         print(f"ERROR: no existe el directorio de proyecto: {project}")
         return 2
+    if any(not root.is_dir() for root in args.skill_root):
+        print("ERROR: --skill-root debe identificar un directorio existente")
+        return 2
 
     inv = build(project, config_dir)
+    scan_skill_sources(args.skill_root, inv)
     if args.json:
         always = sum(item["tokens"] for item in inv.always_on)
         on_demand = sum(item["tokens"] for item in inv.on_demand)
@@ -383,6 +437,8 @@ def main(argv: list[str] | None = None) -> int:
             "always_on": inv.always_on, "on_demand": inv.on_demand,
             "mcp_servers": inv.servers, "plugins": inv.plugins,
             "hook_events": inv.hook_events, "warnings": inv.warnings,
+            "skill_sizes": inv.skill_sizes,
+            "token_measurement": "estimated", "runtime_activation": "not-observed",
         }, indent=2, ensure_ascii=False))
     else:
         print(report(inv, args.top))

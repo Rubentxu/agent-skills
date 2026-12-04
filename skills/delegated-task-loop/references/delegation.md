@@ -2,7 +2,16 @@
 
 El supervisor conserva ownership del objetivo. Topología estrella: un worker escritor por defecto; no delegación recursiva. Usar exclusivamente herramientas anunciadas del host.
 
-El [brief v2](handoff-engineering.md) se prepara por el supervisor, resuelve preguntas materiales y contiene project binding, runId, taskId, attemptId, revisión Git completa, objetivo, AC/DoD efectivos, alcance permitido, restricciones, presupuesto, referencias al handoff y context-pack, formato de resultado y política de stop. Ver [plantilla](../assets/worker-prompt.md). Validar el sobre y el resultado con [contratos operativos](contracts.md). No duplicar los contratos semánticos de los proveedores.
+El [brief v2](handoff-engineering.md) queda bajo responsabilidad del supervisor y
+reutiliza las fuentes autoritativas existentes. Contiene project binding, runId,
+taskId, attemptId, revisión Git completa, objetivo, AC/DoD efectivos, alcance,
+restricciones, presupuesto, referencias necesarias, resultado y política de stop.
+En prepare-and-implement, el mismo worker valida/completa preparación local antes
+de escribir; no se añade otro agente o documento. Dudas materiales requieren
+resolverlas antes de esos efectos. Ver [plantilla opcional](../assets/worker-prompt.md).
+Validar sobre y resultado con [contratos operativos](contracts.md), sin duplicar
+los contratos semánticos de los proveedores. Context-pack solo cuando falta
+conocimiento: anclajes suficientes no requieren otro pack.
 
 Fresh: tarea nueva o revisor independiente. Resume: mismo worker para corrección o continuación cuando el host lo permita, revalidando fuentes y permisos. Fork: solo si el host expone esa opción y la información heredada está acotada; nunca para Goldfish. Sin fresh real, NOT_RUN.
 

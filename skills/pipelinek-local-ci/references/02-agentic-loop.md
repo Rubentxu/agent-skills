@@ -6,7 +6,7 @@
 |---|---|---|
 | edición | test/check afectado | feedback rápido |
 | bloque funcional | consumidores + stage relevante | detectar integración local |
-| integración | `pipelinek validate` + pipeline completa | gate del HEAD |
+| integración | compilación y checks exigidos por el contrato de integración | gate del HEAD con alcance observado |
 | release | pipeline + gates/release harness definidos por el proyecto | evidencia final |
 
 No conviertas la full suite en respuesta refleja tras cada edición, ni cierres un bloque sólo con tests focales si la política exige integración.
@@ -28,34 +28,34 @@ Si hay mise/asdf conflictivos, detente y usa `04-version-resolution.md`.
 
 ```bash
 root="$(git rev-parse --show-toplevel)"
-repo_id="$(basename "$root")"
+repo_id="$(python3 -c 'import hashlib,os,sys; print(hashlib.sha256(os.path.realpath(sys.argv[1]).encode()).hexdigest()[:16])' "$root")"
 state="${XDG_STATE_HOME:-$HOME/.local/state}/pipelinek/${repo_id}"
 mkdir -p "$state"
 ```
 
+La identidad deriva del path canónico del worktree, no de su basename. Preferir los helpers instalados de métricas/reanudación si están disponibles; no compartir journal entre clones homónimos.
+
 ## Validate
 
 ```bash
-pipelinek validate "$root/pipeline.kts"
+pipelinek validate --compile-only "$root/pipeline.kts"
 ```
 
-`validate` acredita forma/compilación de DSL, no comportamiento de Steps.
+`validate --compile-only` acredita compilación, no comportamiento de Steps. `validate` sin esa opción evalúa el cuerpo: usarlo únicamente cuando esa evaluación confiable esté dentro del encargo. No repetir compilación/evaluación si ya hay evidencia vigente suficiente.
 
 ## Run observable
 
 ```bash
-set -o pipefail
 pipelinek run \
   --workspace "$root" \
   --db "$state/run.sqlite" \
   --control-root "$state/control" \
-  "$root/pipeline.kts" \
-  | tee "$state/events.ndjson"
-rc=${PIPESTATUS[0]}
+  "$root/pipeline.kts"
+rc=$?
 printf 'pipelinek_exit=%s\n' "$rc"
 ```
 
-stderr queda visible en terminal; stdout conserva la secuencia de eventos. No redirijas todo a un fichero invisible al agente.
+stdout/stderr quedan visibles; conservar exit y eventos/outcome mediante la autoridad nativa. No archivar por defecto el stream bruto, que puede contener datos sensibles; para métricas usar su proyección de campos permitidos. Si el proyecto autoriza `tee`, proteger el fichero y usar `pipefail`/`PIPESTATUS` para conservar el exit causal. Una espera de interfaz no termina el run: conservar su handle y no volver a lanzarlo al recuperar control.
 
 ## Oracle
 

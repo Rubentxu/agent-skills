@@ -13,4 +13,19 @@ Aprendizaje durable solo mediante software-knowledge: contrastar fuente, aplicab
 
 Los presupuestos son máximos orientativos, no cuotas a rellenar. El contexto se amplía por incertidumbre material; no añadir pack si anclajes/hechos bastan. [Handoff Engineering](handoff-engineering.md) evita transferir prosa y permite deltas con versión/digest. El worker entrega hechos nuevos, no catálogo; el Steward autorizado destila mediante proveedor.
 
-Lap checkpoints: preferir progreso material, recordatorio 10–15 min en evento disponible; compactos y recuperables. Pit Stop del supervisor usa rolling checkpoint y capacidad host observada; no nace un supervisor recursivo ni se reinician plazos. Double buffering: como máximo una tarea independiente preparada; invalidar al cambiar autoridad, dependencias o revisión. No iniciar otro implementador.
+Lap checkpoints: preferir progreso material, presión observada o relevo; compactos y recuperables. No añadir una llamada solo por transcurrir un intervalo fijo. Pit Stop del supervisor usa rolling checkpoint y capacidad host observada; no nace un supervisor recursivo ni se reinician plazos. Double buffering: como máximo una tarea independiente preparada; invalidar al cambiar autoridad, dependencias o revisión. No iniciar otro implementador.
+
+La memoria de trabajo puede retirar logs o investigación ya resuelta conservando
+referencias a evidencia durable. Nunca retirar objetivo, políticas efectivas,
+autorización, reservas, decisiones vigentes o criterios pendientes por reducir
+contexto. Un resumen no modifica esa autoridad. Sin capacidad nativa de editar
+contexto, usar checkpoint y sucesor fresco cuando proceda; no afirmar que escribir
+un archivo reduce la ventana del host.
+
+El [medidor](telemetry.md#medidor-compacto-opcional) proyecta contexto actual solo
+cuando el host lo observa: los tokens acumulados de uso no miden contexto actual.
+Fuente, unidad y antigüedad acompañan cada observación; null permanece desconocido.
+Consultar al tomar una decisión material de espera, relevo o presupuesto, no cada
+turno. Mantener el contrato estable y cargar conocimiento adicional por necesidad;
+no reescribir todo el brief para ahorrar unos tokens ni cargar otra skill completa
+porque aparezca en una referencia.

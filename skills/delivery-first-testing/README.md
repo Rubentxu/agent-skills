@@ -1,8 +1,10 @@
 # delivery-first-testing
 
-Skill única y portable con orquestador en `SKILL.md`, lentes consultadas a demanda, catálogo y navegación HATEOAS-like local. Adaptación del patrón de `cognicode-diagrams` de Rubentxu/agent-skill, centrada en rentabilidad de tests y UAT efímeros.
+Skill portable con entrada breve en `SKILL.md`, lentes consultadas por decisión pendiente y navegación local. El agente elige estrategia dentro de garantías, alcance y presupuesto; los perfiles V0–V4 no obligan a recorrer todas las comprobaciones ni a abrir revisores.
 
-La skill **no** es un ejecutor de CI: ofrece lentes para selección, data-driven y mutation testing selectivo, además de una [plantilla de Harness Base](assets/test-harness-base/README.md) copiable a `test-harness/` o `v2/test-harness/`. Se versiona la base, no los escenarios efímeros. La plantilla proporciona ejecución aislada, timeout, evidencias locales y limpieza de procesos/contenedores registrados.
+La autoridad de CI permanece en el proyecto. La skill ofrece selección, reutilización de evidencia, presupuesto y adaptadores locales opcionales para comandos propios cancelables, además de una [plantilla de Harness Base](assets/test-harness-base/README.md). Se versiona la base, no los escenarios efímeros. La plantilla proporciona ejecución aislada, timeout, evidencias locales y limpieza de procesos/contenedores registrados.
+
+Reutilizar autorización y recibos vigentes. Distinguir presupuesto del objetivo, timeout del comando y espera de interfaz. Cambiar de modelo o darle más ejemplos no rebaja garantías. La comparación de instrucciones breves es opt-in y utiliza recibos/telemetría existentes, sin otro gate ni nuevas ejecuciones para rellenar métricas.
 
 ## Activación
 
@@ -34,4 +36,4 @@ Probar la plantilla sin infraestructura externa:
 bash skills/delivery-first-testing/tests/test_harness.sh
 ```
 
-La publicación por PR y su descubrimiento por skills.sh son validaciones separadas. No se han ejecutado suites reales de CogniCode, PipelineK, Fabric o agentchanges como parte de esta skill; solo tests unitarios de navegación/catálogo.
+La publicación y su descubrimiento por skills.sh son validaciones separadas. Las pruebas locales cubren navegación, selección, presupuestos y adaptadores con procesos/fixtures aislados; no acreditan suites ni entregas reales de CogniCode, PipelineK, Fabric o agentchanges. Las evaluaciones de comportamiento del agente se distinguen de los tests de scripts.

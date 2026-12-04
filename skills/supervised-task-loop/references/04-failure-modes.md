@@ -31,16 +31,11 @@ sobre la misma tarea y en el mismo worktree. El segundo acaba sin cerrar nada.
 3. la iteración es **idempotente**: si ya hay informe, se reutiliza; si hay sesión sin
    informe, se mide la que hay.
 
-## 3. El vigilante de la máquina mata el trabajo largo
+## 3. Un guard del host interrumpe el trabajo
 
-**Síntoma**: la puerta o la suite no acaba nunca, y la tarea se queda sin veredicto.
+En el host que originó esta incidencia, un `build-guard` cancelaba cargas fuera de su slice asignada. Ese comportamiento no se presume en otras máquinas. Confirmar política, identidad y razón de terminación antes de aplicar la [receta de aislamiento](host-guidance.md). El nombre `dev-jvm.slice` es solo un ejemplo; no se instala ni se selecciona automáticamente.
 
-**Causa**: el trabajo largo corre fuera de su slice de recursos, y el `build-guard` de la
-máquina lo mata.
-
-**Arreglo**: el trabajo largo se lanza **dentro de su slice** y con su propio grupo de
-procesos, y se espera a su **fichero de veredicto** con timeout holgado
-(`await_verdict.py`). Nunca un timeout corto que expire antes de que el trabajo termine.
+Si existe ese control, lanzar mediante el runner que lo respeta. Esperar con el presupuesto restante y conservar resultado/identidad. Un timeout de espera no autoriza relanzamiento ni confirma cancelación.
 
 ## 4. Los subagentes en vuelo se pierden
 

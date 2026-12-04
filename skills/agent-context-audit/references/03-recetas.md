@@ -14,20 +14,20 @@ aplica sin copia de seguridad** cuando toca un fichero de configuración.
 
 ## R1 · Actualizar el harness
 
-**Cuándo:** siempre, antes de cualquier recorte manual. Una versión nueva puede diferir los
+**Cuándo:** la versión disponible resuelve una causa observada y la actualización está
+autorizada. Primero comprueba versión y capacidades. Una versión nueva puede diferir los
 esquemas de herramientas, cambiar la política de auto-compactación o corregir el cálculo de
 ventana.
 
 ```bash
 claude --version          # actual
-claude update             # comprueba e instala
+claude update             # instala; solo con autorización aplicable
 ```
 
 **Reversión:** la versión anterior suele quedar en el directorio de versiones del propio
 harness.
 
-**Comprobar:** repetir la medición de carga fija. Es el recorte de mejor relación esfuerzo/efecto
-y no exige criterio.
+**Comprobar:** repetir la medición de carga fija con el mismo método y comprobar compatibilidad.
 
 ---
 
@@ -59,14 +59,15 @@ claude mcp add <servidor> -s project -- <comando> <args>
 
 **Reversión:** volver a añadirlo con el comando original, que el mensaje de `remove` imprime.
 
-**Comprobar:** nueva sesión → medir `input_tokens` de la primera petición. La diferencia es el
-impuesto del servidor.
+**Comprobar:** comparar la carga de peticiones equivalentes con el mismo método y semántica
+del proveedor. Un contador de caché no representa el contexto completo.
 
 ---
 
 ## R3 · Recortar un fichero de instrucciones gigante
 
-**Cuándo:** más de 200 líneas, o una proporción alta de justificación frente a reglas.
+**Cuándo:** coste observado elevado o duplicación/justificación prescindible. Usa bytes,
+palabras y carga real; superar o cumplir un número de líneas no decide la intervención.
 
 **El método que funciona: separar la regla de su historia.**
 
@@ -79,7 +80,7 @@ impuesto del servidor.
 El recorte no es "quitar líneas": es **cambiar la prosa que narra por la prosa que manda**.
 
 ```bash
-wc -l -c <fichero>                       # punto de partida
+wc -l -w -c <fichero>                    # líneas, palabras y bytes de partida
 cp <fichero> <fichero>.bak               # respaldo
 ```
 
@@ -136,8 +137,8 @@ LikeC4 y atlas en workspace externo."*
 Después: *"Documenta la arquitectura de un repo Rust. Úsala al pedir diagramas C4, atlas o
 estructura de un proyecto."*
 
-**Longitudes de referencia:** ~15-25 palabras es holgado; por encima de 60 palabras es un
-hallazgo.
+Una descripción breve debe conservar los desencadenantes de uso. La longitud orienta la
+revisión, pero no sustituye una comprobación de activación correcta.
 
 ---
 
@@ -205,8 +206,8 @@ paths:
 Las convenciones de API de este servicio: ...
 ```
 
-**No compliques por gusto:** un fichero universal por debajo de 200 líneas es sano. Dividir por
-dividir crea más sitios que actualizar y más reglas que se contradicen.
+Divide cuando cambie qué se necesita cargar y conserve las reglas aplicables. Cumplir una
+longitud no garantiza ligereza; fragmentar sin beneficio crea más sitios que mantener.
 
 ---
 
@@ -218,8 +219,8 @@ código) y el resultado le cabe en tres líneas.
 Un subagente lee en **su** contexto y devuelve el resumen al hilo principal. El hilo principal
 recibe lo que pidió, no lo que leyó.
 
-Es la única receta que **reduce** el contexto en vez de pagarlo, y la que evita que un solo
-`tool_result` grande llene la ventana de golpe.
+Reduce el texto recibido por el hilo principal, pero el trabajo delegado también consume
+tiempo y contexto. Conserva fuentes y límites del resumen; delega cuando ese coste compense.
 
 ```text
 "Busca en ROADMAP.md los tres hitos abiertos de M4 y devuélveme sólo
@@ -395,7 +396,7 @@ concluye que la auditoría no sirve.
 ## Orden recomendado
 
 ```text
-R1 actualizar el harness           (sin criterio, el mayor rendimiento)
+R1 comprobar versión/capacidades   (actualizar si resuelve la causa y está autorizado)
 R2 quitar MCP no usados            (el mayor ahorro inmediato)
 R3 recortar ficheros de instrucciones
 R4 podar memoria · R5 descripciones · R6 hooks

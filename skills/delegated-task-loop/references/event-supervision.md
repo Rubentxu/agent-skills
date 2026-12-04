@@ -18,6 +18,16 @@ El filtro opera con hasta 64 eventos por lote y referencias de tamaño limitado,
 
 Señales adicionales pending, silence y resource-drift proceden de [liveness](telemetry.md) y reconciliación observada; no terminan reservas. Un heartbeat no demuestra avance material.
 
+En un evento material, el host puede adjuntar la proyección opcional del
+[medidor](telemetry.md#medidor-compacto-opcional). Consumir solo datos que cambien
+una decisión: presupuesto observado agotado, contexto nativo bajo presión o
+estado de una operación ya identificada. Mantener fuente, unidad y antigüedad;
+no generar señales a partir de null ni convertir acumulados de uso en contexto
+actual. El medidor no genera eventos, umbrales, relojes ni llamadas al modelo.
+No añadirlo a cada evento rutinario ni guardar otro historial. Las alertas de
+autoridad, alcance, evidencia o recursos conservan prioridad aunque las métricas
+parezcan favorables.
+
 
 ## Objetivos globales: conectar la frontera al mismo reductor
 

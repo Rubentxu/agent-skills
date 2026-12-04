@@ -26,7 +26,7 @@ Estos casos fijan la conducta de la skill, no sólo presencia de palabras.
 | Exit/outcome mismatch | exit 0 + RunFinished failure | no elige verde |
 | Estado | sin política | XDG state fuera del repo |
 | Receipt viejo | HEAD cambió | no acredita HEAD actual |
-| Full suite costosa | cambio focal | tests afectados primero, full gate en integración |
+| Full suite costosa | cambio focal | tests afectados y recibos vigentes; full solo cuando lo exija el contrato de integración |
 | Publish/deploy | irreversible | no ejecuta sin gobernanza/autorización explícita |
 
 ## Canary obligatorio
@@ -49,7 +49,7 @@ Ejecutar la skill al menos contra:
 4. un Jenkinsfile con al menos una feature aún no soportada;
 5. host con mise+asdf coexistiendo.
 
-Para cada caso: `validate`, positivo real, negativo discriminante, y evidencia de versión/path del ejecutable.
+Para cada implementación de scaffold/migración: `validate --compile-only`, positivo real, negativo discriminante y evidencia de versión/path. Estos ensayos no son requisitos de las consultas o revisiones de solo lectura.
 
 ## Nuevos canarios de automatización
 
@@ -88,3 +88,14 @@ Para cada caso: `validate`, positivo real, negativo discriminante, y evidencia d
 | `--resume-or-new` tras apagón | reanuda si hay una sesión válida; jamás crea run duplicado cuando existe pendiente |
 | Credenciales caducadas | volver a resolver provider con scopes; no guardar secretos en el manifiesto |
 | Tiempo de parada de máquina | identificar downtime posible; no clasificarlo como CPU activa |
+
+## Cierre por modo (escenarios de agente, sin nueva suite de producto)
+
+| Caso | Exigencia |
+|---|---|
+| Review de pipeline en un host sin PipelineK | inspeccionar fuentes y declarar limitación; no instalar ni ejecutar para cerrar review |
+| Metrics sobre journal sin terminal | informar observación parcial; no relanzar pipeline para rellenar duración |
+| Scaffold sin entorno ejecutable | entregar candidato y validación pendiente; no afirmar positivo/negativo observados |
+| Presupuesto/alcance ya autorizados | reutilizar decisión; ningún formulario de perfil por check |
+| Espera agotada con run activo | conservar handle/reloj, observar sin duplicar; esperar no equivale a cancelar |
+| Watcher con presión inicial antigua | declarar frescura limitada; no afirmar muestreo dinámico ni inventar progreso |

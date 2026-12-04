@@ -1,9 +1,12 @@
 """Tests del inventario de contexto; no tocan el harness ni la configuración real."""
 import importlib.util
+import contextlib
+import io
 import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +47,91 @@ class FrontmatterTests(unittest.TestCase):
 
     def test_body_paths_line_does_not_scope(self):
         self.assertFalse(measure.is_path_scoped("texto\npaths: src/**\n"))
+
+
+class SkillSizeTests(unittest.TestCase):
+    def test_unreadable_source_is_unknown_with_warning_and_other_sources_survive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            blocked = write(root / "blocked" / "SKILL.md", "contrato " * 100)
+            empty = write(root / "empty" / "SKILL.md", "")
+            read_text = Path.read_text
+
+            def observed_read(path, *args, **kwargs):
+                if path == blocked:
+                    raise PermissionError("fixture")
+                return read_text(path, *args, **kwargs)
+
+            inv = measure.Inventory()
+            with mock.patch.object(Path, "read_text", observed_read):
+                measure.scan_skill_sources([root], inv)
+            by_path = {item["path"]: item for item in inv.skill_sizes}
+            unknown = by_path[str(blocked)]
+            self.assertEqual(unknown["measurement_status"], "UNKNOWN")
+            for key in ("bytes", "words", "lines", "description_words", "estimated_tokens"):
+                self.assertIsNone(unknown[key])
+            self.assertEqual(by_path[str(empty)]["bytes"], 0)
+            self.assertEqual(by_path[str(empty)]["measurement_status"], "MEASURED")
+            self.assertTrue(inv.warnings)
+            self.assertIn("desconocido", measure.report(inv, 10))
+
+    def test_unreadable_catalogue_is_not_a_measured_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "project"
+            project.mkdir()
+            config = root / "config"
+            write(config / "skills" / "demo" / "SKILL.md", "contenido")
+            inv = measure.Inventory()
+            with mock.patch.object(Path, "read_text", side_effect=PermissionError("fixture")):
+                measure.scan_skills(project, config, inv)
+            self.assertIsNone(inv.skill_sizes[0]["bytes"])
+            self.assertTrue(inv.warnings)
+            self.assertEqual(inv.always_on, [])
+            self.assertEqual(inv.on_demand, [])
+
+    def test_long_single_line_is_not_a_small_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write(Path(tmp) / "skill" / "SKILL.md", "contrato " * 4000)
+            inv = measure.Inventory()
+            measure.scan_skill_sources([path.parent], inv)
+            entry = inv.skill_sizes[0]
+            self.assertEqual(entry["lines"], 1)
+            self.assertEqual(entry["words"], 4000)
+            self.assertEqual(entry["scope"], "source-only")
+            self.assertEqual(inv.always_on, [])
+            self.assertEqual(inv.on_demand, [])
+
+    def test_utf8_bytes_and_duplicate_source_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            body = "---\nname: ejemplo\ndescription: 'Ámbito técnico'\n---\n\nñ" * 2
+            path = write(root / "ejemplo" / "SKILL.md", body)
+            inv = measure.Inventory()
+            measure.scan_skill_sources([root, path.parent], inv)
+            self.assertEqual(len(inv.skill_sizes), 1)
+            self.assertEqual(inv.skill_sizes[0]["bytes"], len(body.encode("utf-8")))
+            self.assertEqual(inv.skill_sizes[0]["description_words"], 2)
+
+    def test_explicit_collection_does_not_inflate_runtime_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "project"
+            project.mkdir()
+            config = root / "config"
+            config.mkdir()
+            source = root / "collection"
+            write(source / "large" / "SKILL.md", "cuerpo " * 1000)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                result = measure.main(["--project", str(project), "--config", str(config),
+                                       "--skill-root", str(source), "--json"])
+            data = json.loads(output.getvalue())
+            self.assertEqual(result, 0)
+            self.assertEqual(data["always_on_tokens"], 0)
+            self.assertEqual(data["on_demand_tokens"], 0)
+            self.assertEqual(data["skill_sizes"][0]["words"], 1000)
+            self.assertEqual(data["runtime_activation"], "not-observed")
 
 
 class InventoryTests(unittest.TestCase):

@@ -15,7 +15,60 @@ Tipo de tarea, garantías, riesgo, destino, dependencias y capacidades reales de
 
 ## Preparación y aceptación delegadas
 
-En el router existente aportar workflowProfile observado (fast, standard, critical, research, release, recovery), y explorationReadOnly solo si el host confirmó herramientas de lectura y aislamiento. Con tarea lista, recursos claros y fresh real, delegate-technical-preparation recomienda un encargo de lectura: tarea y digest, políticas, revisión inmutable, pregunta, fuentes y presupuesto. El preparador devuelve anclajes, impacto, propuestas de implementación, candidatos de verificación de delivery-first-testing y dudas materiales. No modifica código, AC/DoD, claims ni publica. El supervisor comprueba atribución, permisos y contratos, compone el envelope existente, no vuelve a investigar el producto. Si ya hay preflight válido, delegar directamente. Sin capacidad demostrada, mantener preparación normal o registrar limitación; no simular aislamiento.
+### Ruta mínima en el mismo implementador
+
+`taskReadiness` es una proyección opcional de la observación de readiness del proveedor,
+no un nuevo documento ni fuente de verdad. Lleva `state`, `taskId`, `taskDigest`,
+`authorityCurrent`, `materialUncertainty` y `evidenceRef`. El host atribuye la fuente,
+comprueba el digest/revisión y la vigencia contra Backlog; el router no consulta proveedores.
+`sufficient` exige identidad, digest y referencia, autoridad observada vigente e
+incertidumbre material explícitamente falsa. Campo ausente o null no significa resuelto.
+
+Con propiedad y recursos claros, presupuesto, `fresh`, señal normal y `preflightRef`
+al handoff existente, el router ofrece `PREPARE_MINIMAL` / `prepare-and-implement`.
+Es **un solo encargo nativo al implementador**: recibe ese handoff y la referencia de
+readiness, valida los contratos efectivos y completa cualquier preparación local
+reversible antes de su primer efecto, después implementa y verifica. No vuelve al
+supervisor a pedir otro documento o despacho si las precondiciones se satisfacen.
+El supervisor mantiene su papel de coordinar y comprobar procedencia; no investiga
+de nuevo el código ni inventa un plan técnico por rellenar la plantilla.
+
+Antes de escribir, siguen siendo obligatorios: autoridad y AC/DoD vigentes, permisos
+efectivos, ámbito, reservas y fencing propios, recursos compatibles, políticas por
+repositorio, revisión y plan de verificación aplicable. La acción no concede esos
+permisos: sin ellos el worker devuelve la duda concreta o `BLOCKED` y no escribe.
+La implementación solo comienza después del preflight efectivo, aunque no sea
+necesario un viaje de vuelta al supervisor para registrar una fase ceremonial.
+Un handoff ya preparado conserva `delegate-after-preflight` sin duplicar preparación.
+
+Si `preflight=needs-refinement`, la observación identifica incertidumbre material,
+o una fuente contradice el brief, la ruta mínima no se ofrece. Con lectura aislada
+demostrada se puede delegar **la pregunta concreta**; de otro modo se prepara en
+el flujo autorizado existente. No fabricar completitud a partir del tamaño de la
+tarea, el perfil fast, la etiqueta Done ni del nombre del modelo.
+
+```bash
+python3 scripts/affordances.py examples/ready-minimal.json
+```
+
+La salida contiene un único enlace `prepare-and-implement`, con `handoffRef`,
+`readinessRef` y `beforeWrite`, y `authorized=false`. No es una autorización ni
+una transición de Backlog. Este ejemplo es sintético; las referencias se sustituyen
+por observaciones reales antes de usarlo con un worker.
+
+### Orientación breve o guiada
+
+`guidanceMode=brief|guided` controla la ayuda que recibe el worker, sin cambiar
+`workflowProfile`, validación, autorización, presupuesto, modelo ni independencia.
+Brief usa el contrato y anclajes; guided añade solo las recetas que ayudan ante
+una dificultad observada. El worker puede elegir técnicas internas reversibles.
+Las plantillas aportan estructura cuando falta claridad, no un informe adicional.
+No convertir la orientación guiada en un preflight extra ni el modo breve en una
+exención de garantías. Los contratos estructurales vigentes siguen aplicándose.
+
+### Refinamiento con pregunta material
+
+En el router existente aportar workflowProfile observado (fast, standard, critical, research, release, recovery), y explorationReadOnly solo si el host confirmó herramientas de lectura y aislamiento. Con tarea lista, recursos claros y fresh real, delegate-technical-preparation recomienda un encargo de lectura: tarea y digest, políticas, revisión inmutable, pregunta, fuentes y presupuesto. El preparador devuelve anclajes, impacto, propuestas de implementación, candidatos de verificación de delivery-first-testing y dudas materiales. No modifica código, AC/DoD, claims ni publica. El supervisor comprueba atribución, permisos y contratos; no vuelve a investigar el producto. Sin capacidad demostrada, mantener preparación normal o registrar limitación; no simular aislamiento. Entradas anteriores sin taskReadiness conservan su navegación conservadora; las nuevas observaciones permiten seleccionar la ruta mínima sin reinterpretar estado desconocido.
 
 Para la aceptación, delegate-technical-verification requiere fresh y reviewReadOnly confirmados. El verificador contrasta la evidencia primaria, revisión, AC/DoD y destino mediante proporcional-verification; si necesita ejecución con efectos, devuelve el oráculo pendiente para un ejecutor autorizado con reserva correspondiente. No obtiene autoridad de cierre ni publicación. La observación de aceptación existente se atribuye al verificador real; el supervisor valida identidad, vigencia, autoridad y resultado, no repite análisis ni tests. Goldfish sigue siendo crítica independiente cuando requerida, no aceptación automática. Sin informe suficiente no se ofrece cierre; el router solo recomienda.
 

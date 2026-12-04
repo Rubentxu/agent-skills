@@ -4,6 +4,12 @@ Un inventario honesto responde a tres preguntas por fuente: **qué se carga**, *
 y **si es always-on**. El script `scripts/measure_context.py` da el inventario estático;
 este documento dice cómo interpretarlo y qué no puede ver el script.
 
+Los scopes y rutas siguientes describen el inventario compatible con este script. Confirma
+el comportamiento de la versión y host observados antes de tratarlos como carga efectiva.
+`--skill-root DIR` añade tamaños de fuentes (`skill_sizes`): bytes UTF-8, palabras, líneas,
+palabras de descripción y tokens estimados. Una fuente `source-only` no se suma a la sesión;
+tenerla en disco no demuestra instalación o activación. Usa el mismo método al comparar.
+
 ## Regla de conversión
 
 Un único número, declarado una vez:
@@ -24,8 +30,8 @@ justifica más precisión: lo que decide una intervención es la **magnitud**, n
 
 Qué buscar:
 
-- **Tamaño en bytes y en líneas.** Por encima de 200 líneas, el coste es real y el recorte es
-  posible. Por encima de 2.000 líneas, casi seguro hay narrativa en lugar de reglas.
+- **Tamaño en bytes y palabras**, más tokens observados cuando existan. Las líneas ayudan a
+  navegar, pero no representan coste: un párrafo enorme puede ocupar una sola línea.
 - **La proporción entre reglas y justificación.** Un fichero que explica *por qué* pasó cada
   bug paga la explicación en cada turno, para siempre. La justificación pertenece al historial
   de git y al registro de decisiones; la regla, al fichero.
@@ -75,8 +81,8 @@ Sólo se carga nombre + descripción. El cuerpo, al invocarse.
 
 - Coste por entrada: la longitud de su descripción, no la del fichero.
 - Una descripción de 80 palabras en lugar de 15 cuesta en cada turno, para siempre.
-- **No confundas**: una skill de 600 líneas cuyo cuerpo no se carga hasta invocarla no es
-  bloat. Sólo su cuenta en el catálogo.
+- Separa el catálogo del cuerpo. El cuerpo pesa cuando se invoca; prioriza entradas que
+  realmente se cargan con frecuencia sin sumar todas las fuentes a la carga fija.
 
 ### 5. Hooks — coste por turno según el evento
 
@@ -121,11 +127,12 @@ Ordena por **tokens ahorrados × reversibilidad ÷ riesgo**, no por tamaño de f
 | Acortar descripciones de skills | medio | alta | bajo |
 | Quitar hooks de prompt | medio | alta | medio |
 | Subir el umbral de ventana | bajo (no ahorra tokens) | alta | medio |
-| Actualizar el harness | **muy alto y automático** | alta | bajo |
+| Actualizar el harness cuando resuelve una causa observada | depende de la versión | comprobar rollback | compatibilidad por verificar |
 | Partir sesiones por trabajo | alto (a largo plazo) | n/a | bajo |
 
-Fíjate en la tercera fila de la tabla: **actualizar el harness** suele estar por encima de
-todo lo demás y no requiere criterio. Antes de recortar a mano, comprueba la versión.
+Los ahorros de la tabla son hipótesis, no mediciones. Comprueba versión y capacidades antes
+de recomendar una actualización; compara su beneficio esperado y riesgo con los demás
+recortes. Instalarla requiere autorización aplicable, no forma parte del inventario.
 
 ## Qué NO puede ver el inventario estático
 

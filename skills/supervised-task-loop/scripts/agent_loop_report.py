@@ -1,24 +1,10 @@
 #!/usr/bin/env python3 -I
-"""agent-loop-report.py — lo que una iteracion del bucle entrega, medido en numeros.
+"""Informe de una iteracion: atribucion, continuidad y evidencia externa de entrega.
 
-QUE ES
-
-El informe de una iteracion del bucle Ralph. No juzga el codigo: mide. Su trabajo es que
-el avance se vea como un numero almacenado y no como una sensacion, y sobre todo que el
-regreso de la sesion se pueda comparar con la linea base.
-
-LA GUARDA DE REGRESION
-
-Dos metricas existen para que el problema medido no vuelva:
-
-    read_ratio   Read frente a Bash-que-lee. La linea base es 1:23 (pipelinek) y 1:42
-                 (forgejo): el agente exploraba el codigo con `sed`/`grep` en vez de con
-                 `Read`, y por eso el contexto crecia hasta compactar.
-    poll_calls   Bash que sondea. La linea base son 2032 llamadas en una sesion de 20 h,
-                 con 5,2 h de las 8,5 h de shell gastadas esperando.
-
-Un informe que no los improve no es un informe neutro: es la prueba de que el bucle no
-ha arreglado lo que decia arreglar.
+La telemetria describe observaciones, no prescribe herramientas. read_ratio es una
+distribucion de llamadas; no mide volumen de contexto, eficiencia ni calidad. Los
+tokens de entrada requieren un esquema de usage explicitamente observado; los
+contadores ausentes permanecen desconocidos. Ninguna metrica concede aceptacion.
 
 CÓDIGOS DE SALIDA
 
@@ -46,12 +32,8 @@ PASS, FAIL, BLOCKED, NOT_RUN = "PASS", "FAIL", "BLOCKED", "NOT_RUN"
 CODIGO = {".kt", ".kts", ".java", ".ts", ".tsx", ".js", ".jsx", ".py", ".go", ".rs",
           ".sh", ".sql", ".yaml", ".yml", ".gradle", ".tf", ".rb", ".cs"}
 
-# Un Bash que lee CODIGO en vez de usar la herramienta Read.
-#
-# No se cuenta leer el log de la propia prueba: eso es lo que hay que hacer, y contarlo como
-# falta de disciplina seria medir la cosa equivocada. Lo que se cuenta es explorar codigo
-# con la shell —un `sed -n`, un `grep` sobre un fuente— donde la herramienta Read daria lo
-# mismo con la estructura del fichero y sin llenar el contexto de texto plano.
+# Heuristica de llamadas que leen codigo; no compara su volumen ni utilidad con Read.
+# Logs, veredictos y estado del sistema quedan fuera de esta categoria diagnostica.
 CODIGO_FICHERO = re.compile(
     r"\S+\.(kt|kts|java|ts|tsx|js|jsx|py|go|rs|sh|gradle|toml|ya?ml|json|xml|sql|tf|properties)\b",
     re.IGNORECASE,
@@ -74,12 +56,8 @@ def bash_que_lee_codigo(comando: str) -> bool:
 
 # QUE ES UN SONDEO
 #
-# Lo que quema el contexto no es esperar: es **esperar y volver a comprobar**. Un bucle que
-# repite la comprobacion veinte veces llena la sesion de salidas de shell que no aportan nada,
-# y es exactamente el patron que las sesiones del 18-nov tenian (2.032 sondeos en una sesion
-# de 20 h) y que el prompt de este bucle prohibe.
-#
-# Por eso el sondeo se define por su FORMA, no por una palabra suelta:
+# Se detecta la FORMA de una espera repetida, no su coste ni el volumen enviado al LLM.
+# Un bucle interno silencioso no equivale a veinte consultas del modelo.
 #
 #   - un bucle (`until`, `while`, `for ... in`) que ademas espera (`sleep N`) -> sondeo;
 #   - `watch` o `tail -f` -> sondeo (esperan y vuelven a mirar);
@@ -97,7 +75,7 @@ PAUSA = re.compile(r"\bsleep\s+\d+", re.IGNORECASE)
 
 
 def es_sondeo(comando: str) -> bool:
-    """True si el comando espera y vuelve a comprobar, que es lo que quema el contexto."""
+    """True si el comando parece esperar y volver a comprobar; no mide su salida."""
     if re.search(r"(\btail\s+-f\b)|(^\s*watch\s)", comando, re.IGNORECASE):
         return True
     if SONDEO_ESPERA.search(comando) and (SONDEO_BUCLE.search(comando) or SONDEO_FOR.search(comando)):
@@ -237,8 +215,46 @@ def transcript_de(proyecto: str, session_id: str) -> str:
     return ""
 
 
-def medir_transcript(ruta: str) -> dict:
+USAGE_SCHEMAS = ("unknown", "anthropic-messages", "openai-responses", "openai-chat")
+
+
+def medir_usage(uso: object, schema: str) -> tuple[int | None, int | None]:
+    """Return request input and cached-read tokens under a declared provider contract.
+
+    Anthropic's three counters are disjoint; OpenAI's input/prompt total already
+    includes cached input. The caller declares the schema after observing the
+    provider/adapter contract; field names or model names never select it.
+    """
+    if schema not in USAGE_SCHEMAS:
+        raise ValueError("unsupported usage schema")
+    if not isinstance(uso, dict):
+        return None, None
+
+    def contador(data: object, key: str) -> int | None:
+        value = data.get(key) if isinstance(data, dict) else None
+        return value if type(value) is int and 0 <= value < 2**53 else None
+
+    cached = contador(uso, "cache_read_input_tokens")
+    if schema == "unknown":
+        return None, cached
+    if schema == "anthropic-messages":
+        counters = (contador(uso, "input_tokens"), cached,
+                    contador(uso, "cache_creation_input_tokens"))
+        # Missing cache counters are not evidence of zero cached input.
+        return (sum(counters) if all(x is not None for x in counters) else None), cached
+
+    key = "input_tokens" if schema == "openai-responses" else "prompt_tokens"
+    total = contador(uso, key)
+    cached = contador(uso.get(key + "_details"), "cached_tokens")
+    if total is not None and cached is not None and cached > total:
+        return None, None
+    return total, cached
+
+
+def medir_transcript(ruta: str, usage_schema: str = "unknown") -> dict:
     """Cuenta lo que la sesion leyo y sondeo. Devuelve {} si no hay transcript."""
+    if usage_schema not in USAGE_SCHEMAS:
+        raise ValueError("unsupported usage schema")
     if not ruta or not os.path.isfile(ruta):
         return {}
 
@@ -248,7 +264,10 @@ def medir_transcript(ruta: str) -> dict:
     pausas = 0
     subagentes = 0
     goldfish = False
-    contexto_maximo = 0
+    entrada_maxima = None
+    cache_maxima = None
+    entradas_observadas = 0
+    filas_invalidas = 0
     turnos = 0
 
     try:
@@ -260,16 +279,23 @@ def medir_transcript(ruta: str) -> dict:
                 try:
                     registro = json.loads(linea)
                 except ValueError:
+                    filas_invalidas += 1
                     continue
                 if not isinstance(registro, dict):
+                    filas_invalidas += 1
                     continue
                 if registro.get("type") != "assistant":
                     continue
                 turnos += 1
-                mensaje = registro.get("message") or {}
-                uso = mensaje.get("usage") or {}
-                leidos = uso.get("cache_read_input_tokens") or 0
-                contexto_maximo = max(contexto_maximo, leidos)
+                mensaje = registro.get("message")
+                if not isinstance(mensaje, dict):
+                    continue
+                entrada, cache = medir_usage(mensaje.get("usage"), usage_schema)
+                if entrada is not None:
+                    entradas_observadas += 1
+                    entrada_maxima = entrada if entrada_maxima is None else max(entrada_maxima, entrada)
+                if cache is not None:
+                    cache_maxima = cache if cache_maxima is None else max(cache_maxima, cache)
                 contenido = mensaje.get("content")
                 if not isinstance(contenido, list):
                     continue
@@ -298,8 +324,7 @@ def medir_transcript(ruta: str) -> dict:
     bash_total = herramientas.get("Bash", 0)
     ratio = None
     if lecturas or bash_total:
-        # Se mide el cociente de lecturas de verdad (Read) frente a lecturas hechas con
-        # la shell. Un numero alto significa que el agente se lee el codigo por la shell.
+        # Distribution of observed call categories, not an efficiency objective.
         divisor = lecturas + bash_lectura
         ratio = round(lecturas / divisor, 3) if divisor else None
 
@@ -314,7 +339,20 @@ def medir_transcript(ruta: str) -> dict:
         "sleep_calls": pausas,
         "subagent_count": subagentes,
         "goldfish_review_done": goldfish,
-        "context_tokens_max": contexto_maximo,
+        "input_tokens_max": entrada_maxima,
+        "cache_read_input_tokens_max": cache_maxima,
+        # Compatibility field, now an alias of observed request input rather than cache.
+        "context_tokens_max": entrada_maxima,
+        "usage_measurement": {
+            "schema_version": 1,
+            "usage_schema": usage_schema,
+            "basis": "request-input-tokens",
+            "status": ("UNKNOWN" if not entradas_observadas else
+                       "PARTIAL" if filas_invalidas or entradas_observadas < turnos else "OBSERVED"),
+            "assistant_records": turnos,
+            "records_with_input_tokens": entradas_observadas,
+            "invalid_rows": filas_invalidas,
+        },
         "tools": dict(herramientas.most_common(12)),
     }
 
@@ -773,7 +811,10 @@ def construir(args) -> dict:
         "modelos": sorted((session.get("modelUsage") or {}).keys()),
     }
 
-    transcript = medir_transcript(transcript_de(args.project_dir, str(session.get("session_id") or "")))
+    transcript = medir_transcript(
+        transcript_de(args.project_dir, str(session.get("session_id") or "")),
+        getattr(args, "usage_schema", "unknown"),
+    )
 
     expected = getattr(args, "expected_task", None)
     observation_path = getattr(args, "delivery_observation", None)
@@ -811,13 +852,11 @@ def construir(args) -> dict:
             "poll_calls": transcript.get("poll_calls"),
             "poll_calls_linea_base": 131,
             "sleep_calls": transcript.get("sleep_calls"),
-            "nota": "read_ratio es Read/(Read+Bash-que-lee): mas alto es mejor. Un sondeo es un "
-                    "bucle que espera y vuelve a comprobar; un `sleep` suelto no lo es. La linea "
-                    "base son las tres sesiones largas del 18-nov medidas con esta misma metrica: "
-                    "pipelinek 948beb8c (20,2 h) read_ratio 0,138 y 131 sondeos; forgejo 6add7c05 "
-                    "(27,8 h) 0,038 y 32; hodei 4b5179b7 (5,6 h) 0,373 y 3. Aqui se pone la peor de "
-                    "las tres. La cifra de 2.032 que circulaba era de una metrica ingenua que "
-                    "contaba cada `sleep`; los bucles reales eran 131, 32 y 3.",
+            "diagnostic_only": True,
+            "nota": "read_ratio es Read/(Read+Bash-que-lee): describe herramientas, no eficiencia. "
+                    "Las lineas base historicas no son umbrales de aceptacion ni objetivos universales. "
+                    "poll_calls detecta patrones de espera repetida; no mide por si solo coste o "
+                    "contexto generado. Comparar entrega aceptada, tiempo y consumo observados.",
         },
     }
     return informe
@@ -944,6 +983,8 @@ def main() -> int:
     parser.add_argument("--after", required=False, help="task list --json despues de la sesion")
     parser.add_argument("--session", required=False, help="session.json de claude -p")
     parser.add_argument("--project-dir", default="", help="~/.claude/projects/<proyecto>")
+    parser.add_argument("--usage-schema", choices=USAGE_SCHEMAS, default="unknown",
+                        help="contrato observado de usage; unknown conserva contexto desconocido")
     parser.add_argument("--workspace", default="", help="raiz del workspace, para buscar repos")
     parser.add_argument("--repo", default="", help="un solo repo, en vez de buscarlos")
     parser.add_argument("--handoff-id", default="")

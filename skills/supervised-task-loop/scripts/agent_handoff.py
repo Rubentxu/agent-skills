@@ -210,19 +210,14 @@ def calcular_ronda(rt: Runtime) -> str:
 
 
 def texto_de_las_skills(rt: Runtime) -> str:
-    """Las skills que la sesion debe leer.
-
-    Si la configuracion dice donde estan, se dice con la ruta exacta: no dependas de que se
-    carguen solas. Si no lo dice, se nombran para que la sesion las busque.
-    """
+    """Catalogo disponible: la sesion selecciona solo las responsabilidades necesarias."""
     if rt.skills:
         return "\n".join(f"- `{ruta}`" for ruta in rt.skills)
     return (
-        "- `backlog-agile-workflow` — busca su `SKILL.md` en los directorios de skills de tu "
-        "instalacion\n"
-        "- `software-knowledge` — idem\n"
-        "- `goldfish-review` — idem\n"
-        "- `delivery-first-testing` — idem"
+        "- `backlog-agile-workflow` — tarea, autoridad y estados\n"
+        "- `software-knowledge` — localizar contexto si hace falta\n"
+        "- `goldfish-review` — contraste independiente si riesgo o politica lo requiere\n"
+        "- `delivery-first-testing` — evidencia proporcional y presupuesto"
     )
 
 

@@ -1,60 +1,36 @@
 ---
 name: delegated-task-loop
-description: "Coordina tareas Backlog.md mediante subagentes nativos, contexto mínimo, supervisión reactiva, evidencia y aprendizaje acumulativo. Úsala para delegar una secuencia acotada de tareas sin lanzar otros procesos del agente ni depender de PipelineK."
+description: "Coordina tareas Backlog.md con subagentes nativos, contexto mínimo, supervisión por eventos y evidencia. Úsala para delegar trabajo acotado preservando autoridad, reservas y aceptación independiente."
 ---
 
 # Delegated Task Loop
 
-El agente anfitrión es el supervisor Elephant. Una delegación, una tarea, contexto suficiente; el supervisor no implementa rutinariamente ni acumula conversaciones. Los workers son sustituibles; el conocimiento y la evidencia no.
+El supervisor coordina objetivo, dependencias, reservas y resultados. El worker decide la estrategia técnica dentro del alcance autorizado. Una delegación tiene una tarea; no transfiere la conversación completa.
 
-## Compatibilidad opcional con claims globales
+## Contrato de entrada
 
-Si el host descubre `backlog-agile-workflow` en `available_skills`, consultar [global-claims](references/global-claims.md) y el contrato de `multi-agent-coordination` antes de iniciar workers escritores en distintos harnesses. El journal local sigue controlando intentos y Endurance Relay, pero no concede exclusividad entre máquinas. No liberar reservas por timeout ni duplicar el protocolo global.
+Descubrir capacidades y skills mediante el host: Backlog.md conserva la autoridad de trabajo; software-knowledge aporta conocimiento; delivery-first-testing determina verificación proporcional. Leer AGENTS.md aplicables y fijar alcance, autorización, destino y presupuesto. Una ausencia se declara, no se inventa ni instala. Sin delegación nativa fresca, devolver NOT_RUN; nunca ejecutar otra instancia del agente.
 
-## Entrada: observar antes de actuar
+Reconciliar intentos y operaciones antes de reservar o sustituir. Propiedad desconocida, recursos vivos incompatibles o presupuesto agotado impiden empezar otro escritor. En varios harnesses, usar claims globales del proveedor. No liberar reservas por silencio o timeout. Ver [capacidades](references/host-capabilities.md), [estado](references/run-state.md), [claims](references/global-claims.md) o [adopción](references/resource-adoption.md) según la duda concreta.
 
-1. Fijar objetivo, alcance, autorización y límite de tareas/intentos. Aplicar [Endurance Relay](references/endurance-relay.md): nuevos runs start con relayPolicy="default", maxAttempts=2, objetivo de tarea <=60 min. Si se pide vaciar el tablero, acordar un límite de ejecución o detenerse al agotar el presupuesto del host; nunca interpretar autonomía como permiso ilimitado.
-2. Descubrir capacidades reales de delegación fresca, background, notificación, intervención, cancelación y reanudación. No inferirlas por nombre del host. Consultar [hosts](references/host-capabilities.md); usar [canaries nativos](references/host-canaries.md) cuando falte evidencia de capacidades.
-3. Descubrir las skills instaladas por el mecanismo del host. Localizar el Home Repo registrado mediante software-knowledge; Backlog.md es la única autoridad de trabajo. Leer las políticas AGENTS.md aplicables, incluidas las de cada repositorio afectado; descubrir delivery-first-testing para planes proporcionales.
-4. Ejecutar el router puro con un objeto de estado observado: `python3 scripts/affordances.py -`. Ver [navegación](references/workflow-navigation.md). Leer como máximo dos lentes relevantes; recalcular al cambiar estado. Los enlaces son recomendaciones, no autorización ni ejecución.
-5. Recuperar cualquier intento activo antes de crear otro. Usar [estado operativo](references/run-state.md) para reservar, adjuntar handle y reconciliar sin doble escritor. No abrir dos escritores sobre el mismo recurso. [Adoptar operaciones](references/resource-adoption.md) antes de sustituir o liberar. Si no hay subagentes nativos con contexto nuevo, declarar NOT_RUN; nunca lanzar otra instancia del agente.
+## Elegir la ruta mínima suficiente
 
-## Entrega adaptativa
+Consultar `python3 scripts/affordances.py FILE` con estado observado; devuelve recomendaciones, nunca permisos. Leer solo las referencias necesarias, como máximo las dos lentes propuestas.
 
-Si delivery-first-testing está instalada, usar su política de perfiles y presupuesto antes de despachar validación. Transferir la autorización y el reloj compartido por referencia en el handoff existente, no pedir al supervisor que repita pruebas. Observar eventos, aplicar el governor, reconciliar cancelaciones y continuar entrega suficiente. Ver [verificación proporcional](references/proportional-verification.md). No crear una tarea obligatoria de optimización por exceso de tiempo.
+Con anclajes autoritativos suficientes, vigentes y sin incertidumbre material, usar **PREPARE_MINIMAL**: un mismo implementador valida/completa el handoff existente antes de escribir y continúa con implementación y comprobaciones asignadas. No necesita otro preparador ni devolver un documento al supervisor para poder trabajar. La observación `taskReadiness` es una proyección de fuentes existentes; no es otro registro que mantener. Un preflight ya preparado permite delegación directa. Datos críticos ausentes permanecen desconocidos.
 
-## Workflow dirigido por tarea
+Si hay incertidumbre material, resolver la pregunta concreta mediante refinamiento técnico acotado; delegarlo solo con capacidad de lectura demostrada. Guidance **brief/guided** modifica el detalle de la ayuda, independientemente del perfil de workflow, nivel de validación o modelo. Las plantillas son ayudas para dudas o complejidad real, no documentos adicionales obligatorios. Ver [ruta por tarea](references/task-driven-workflow.md) y [navegación](references/workflow-navigation.md).
 
-El supervisor coordina, no absorbe el trabajo técnico. Elegir el [perfil de workflow](references/task-driven-workflow.md) según objetivo y riesgo de la tarea; delegar refinamiento, planificación de gates y verificación técnica si hay incertidumbre y capacidades nativas observadas. Usar resultados existentes antes de abrir otro subagente. Mantener la aceptación autorizada y las reservas; el supervisor valida procedencia y suficiencia del veredicto, no vuelve a investigar código por costumbre. El router admite workflowProfile opcional y capacidades de lectura observadas; conserva el flujo anterior si no se aportan.
+## Ejecutar y entregar
 
-En objetivos de varias tareas, aportar goalMode al router para pedir
-schedule-work del proveedor Backlog. Ante espera o bloqueo, mantener la
-reserva y replanificar trabajo independiente; delegar un Flow Resolver de
-solo lectura únicamente ante incertidumbre material y capacidad demostrada.
-Consumir la propuesta de objetivo con el modo flow-frontier-input de
-supervision.py, descrito en [supervisión por eventos](references/event-supervision.md):
-reconocer solo fronteras reconciliadas y conservar prioridad de las alertas
-de seguridad. Ver [workflow dirigido por tarea](references/task-driven-workflow.md).
+- **Delegar:** pasar objetivo, AC/DoD, revisión, políticas, permisos, presupuesto y referencias necesarias en el handoff vigente. Validar contratos y recursos antes del primer efecto. No omitir autoridad por brevedad. [Handoff](references/handoff-engineering.md) y [contexto](references/context-policy.md).
+- **Supervisar:** consumir eventos materiales; PENDING mantiene reserva y adopta la operación existente. Sin novedades, esperar resultado/notificación nativa. El medidor opcional proyecta contadores existentes, fuentes y antigüedad; no decide gates ni requiere sondeos. [Eventos](references/event-supervision.md) y [telemetría](references/telemetry.md).
+- **Verificar:** reutilizar evidencia vigente; comprobar los criterios y garantías pendientes con el plan proporcional. La revisión independiente obligatoria conserva identidad, contexto fresco y permisos de lectura. READY_FOR_REVIEW no significa aceptación; desconocido o NOT_RUN no equivale a PASS. [Verificación](references/proportional-verification.md).
+- **Aceptar:** el proveedor Backlog cierra solo con autoridad, AC/DoD, evidencia atribuida y comprobación del destino autorizado. No imponer PR, main ni requisitos ajenos a políticas observadas. [Contratos](references/contracts.md).
+- **Continuar:** conservar checkpoint compacto y trabajo parcial. Aprendizaje durable mediante software-knowledge, sin bloquear entrega por enriquecimiento. Ante relevo, confirmar parada, adoptar efectos y usar sucesor fresco; no reiniciar presupuesto. [Recuperación](references/recovery.md) y [Endurance Relay](references/endurance-relay.md).
 
-## Bucle de entrega
+Para objetivos amplios, usar schedule-work del proveedor; avanzar trabajo independiente con reservas compatibles. Flow Resolver solo ante incertidumbre material. El supervisor no repite investigación ni suites por costumbre.
 
-- **Seleccionar** una tarea lista de valor, con AC y DoD, desde backlog-agile-workflow. Dimensionar por valor observable, dividir oversized cuando sea viable. Antes del claim confirmar anclajes y resolver dudas materiales con readiness técnica; mantener un trabajador escritor. Para investigaciones independientes y permisos probados, consultar [fan-out de lectura](references/parallel-read.md). La reserva protege de escritores concurrentes, no impone un gate WIP al tablero.
-- **Preparar** el brief mediante handoff de autoridad y context-pack; referencias a fuentes con revisión real, instrucciones mínimas, límites de alcance y resultado esperado. Usar [Handoff Engineering](references/handoff-engineering.md): envelope v2 con políticas efectivas, hechos reutilizables, operaciones vivas y plan de pruebas de delivery-first-testing. Compilar con handoff_compiler.py y validar envelope y resultado con [contratos operativos](references/contracts.md). No ofrecer delegación hasta observar preflight preparado y recursos claros; el supervisor sigue siendo responsable de la claridad semántica. Ver [composición](references/skill-composition.md) y [contexto](references/context-policy.md).
-- **Delegar** con la herramienta nativa del host; pasar solo el brief, no la conversación. Fresh para nuevas tareas, resume para correcciones pequeñas si está disponible; para relevo por presupuesto o contexto exigir fresh, nunca resume. Sustitución tras parada y checkpoint, baton validado y presupuesto restante. No delegación recursiva por defecto. Ver [delegación](references/delegation.md).
-- **Supervisar** eventos relevantes del host; no sondear continuamente ni incorporar transcripts al contexto; usar [telemetría local](references/telemetry.md) en checkpoints autorizados. Usar pacing.py en eventos observados y transferir plazos del journal al brief. Preparar relevo a checkpointAt, reconciliar a deadlineAt. Si solo hay resultado síncrono, declarar que el límite es cooperativo. Aplicar flow-recovery ante señales reales. Ver [supervisión](references/supervision.md); reducir eventos observados con [filtro compacto](references/event-supervision.md) cuando el host los exponga.
-- **Verificar** evidencia de cada criterio, revisión, alcance y políticas de entrega. Si el riesgo lo requiere, usar goldfish-review con contexto nuevo y permisos de solo lectura. Aplicar [verificación proporcional](references/proportional-verification.md), sin repetir suites; ejecutar solo el oráculo decisivo previsto y auditar alcance real. El worker devuelve READY_FOR_REVIEW, no PASS autoritativo; PENDING conserva reserva.
-- **Aceptar** mediante backlog-agile-workflow y su CLI/MCP, solamente con permisos reales, AC/DoD satisfechos y evidencia vinculada a la tarea. No imponer PR, rama main ni documentación ajena a las políticas observadas.
-- **Aprender** mediante software-knowledge checkpoint/reconcile, guardar solo conocimiento duradero en su proveedor autorizado. No exigir enriquecimiento para cerrar una entrega. Separar administración del implementador; delegar gestión breve solo con permisos/aislamiento comprobados, mediante [Steward](references/steward.md).
-- **Continuar** con un checkpoint compacto del supervisor. Medir coste por intento si es observable, referenciar métrica en release. Liberar únicamente recursos propios confirmados y conservar trabajo parcial. Parar al alcanzar objetivo, límite, bloqueo real o petición humana.
+## Límites
 
-## Invariantes
-
-- Nunca crear otro tracker, base de conocimiento, scheduler, daemon o cliente externo de agentes.
-- No ejecutar otra instancia de un agente, ni depender de PipelineK.
-- Un handoff o una recomendación del router no otorga permisos.
-- No afirmar aislamiento ni observabilidad no demostrados; las pruebas puras no certifican el host.
-- Si falta una skill, declarar la capacidad degradada; no inventar equivalentes ni instalar automáticamente. La ausencia de conocimiento no bloquea trabajo técnicamente independiente autorizado.
-- Ver [recuperación](references/recovery.md) para interrupciones y reconciliación.
-
-## Aceptación de entrega
-Antes de delegar fijar deliveryTarget autorizado y, para producto/release, el recorrido público y su comprobación del supervisor. READY_FOR_REVIEW nunca es aceptación. Seguir [verificación proporcional](references/proportional-verification.md) y validar la observación independiente con el contrato accept; no conceder Done por estructura válida. Un cambio de alcance requiere nuevo brief autorizado.
+No crear tracker, scheduler, daemon o base de conocimiento paralelos; no depender de PipelineK. No afirmar aislamiento, medición ni control de contexto no demostrados. No delegación recursiva por defecto. Un medidor o handoff no concede permisos ni elimina garantías. Parar al cumplir objetivo, agotar presupuesto, aparecer bloqueo real o recibir petición humana.

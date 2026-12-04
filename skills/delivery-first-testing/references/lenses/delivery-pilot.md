@@ -15,3 +15,11 @@ En Rubentxu/pipeline-kotlin, revisión 80c5dd3e572fb3d9ea11004900fc2c40eec593f7,
 Descubrir con scripts/verify-all.sh --list y --by-diff BASE_OBSERVADA --list, sin ejecutar full. Proponer a propietario V1 afectado con smoke de integración real, V2 con revisión focal y contratos; investigar si la preparación Gradle se comparte entre etapas y si los mutantes pueden pasar a campaña elegible. Inspeccionar --stage y sus combinaciones en la versión efectiva; no asumir que ejecuta una etapa aislada. SUBSET/REDUCED_PASS nunca son FULL. Para cambiar el contrato de main o release, pedir elección y documentar garantías equivalentes antes de tocar el wrapper. No tocar pipeline-kotlin ni ejecutar su gate como parte de instalar esta skill.
 
 El piloto exige acceso a un runtime real y una entrega elegida; sin ellos solo se puede acreditar el analizador y la lectura del código. No convertir la falta de piloto en obligación de la siguiente tarea.
+
+## Evaluar instrucciones breves sin crear otra puerta
+
+Si el usuario elige comparar una mejora de skills, contrastar entrada actual y entrada breve con referencias bajo demanda sobre entregas habituales comparables. Mantener garantías, modelo/harness, permisos, presupuesto y entorno; registrar versiones de las instrucciones como tratamiento. Reducir bytes de archivos es una medida estática, no prueba de menos tokens ni más rapidez.
+
+Reutilizar este analizador para tiempos/resultado de entrega y, si está disponible, la capacidad de evaluación de `delegated-task-loop` o medición de `supervised-task-loop` para coste/contexto de todos los roles. Descubrirlas por el catálogo del host, sin rutas ni importaciones a otras skills. Unir por referencia al mismo run; no ampliar silenciosamente el esquema exacto de pilot_summary.py ni crear otra base de datos. Medidas útiles cuando estén observadas: primer cambio útil, tiempo hasta aceptación, tokens/coste total, lecturas equivalentes, verificaciones duplicadas, intervenciones y reaperturas en la misma ventana.
+
+Recoger durante trabajo autorizado; no relanzar suites para rellenar métricas, añadir revisores por el piloto ni excluir intentos fallidos. Falta de observaciones es `UNKNOWN`/`NOT_RUN`, no ahorro cero ni bloqueo. Solo atribuir mejora cuando la comparación lo sostenga; ninguna cifra publicada por otro harness acredita nuestros resultados.

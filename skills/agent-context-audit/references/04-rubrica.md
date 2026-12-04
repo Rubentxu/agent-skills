@@ -27,20 +27,21 @@ márcalo como "dudoso" y explica por qué dudas.
 
 ## Puntuación
 
-Empieza en 100 y descuenta. Suelo en 0.
+Empieza en 100 y descuenta. Suelo en 0. Es una heurística opcional de priorización: no
+certifica eficiencia ni bloquea el trabajo. Solo puntúa condiciones comprobadas; declara
+las desconocidas. El número de líneas no es una medida de carga.
 
 | Problema | Puntos |
 |---|---|
-| Fichero de instrucciones > 200 líneas | -10 |
-| Fichero de instrucciones > 500 líneas | -20 |
-| Fichero de instrucciones > 2.000 líneas | -30 |
+| Carga fija observada supera el presupuesto acordado | -10 |
+| Carga fija deja margen insuficiente para el trabajo previsto | -20 |
 | Reglas marcadas por los filtros, de 5 en 5 | -5 por cada grupo |
 | Contradicción entre ficheros | -10 |
 | Servidor MCP con más de 50 herramientas | -10 |
 | Servidor MCP sin uso registrado en semanas | -5 |
 | Descripción de skill de más de 60 palabras | -2 |
 | Hook con `additionalContext` o `stdout` por turno | -5 |
-| Índice de memoria por encima de 100 líneas | -5 |
+| Índice de memoria duplica contenido recuperable bajo demanda | -5 |
 | Umbral de ventana por encima del techo real observado | -10 |
 | Versión del harness anterior a la que difiere los esquemas | -10 |
 | Falta `permissions.deny` sobre directorios pesados presentes | -5 |
@@ -124,8 +125,8 @@ Si los dos números salen con métodos distintos, no compares: vuelve a medir.
 
 - **Recomendar subir el umbral de ventana como ahorro de tokens.** No lo es: sólo cambia
   cuándo se compacta. Es una corrección, no un recorte.
-- **Proponer dividir ficheros por debajo de 200 líneas.** Un fichero universal corto es sano.
-- **Marcar como bloat el cuerpo de una skill.** Sólo su descripción se carga siempre.
+- **Decidir por líneas.** Un fichero corto puede tener miles de palabras; compara texto y carga.
+- **Sumar todo cuerpo de skill a la carga fija.** Mide su uso bajo demanda por separado.
 - **Contar los esquemas de un servidor si el harness los difiere.** Entonces el coste es el
   número de nombres y el texto de instrucciones.
 - **Presupuestar el precio.** Los precios de tokens cambian por proveedor y por plan; el

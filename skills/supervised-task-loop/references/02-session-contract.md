@@ -1,8 +1,6 @@
 # 02 — El contrato de la sesión
 
-Una sesión es un **proceso nuevo** de agente. No hereda el contexto de la anterior: no hay
-compactaciones, no hay olvido de lo que se hizo hace tres horas. A cambio, no sabe nada, y
-eso es exactamente lo que se quiere.
+Una sesión es un **proceso nuevo** de agente. No hereda la conversación de la anterior; recibe las instrucciones aplicables y el contexto seleccionado. Una conversación nueva no garantiza que nunca necesite compactación: el host conserva el control de su ventana y el agente prepara continuidad antes de un relevo.
 
 ## Qué recibe
 
@@ -14,7 +12,7 @@ El prompt renderizado. Y nada más. En concreto:
 | `{{HOME_DIR}}` | el home repo: el repo del proyecto, el que lleva el tablero |
 | `{{BOARD_DIR}}` | el tablero (la única autoridad) |
 | `{{HANDOFF_PATH}}` | el documento de handoff que dejó la sesión anterior |
-| `{{SKILLS}}` | las skills que el objetivo tiene que aplicar |
+| `{{SKILLS}}` | catálogo de skills disponibles; se cargan según necesidad |
 | `{{RUNTIME_DIR}}` | dónde está el runtime, para las esperas honestas |
 | `{{RONDA}}` | si toca pagar los gates de algún repo, y de cuál |
 
@@ -78,29 +76,21 @@ En el bucle, el "clear" es el fin del proceso: cada iteración es un proceso nue
 contexto en cero está garantizado por construcción. En una sesión interactiva, el clear es
 del humano: el agente escribe el handoff y el humano pulsa `/clear`.
 
-## Las reglas que el prompt lleva dentro
+## Contrato breve y decisiones del agente
 
-Están en la plantilla (`assets/agent-prompt.md`) y son la parte que más efecto tiene sobre el
-coste de la sesión:
+El [prompt](../assets/agent-prompt.md) transmite objetivo, fuentes, capacidades, presupuesto y salida. Las recetas se abren cuando existe una necesidad:
 
-- **Una sola tarea.** Al cerrarla, sale. No elige otra, no amplía el alcance.
-- **Contexto en cero**: no busca sesiones anteriores ni lee transcripts.
-- **Lectura**: fichero > 30 KB → `ctx outline|symbol|usages|section`; ≤ 30 KB → `Read`. Nunca
-  `sed -n` ni `grep` para leer código: eso llena el contexto y lo empeora.
-- **Trabajo largo** (> 2 min): en background, **dentro de su slice**, y se espera a su
-  **fichero de veredicto** con timeout holgado (`await_verdict.py`). Nunca un timeout corto
-  que expire antes del trabajo; nunca bucles `until ... sleep` para sondear.
-- **PRs**: push, PR y merge requieren autorización efectiva; el título y el cuerpo en el
-  estilo del repo y **sin mencionar herramientas ni agentes** (la política del repo lo
-  bloquea).
-- **Al terminar**: actualizar el handoff, **liberar lo que la tarea creó** (worktrees, ramas,
-  pods, contenedores, kind clusters, procesos auxiliares) y salir.
+- Una tarea por sesión; el encargo de relevo prevalece sobre selección automática.
+- Elegir estrategia, herramientas y lectura suficiente para resolver la pregunta. No hay prohibición universal de shell ni obligación de cargar todo el catálogo de skills.
+- Adoptar recursos y evidencia vigentes. Usar control nativo y deadline observado; background no depende de un umbral fijo de duración.
+- Las políticas reales del repositorio gobiernan PR, publicación y limpieza.
+- Escribir handoff y salir antes del soft deadline; conservar estado parcial si faltan garantías.
 
-## Lo que NO cruza
+Las recetas para `ctx`, slices, guards y PR de un host concreto están en [guía opcional](host-guidance.md). Solo se aplican tras comprobar su disponibilidad y política.
 
-La sesión no hereda el contexto, pero tampoco hereda los recursos: lo que la sesión anterior
-dejó vivo (un daemon, un clúster, un worktree) es ruido para la siguiente y un riesgo para la
-máquina. Por eso "lo que se usa, se libera" es parte del contrato y no una buena intención.
+## Recursos entre sesiones
+
+Un relevo puede necesitar un worktree, candidato u operación existente. Conservar identidad, estado observado y siguiente acción, reconciliar propiedad y adoptar antes de continuar. Liberar únicamente recursos propios cuya terminación y falta de necesidad se hayan confirmado. El final del proceso no prueba que una operación remota o desprendida haya terminado.
 
 Para ejecuciones concurrentes, el host fija AGENT_EXPECTED_TASK, AGENT_HANDOFF_DOC_ID (documento existente de handoff exclusivo de ese intento, título contiene handoff) y AGENT_STATE separado. El runtime conserva la identidad en el artefacto del intento y filtra otros cambios del tablero; no usa el doc global para atribuir una entrega. El host debe asegurar exclusividad de documento, claim y ruta. La ejecución secuencial conserva el descubrimiento anterior. No interpretar el cierre de otra tarea como propio ni activar publicación implícita.
 
