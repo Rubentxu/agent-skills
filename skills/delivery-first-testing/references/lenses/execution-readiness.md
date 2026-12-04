@@ -1,6 +1,6 @@
 # Preflight barato y anticipado
 
-Antes de aprobar y lanzar trabajo caro, observar TODO el recorrido elegido, no ejecutar una segunda suite. Presupuestar preflight en el mismo reloj de entrega. Si una comprobación exige aprovisionamiento caro o cambios de estado, mostrar coste y pedir autorización primero. Reutilizar preflight mientras configuración, dependencias, destino y entorno sigan vigentes.
+Antes de lanzar trabajo caro, observar el recorrido elegido, no ejecutar una segunda suite. Presupuestar preflight en el mismo reloj de entrega. Si una comprobación exige aprovisionamiento caro o cambios de estado fuera del alcance autorizado, mostrar coste y resolver esa autorización primero. Reutilizar preflight mientras configuración, dependencias, destino y entorno sigan vigentes.
 
 - Identidad Git real (incluido árbol sucio), versión de toolchain/wrapper, lockfiles, resolución y artefactos transitivos; confirmar no depender de una descarga o imagen no disponible al final.
 - Configuración y perfiles, selectores no vacíos, dependientes inversos, datos/fixtures, puertos, redes, disco, servicios externos y health; comprobar credenciales por capacidad sin imprimirlas.

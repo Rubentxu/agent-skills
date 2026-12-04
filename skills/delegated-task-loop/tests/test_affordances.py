@@ -16,6 +16,65 @@ def rels(result):
     return {v["rel"] for v in result["_links"]}
 
 class RouterTests(unittest.TestCase):
+    def minimal_state(self, **changes):
+        return state(workflowProfile="fast", preflightRef="existing:handoff",
+                     taskReadiness={"state": "sufficient", "taskId": "EXAMPLE-1",
+                                    "taskDigest": "sha256:" + "a" * 64,
+                                    "authorityCurrent": True, "materialUncertainty": False,
+                                    "evidenceRef": "backlog:readiness"}) | changes
+
+    def test_sufficient_anchors_use_one_implementer_without_preparer(self):
+        s = self.minimal_state(capabilities={"fresh": True, "explorationReadOnly": True})
+        r = route(s)
+        self.assertEqual(r["decision"], "PREPARE_MINIMAL")
+        self.assertEqual(rels(r), {"prepare-and-implement"})
+        self.assertFalse(r["authorized"])
+        action = r["_links"][0]
+        self.assertEqual(action["handoffRef"], s["preflightRef"])
+        self.assertIn("beforeWrite", action)
+        for guidance in ("brief", "guided"):
+            guided = route(s | {"guidanceMode": guidance, "workflowProfile": "critical"})
+            self.assertEqual(guided["decision"], "PREPARE_MINIMAL")
+            self.assertEqual(guided["_links"][0]["guidanceMode"], guidance)
+        self.assertEqual(rels(route(s | {"preflight": "prepared"})), {"delegate-after-preflight"})
+
+    def test_minimal_route_never_treats_unknown_or_contradiction_as_clear(self):
+        s = self.minimal_state()
+        for key in ("taskDigest", "authorityCurrent", "materialUncertainty", "evidenceRef", "taskId"):
+            observation = dict(s["taskReadiness"])
+            observation.pop(key)
+            self.assertEqual(route(s | {"taskReadiness": observation})["decision"], "PREPARE")
+            self.assertNotIn("delegate-after-preflight", rels(route(s | {"taskReadiness": observation, "preflight": "prepared"})))
+        for value in (False, None):
+            observation = s["taskReadiness"] | {"authorityCurrent": value}
+            self.assertEqual(route(s | {"taskReadiness": observation})["decision"], "PREPARE")
+        for value in ("unknown", "needs-refinement"):
+            observation = s["taskReadiness"] | {"state": value}
+            self.assertNotIn("prepare-and-implement", rels(route(s | {"taskReadiness": observation})))
+        for signal in ("scope-drift", "resource-drift", "budget-exhausted"):
+            self.assertNotIn("prepare-and-implement", rels(route(s | {"signal": signal})))
+        s.pop("preflightRef")
+        self.assertEqual(route(s)["decision"], "PREPARE")
+
+    def test_refinement_and_security_gates_override_minimal_route(self):
+        s = self.minimal_state(capabilities={"fresh": True, "explorationReadOnly": True})
+        uncertain = s["taskReadiness"] | {"materialUncertainty": True}
+        self.assertEqual(route(s | {"taskReadiness": uncertain})["decision"], "DELEGATE_PREPARATION")
+        self.assertEqual(route(s | {"preflight": "needs-refinement"})["decision"], "DELEGATE_PREPARATION")
+        for change in ({"capabilities": {}}, {"resourceState": "unknown"}, {"resourceState": "live"},
+                       {"ownership": "active"}, {"ownership": "unknown"}, {"budgetRemaining": 0},
+                       {"availableSkills": []}):
+            self.assertNotIn("prepare-and-implement", rels(route(s | change)))
+        for change in ({"review": "required"}, {"review": "not-run"}, {"evidence": "unknown"}):
+            result = route(s | {"phase": "accept", "ownership": "terminated", "evidence": "sufficient"} | change)
+            self.assertNotIn("accept-after-authority-check", rels(result))
+        with self.assertRaises(ValueError):
+            route(s | {"taskReadiness": s["taskReadiness"] | {"taskId": "OTHER-1"}})
+        with self.assertRaises(ValueError):
+            route(s | {"taskReadiness": s["taskReadiness"] | {"authorityCurrent": "yes"}})
+        with self.assertRaises(ValueError):
+            route(s | {"guidanceMode": "skip-validation"})
+
     def test_ready_composition(self):
         r = route(state())
         self.assertEqual(rels(r), {"verify-task-anchors", "prepare-handoff", "prepare-context", "recover-verified-facts", "validate-versioned-handoff"})

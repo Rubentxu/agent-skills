@@ -7,6 +7,7 @@ sondeo de una espera legitima, y como se decide el veredicto.
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,67 @@ REPORTE = SCRIPTS / "agent_loop_report.py"
 
 sys.path.insert(0, str(SCRIPTS))
 import agent_loop_report as informe  # noqa: E402
+
+
+class UsageMeasurementTests(unittest.TestCase):
+    def transcript(self, rows, schema="unknown"):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "transcript.jsonl"
+            path.write_text("\n".join(json.dumps(row) if not isinstance(row, str) else row
+                                      for row in rows) + "\n", encoding="utf-8")
+            return informe.medir_transcript(str(path), schema)
+
+    def assistant(self, usage):
+        return {"type": "assistant", "message": {"usage": usage, "content": []}}
+
+    def test_unknown_schema_does_not_infer_context_from_input_or_cache(self):
+        result = self.transcript([self.assistant({"input_tokens": 5000,
+                                                  "cache_read_input_tokens": 4000})])
+        self.assertIsNone(result["context_tokens_max"])
+        self.assertIsNone(result["input_tokens_max"])
+        self.assertEqual(result["cache_read_input_tokens_max"], 4000)
+        self.assertEqual(result["usage_measurement"]["status"], "UNKNOWN")
+
+    def test_anthropic_disjoint_counters_and_observed_zero(self):
+        self.assertEqual(informe.medir_usage({"input_tokens": 5000,
+                         "cache_read_input_tokens": 4000,
+                         "cache_creation_input_tokens": 1000}, "anthropic-messages"), (10000, 4000))
+        zero = {"input_tokens": 0, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+        result = self.transcript([self.assistant(zero)], "anthropic-messages")
+        self.assertEqual(result["input_tokens_max"], 0)
+        self.assertEqual(result["usage_measurement"]["status"], "OBSERVED")
+
+    def test_missing_and_invalid_counters_remain_unknown(self):
+        for usage in ({}, {"input_tokens": 5000}, None,
+                      {"input_tokens": True, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0},
+                      {"input_tokens": -1, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}):
+            with self.subTest(usage=usage):
+                result = self.transcript([self.assistant(usage)], "anthropic-messages")
+                self.assertIsNone(result["context_tokens_max"])
+                self.assertEqual(result["usage_measurement"]["status"], "UNKNOWN")
+
+    def test_openai_total_already_contains_cache(self):
+        for schema, key in (("openai-responses", "input_tokens"), ("openai-chat", "prompt_tokens")):
+            with self.subTest(schema=schema):
+                usage = {key: 5000, key + "_details": {"cached_tokens": 4000}}
+                result = self.transcript([self.assistant(usage)], schema)
+                self.assertEqual(result["input_tokens_max"], 5000)
+                self.assertEqual(result["context_tokens_max"], result["input_tokens_max"])
+                self.assertEqual(result["cache_read_input_tokens_max"], 4000)
+                self.assertEqual(informe.medir_usage({key: 5000}, schema), (5000, None))
+                usage[key + "_details"]["cached_tokens"] = 6000
+                self.assertEqual(informe.medir_usage(usage, schema), (None, None))
+
+    def test_partial_coverage_is_not_a_complete_session_peak(self):
+        result = self.transcript([self.assistant({"input_tokens": 5000}),
+                                  "incomplete-json", self.assistant(None),
+                                  self.assistant({"input_tokens": 4000})], "openai-responses")
+        self.assertEqual(result["input_tokens_max"], 5000)
+        self.assertEqual(result["usage_measurement"], {
+            "schema_version": 1, "usage_schema": "openai-responses",
+            "basis": "request-input-tokens", "status": "PARTIAL",
+            "assistant_records": 3, "records_with_input_tokens": 2, "invalid_rows": 1,
+        })
 
 
 class SondeoTests(unittest.TestCase):

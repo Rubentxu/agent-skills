@@ -4,17 +4,21 @@ Autoridad de planificación: delivery-first-testing. El objetivo es entregar den
 
 ## Elección antes de ejecutar
 
-Hacer descubrimiento de solo lectura barato (políticas, dependencias, históricos, operaciones vivas, destino). Ofrecer al usuario opciones viables y estimación total (p50/p95 si existen, UNKNOWN si no), garantías obligatorias, comprobaciones adicionales, reserva para entregar, riesgos y alternativas. Preguntar siempre al comenzar un objetivo si no existe autorización explícita aplicable; una elección puede cubrir todo un milestone o sesión. No pedir por cada test. Si cambia materialmente destino, garantías, autoridad o presupuesto, pedir nueva decisión. Sin autorización no iniciar batería ni interpretar autonomía como consentimiento.
+Hacer descubrimiento de solo lectura barato (políticas, dependencias, históricos, operaciones vivas, destino). Reutilizar primero instrucciones y autorización vigentes del usuario, objetivo, sesión o milestone: no necesitan repetirse con un formulario ni por cada test. Si falta una elección material, ofrecer opciones viables con estimación total (p50/p95 si existen, UNKNOWN si no), garantías obligatorias, comprobaciones adicionales, reserva, riesgos y alternativas. Pedir nueva decisión cuando cambie materialmente destino, garantías, autoridad o presupuesto. La autonomía para elegir método no amplía permisos; una auditoría de solo lectura no exige elegir un perfil de ejecución.
 
-| Perfil | Validación / entrega total (min, objetivos no medidos) | Composición |
+| Perfil | Validación / entrega total (min, objetivos no medidos) | Instrumentos candidatos según riesgo |
 |---|---|---|
 | V0 Smoke | 2 / 5 | build/sintaxis y smoke mínimo |
 | V1 Basic | 5 / 10 | unitarios afectados e integración básica |
-| V2 Agentic | 10 / 15 | V1 + contratos afectados, Goldfish lite y revisión focal |
-| V3 Assurance | 20 / 30 | integración ampliada, E2E críticos y Goldfish focused |
+| V2 Agentic | 10 / 15 | contratos afectados y revisión focal si resuelven incertidumbre |
+| V3 Assurance | 20 / 30 | integración ampliada, E2E críticos o revisión independiente según garantías |
 | V4 Deep | 45 / 60 | controles profundos seleccionados por riesgo, nunca todos por reflejo |
 
-Permitir ajustar ambos presupuestos y reserva; release es destino, no nivel V4. Elegir política de exceso deliver (cortar opcionales y entregar si suficiente) o ask; destinos alternativos autorizados expresamente; optimización disabled/suggest (por defecto)/auto-optional/campaign. No crear tareas por defecto. Un check de nivel superior solo entra si es indispensable o el usuario lo elige. Explicar incompatibilidades antes de empezar. No usar perfil para suprimir una obligación real.
+Permitir ajustar ambos presupuestos y reserva; release es destino, no nivel V4. Los perfiles son límites de esfuerzo y profundidad disponibles, no listas acumulativas de pruebas o agentes. Goldfish, UAT y mutación se eligen por garantía, incertidumbre o política; no por el nombre del perfil. Elegir política de exceso deliver (cortar opcionales y entregar si suficiente) o ask; destinos alternativos autorizados expresamente; optimización disabled/suggest (por defecto)/auto-optional/campaign. No crear tareas por defecto. Un check de nivel superior solo entra si es indispensable o el usuario lo elige. Explicar incompatibilidades antes de empezar. No usar perfil para suprimir una obligación real.
+
+## Ayuda al modelo
+
+Mantener independientes el contrato de aceptación y la ayuda para resolverlo. Empezar con objetivo, garantías, evidencia disponible y presupuesto. Ofrecer recetas o ejemplos bajo demanda cuando haya errores observados (comandos inventados, pérdida de evidencia, relecturas o bloqueos repetidos), y reducirlos cuando dejen de aportar valor. La marca, tamaño o precio del modelo no prueba su autonomía para esta tarea. Un cambio de modelo o de nivel de ayuda no modifica garantías, permisos ni presupuesto total, y no obliga a cambiar de runtime.
 
 ## Composición
 

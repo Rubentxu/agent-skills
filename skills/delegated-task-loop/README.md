@@ -34,6 +34,17 @@ python3 -m unittest discover -s skills/delegated-task-loop/tests -p 'test_*.py' 
 
 [Telemetría](references/telemetry.md) local y [verificación proporcional](references/proportional-verification.md). [Adopción de recursos](references/resource-adoption.md) y [Steward efímero](references/steward.md) conservan reservas hasta reconciliar efectos; requieren permisos y capacidades nativas comprobados.
 
+[Ruta mínima](references/task-driven-workflow.md): anclajes suficientes y vigentes
+permiten preparación e implementación en un mismo worker, con preflight antes de
+escribir. Brief/guided cambia orientación, no validación ni modelo. El medidor puro
+consume worker_metrics/role_cost y observaciones nativas; no añade collector,
+almacenamiento o datos obligatorios al backlog.
+
+```bash
+python3 skills/delegated-task-loop/scripts/affordances.py skills/delegated-task-loop/examples/ready-minimal.json
+python3 skills/delegated-task-loop/scripts/runtime_meter.py < skills/delegated-task-loop/examples/runtime-meter.json
+```
+
 El ejemplo [entrada del router](examples/ready.json) muestra preparación, no autoridad de lanzamiento. Usar preflightRef de un handoff realmente preparado; validar recursos antes de aceptar/liberar. La integración de contratos se comprueba en tests de colección sin imports entre skills.
 
 [Validación operacional y piloto](references/pilot-validation.md): tres cambios acotados sobre código real fijado, oráculos separados y campaña pareada. No declara productividad hasta ejecutar agentes nativos.

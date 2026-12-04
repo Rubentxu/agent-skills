@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from io import BytesIO
+from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import agent_iteration as iteration
 import agent_loop_report as report
@@ -21,6 +22,26 @@ class Client:
         return FakeResponse(json.dumps(self.payload).encode())
 
 class RecoveryTests(unittest.TestCase):
+    def test_usage_schema_is_pinned_to_attempt_when_recovering(self):
+        with tempfile.TemporaryDirectory() as root:
+            d = Path(root)
+            rt = SimpleNamespace(script_dir=d, workspace=d)
+            handoff = {"doc_id": "doc-1", "doc_path": "backlog/docs/handoff.md",
+                       "updated_before": "before", "updated_after": "after", "iteracion": "1"}
+            calls = []
+            def fake_run(argv, **kwargs):
+                calls.append(argv)
+                (d / "report.json").write_text("{}")
+                return SimpleNamespace(returncode=0)
+            with patch.dict(os.environ, {"AGENT_USAGE_SCHEMA": "anthropic-messages"}), \
+                 patch.object(iteration.subprocess, "run", side_effect=fake_run):
+                iteration.write_json(d / "launch-intent.json", {"usageSchema": "openai-responses"})
+                iteration.construir_informe(rt, d, handoff, "2026-01-01T00:00:00Z")
+                self.assertEqual(calls[-1][calls[-1].index("--usage-schema") + 1], "openai-responses")
+                (d / "launch-intent.json").unlink()
+                iteration.construir_informe(rt, d, handoff, "2026-01-01T00:00:00Z")
+                self.assertEqual(calls[-1][calls[-1].index("--usage-schema") + 1], "unknown")
+
     def test_empty_and_startup_error(self):
         for s in ({},{"is_error":True,"num_turns":0},{"is_error":False,"num_turns":0}):
             self.assertNotEqual(report.estado_sesion(s),"COMPLETED")

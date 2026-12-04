@@ -157,6 +157,9 @@ def lanzar_sesion(rt: Runtime, prompt: Path, destino_sesion: Path, destino_error
     sesion hace que eso no pueda tocar la pipeline, y de paso los daemons que el agente deja
     tirados (Gradle, watchers) no se quedan pegados al grupo de la pipeline.
     """
+    usage_schema = os.environ.get("AGENT_USAGE_SCHEMA", "unknown").strip() or "unknown"
+    if usage_schema not in report.USAGE_SCHEMAS:
+        raise Negativa("AGENT_USAGE_SCHEMA no reconocido; declarar contrato observado o unknown")
     perfil = Path.home() / ".config/claude-profiles" / f"{rt.profile}.json"
     if not perfil.is_file():
         raise Negativa(f"el perfil no existe: {perfil}")
@@ -184,7 +187,7 @@ def lanzar_sesion(rt: Runtime, prompt: Path, destino_sesion: Path, destino_error
         "json",
     ]
 
-    write_json(d/"launch-intent.json",{"deadline":hard})
+    write_json(d/"launch-intent.json",{"deadline":hard,"usageSchema":usage_schema})
     with destino_sesion.open("w", encoding="utf-8") as salida, destino_error.open(
         "w", encoding="utf-8"
     ) as error:
@@ -227,6 +230,8 @@ def construir_informe(rt: Runtime, dir_iter: Path, handoff: dict[str, str], inic
         str(dir_iter / "session.json"),
         "--project-dir",
         str(dir_transcripto),
+        "--usage-schema",
+        report.leer_json(str(dir_iter / "launch-intent.json")).get("usageSchema", "unknown"),
         "--workspace",
         str(rt.workspace),
         "--handoff-id",

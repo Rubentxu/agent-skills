@@ -1,6 +1,16 @@
 # Handoff Engineering: supervisor responsable de contexto
 
-El supervisor coordina Resolve → Ground → Disambiguate → Plan → Project → Validate → Delegate. Puede delegar Ground, Disambiguate y Plan a un preparador técnico de solo lectura mediante [task-driven-workflow](task-driven-workflow.md); no repetir sus consultas si sus fuentes, identidad y garantías están vigentes. Lee tarea real, políticas aplicables (incluidas AGENTS.md anidadas), anclas y revisiones; comprueba que el trabajo no sea ambiguo mediante readiness técnica de backlog-agile-workflow; usa plan público de delivery-first-testing y hechos seleccionados de software-knowledge. No trasladar una discrepancia material al implementador ni retrasar el fast path con rondas. Si el trabajo es trivial, pocas consultas bastan. Obtener los digests de fuentes originales autorizadas. No copiar conversaciones ni crear autoridad. El compilador valida cierres estructurales, no semántica.
+El supervisor coordina la autoridad y el resultado, reutilizando tarea, políticas,
+anclas, revisiones y planes vigentes. Resolve, Ground, Disambiguate, Plan, Project y
+Validate describen responsabilidades que pueden estar ya satisfechas, no seis
+etapas obligatorias ni seis agentes. Puede delegar una duda material a un preparador
+técnico de solo lectura mediante [task-driven-workflow](task-driven-workflow.md);
+no repetir sus consultas si sus fuentes, identidad y garantías están vigentes.
+Con anclajes suficientes y sin dudas, prepare-and-implement permite que el mismo
+worker complete la validación del handoff existente antes del primer efecto.
+No devuelve otra preparación al supervisor cuando todo encaja. Obtener digests
+de fuentes originales autorizadas y no trasladar una discrepancia material sin
+resolver. El compilador valida cierres estructurales, no semántica ni permisos.
 
 ## Envelope v2
 
@@ -9,6 +19,10 @@ Mantiene identidad y campos v1. Añade briefRevision, taskDigest, readinessRef, 
 liveResources {status reconciled,observedAt,evidenceRef,resources: [{id,kind,operationKey,originAttempt,state,identityRef,evidenceRef,verifiedAt,effects,adoption,resultRef}]} se verifica en el entorno real: running/completed/failed, observe-only/manage-existing. Sin inventario resuelto, reconciliar primero. No volver a lanzar operación viva. Nunca interpretar timestamp como liveness actual.
 
 executionPolicy contiene modelProfile economy/balanced/deep, explorationBudgetMinutes, outputMode compact, publication forbidden/explicit-authority, administrativeWork delegated. El host confirma modelo y permisos; si no puede, explicita limitación. Contingencies: anchorMissing ask-supervisor, newRisk request-plan-amendment, backgroundWork report-pending, ambiguity ask-supervisor, stopWhen claro.
+
+Guidance brief/guided se comunica como orientación del encargo, no como campo nuevo
+del envelope ni cambio de modelProfile o verificationPlan. Las plantillas son
+opcionales; sus restricciones efectivas y los contratos siguen siendo obligatorios.
 
 ## Comunicación cerrada
 

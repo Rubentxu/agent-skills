@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "kind": "runtime-meter-input",
+  "nowEpochMs": 1500,
+  "workerMetrics": {
+    "value": {
+      "kind": "worker-metrics",
+      "schemaVersion": 1,
+      "status": "OBSERVED",
+      "assistantMessageIds": 2,
+      "observedUsage": {
+        "input_tokens": 80,
+        "output_tokens": 10,
+        "cache_read_input_tokens": 60,
+        "cache_creation_input_tokens": null
+      },
+      "usageMessages": {
+        "input_tokens": 2,
+        "output_tokens": 2,
+        "cache_read_input_tokens": 1
+      },
+      "toolCalls": {
+        "Bash": 1
+      },
+      "toolResultPairs": {
+        "Bash": 1
+      },
+      "toolRoundtripMs": {
+        "Bash": 40
+      },
+      "completedToolUnionMs": 40,
+      "openToolCalls": 0,
+      "lastEventEpochMs": 980,
+      "maxObservedGapMs": 40,
+      "transcriptMtimeEpochMs": 1000,
+      "invalidRows": 0,
+      "modelGenerationMs": null,
+      "runtimeVerified": false
+    },
+    "sourceRef": "example:worker-metrics",
+    "observedAtEpochMs": 1000
+  },
+  "roleCost": {
+    "value": {
+      "kind": "role-cost-assessment",
+      "schemaVersion": 1,
+      "runId": "example-run",
+      "inventoryComplete": true,
+      "usageBasis": "host:normalized-v1",
+      "roles": {
+        "implementer": {
+          "sessions": 1,
+          "totalTokens": {
+            "observed": 150,
+            "complete": 150,
+            "sessionsWithValue": 1
+          },
+          "outputTokens": {
+            "observed": 10,
+            "complete": 10,
+            "sessionsWithValue": 1
+          }
+        },
+        "supervisor": {
+          "sessions": 1,
+          "totalTokens": {
+            "observed": 30,
+            "complete": 30,
+            "sessionsWithValue": 1
+          },
+          "outputTokens": {
+            "observed": 10,
+            "complete": 10,
+            "sessionsWithValue": 1
+          }
+        }
+      },
+      "observedAcrossSessions": {
+        "sessions": 2,
+        "totalTokens": {
+          "observed": 180,
+          "complete": 180,
+          "sessionsWithValue": 2
+        },
+        "outputTokens": {
+          "observed": 20,
+          "complete": 20,
+          "sessionsWithValue": 2
+        }
+      },
+      "metrics": {
+        "totalTokens": 180,
+        "elapsedMs": 120
+      },
+      "missingSessions": [],
+      "runtimeVerified": false
+    },
+    "sourceRef": "example:role-cost",
+    "observedAtEpochMs": 1000
+  },
+  "observations": {
+    "contextTokens": null,
+    "contextWindowTokens": {
+      "value": 128000,
+      "sourceRef": "example:host-context-window",
+      "observedAtEpochMs": 1200
+    },
+    "budgetRemainingMs": {
+      "value": 60000,
+      "sourceRef": "example:governor-budget",
+      "observedAtEpochMs": 1500
+    },
+    "operation": {
+      "value": {
+        "state": "healthy",
+        "ref": "example:operation"
+      },
+      "sourceRef": "example:host-operation",
+      "observedAtEpochMs": 1450
+    },
+    "evidence": {
+      "value": {
+        "state": "insufficient",
+        "ref": "example:pending-oracle"
+      },
+      "sourceRef": "example:evidence",
+      "observedAtEpochMs": 1450
+    }
+  }
+}

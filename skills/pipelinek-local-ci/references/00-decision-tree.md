@@ -1,17 +1,22 @@
 # Árbol de decisión para adoptar PipelineK
 
-## 1. Detecta el modo
+## 1. Inferir el modo por el encargo
 
-```text
-¿pipelinek existe y resuelve una versión inequívoca?
-├─ no  → bootstrap
-└─ sí
-   ├─ no hay pipeline.kts → scaffold
-   ├─ hay pipeline.kts y piden calidad → review
-   ├─ piden verificar cambio → run
-   ├─ hay Jenkinsfile/.github/.gitlab-ci → migrate
-   └─ hay fallo → diagnose
-```
+| Intención | Modo |
+|---|---|
+| Localizar workflows, firmas o capacidades | `discover` |
+| Revisar código/política sin ejecutar | `review` |
+| Elegir comprobaciones afectadas | `plan` |
+| Leer resultados o métricas existentes | `evidence` / `metrics` |
+| Instalar o fijar versión | `bootstrap` |
+| Crear o ampliar automatización | `scaffold` / `automate` |
+| Sustituir CI existente | `migrate` |
+| Ejecutar comprobaciones | `run` |
+| Continuar tras caída | `resume` |
+| Investigar fallo | `diagnose` |
+| Acreditar artefacto/consumidor o distribuir | `certify` / `publish` |
+
+La falta de PipelineK es una observación, no una orden de instalar. En modos de lectura, usar fuentes/recibos existentes y declarar limitaciones. Para una adopción ejecutable autorizada, normalmente hace falta bootstrap si falta el runtime, autoría y run. Reutilizar la autorización del objetivo; no pedir confirmaciones de pasos ya cubiertos.
 
 ## 2. Detecta stack por evidencia
 
@@ -49,4 +54,19 @@ No uses `parallel` por estética: branches deben ser independientes. No uses ret
 
 ## 4. Fast lane / slow lane
 
-Durante desarrollo el agente ejecuta tests afectados y stages focales. En integración ejecuta la pipeline completa. Certificación pesada, matrices externas, distribución o release harness permanecen fuera si el proyecto ya las separa.
+Durante desarrollo seleccionar tests afectados y stages focales. Ejecutar integración completa o certificación cuando las garantías y política del proyecto lo requieran, dentro del presupuesto autorizado. No convertir la secuencia de carriles en una batería acumulativa por tarea; reutilizar resultados y preparación compatibles.
+
+## 5. Cierre por modo
+
+| Modo | Evidencia suficiente para el encargo |
+|---|---|
+| `discover`, `review`, `plan` | fuentes y comandos observados, alcance, hallazgos/propuesta y limitaciones; sin run ni instalación obligatorios |
+| `evidence`, `metrics` | procedencia y vigencia de recibos disponibles; faltantes `NOT_RUN`/`NOT_MEASURED`, sin reejecutar para completar un informe |
+| `bootstrap` | binario resuelto, versión solicitada y capacidades observadas; no acredita el CI del producto |
+| `scaffold`, `migrate`, `automate` con implementación | comandos reales, DSL compilada, positivo real y negativo discriminante del nuevo wiring; entorno ausente deja candidato con ejecución pendiente, no entrega verificada |
+| `run`, `resume` | identidad/artefacto, exit y terminal, cobertura real, primer fallo causal, skips y limpieza; resultado parcial no se convierte en global |
+| `diagnose` | causa sustentada o hipótesis con siguiente comprobación; si incluye corrección, verificar la garantía afectada |
+| `certify` | evidencia primaria vigente sobre artefacto/consumidor y controles/independencia exigidos; reutilizar solo si sigue siendo válida |
+| `publish` | destinos autorizados, bytes/digests y comprobación desde el canal; archivo local no equivale a distribución |
+
+En todos los modos conservar autoridad, aislamiento, identidad, secretos y estado durable. Una compilación no valida efectos. No ampliar scope para rellenar casillas: informar qué se pudo demostrar y qué sigue pendiente.

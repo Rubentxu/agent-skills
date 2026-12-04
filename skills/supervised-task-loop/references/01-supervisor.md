@@ -45,8 +45,7 @@ aprendido se cortaría justo en el punto que el bucle existe para no cortar.
 La etapa abre **un** proceso de agente y espera a que termine. Sin bucles de sondeo, sin
 `grep -c` sobre un log, y sin un timeout corto que expire antes de que el trabajo acabe.
 
-El techo de la etapa (90 minutos por defecto) es del pipeline, no del prompt: un objetivo
-sin tope más un mecanismo que re-pregunta es un bucle infinito.
+El techo exterior es del pipeline; la sesión tiene watchdog y máximo de 60 minutos, más un presupuesto acumulado de relay de 120 minutos. El prompt informa deadlines absolutos, pero no los impone por sí solo.
 
 ### 4. `evidence` — los recibos se quedan con el run
 
@@ -66,8 +65,8 @@ otra. Repetir el trabajo ya hecho para volver a medirlo es el error caro.
 |---|---|---|
 | **1 tarea** | el objetivo del prompt | la sesión cierra una tarea y sale |
 | **N sesiones** | `AGENT_MAX_TASKS` | el run abre N sesiones y para |
-| **90 min/iteración** | `timeout` de la etapa | el run no se cuelgue |
-| **contexto** | proceso nuevo por iteración | contexto en cero, sin compactación |
+| **Máximo 60 min/sesión** | configuración y watchdog independiente | plazo acotado, con margen para informe |
+| **contexto** | proceso nuevo por iteración | conversación nueva; compactación depende del host |
 | **tiempo** | `await_verdict.py` con timeout holgado | ninguna espera corta que expire antes del trabajo |
 
 ## Lo que el supervisor NO hace

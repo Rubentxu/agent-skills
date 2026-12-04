@@ -2,6 +2,7 @@
 """Pure navigation over explicitly observed state; never invokes host or providers."""
 from __future__ import annotations
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,13 +19,37 @@ def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef","cycleObservationRef"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef","cycleObservationRef","taskReadiness","guidanceMode"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
         raise ValueError("missing or unexpected state fields")
     if "workflowProfile" in s and s["workflowProfile"] not in ("fast","standard","critical","research","release","recovery"):
         raise ValueError("invalid workflow profile")
+    if "guidanceMode" in s and s["guidanceMode"] not in ("brief", "guided"):
+        raise ValueError("invalid guidance mode")
+    readiness = s.get("taskReadiness")
+    if "taskReadiness" in s:
+        fields = {"state", "taskId", "taskDigest", "authorityCurrent", "materialUncertainty", "evidenceRef"}
+        if not isinstance(readiness, dict) or set(readiness) - fields or readiness.get("state") not in (
+            "unknown", "sufficient", "needs-refinement"
+        ):
+            raise ValueError("invalid task readiness observation")
+        for key in ("authorityCurrent", "materialUncertainty"):
+            if key in readiness and readiness[key] is not None and type(readiness[key]) is not bool:
+                raise ValueError("invalid readiness flag")
+        if "taskId" in readiness and readiness["taskId"] != s.get("taskId"):
+            raise ValueError("readiness belongs to another task")
+        if "taskDigest" in readiness and (
+            not isinstance(readiness["taskDigest"], str)
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", readiness["taskDigest"])
+        ):
+            raise ValueError("invalid readiness task digest")
+        if "evidenceRef" in readiness and (
+            not isinstance(readiness["evidenceRef"], str)
+            or not readiness["evidenceRef"].strip() or len(readiness["evidenceRef"]) > 1024
+        ):
+            raise ValueError("invalid readiness evidence reference")
     if "goalMode" in s and s["goalMode"] not in ("task", "milestone", "drain-backlog", "unblock", "release", "continuous"):
         raise ValueError("invalid goal mode")
     if "blockerRef" in s and (not isinstance(s["blockerRef"], str) or not s["blockerRef"].strip() or len(s["blockerRef"]) > 1024):
@@ -37,7 +62,7 @@ def validate(s):
     resources=s.get("resourceState","unknown")
     if preflight not in ("unknown","needs-refinement","prepared") or resources not in ("unknown","clear","live","adoptable"):
         raise ValueError("invalid preparation or resource state")
-    if preflight=="prepared" and (not isinstance(s.get("preflightRef"),str) or not s["preflightRef"].strip() or len(s["preflightRef"])>1024):
+    if (preflight=="prepared" or "preflightRef" in s) and (not isinstance(s.get("preflightRef"),str) or not s["preflightRef"].strip() or len(s["preflightRef"])>1024):
         raise ValueError("prepared handoff requires reference")
     for name, allowed in (
         ("phase", PHASES), ("signal", SIGNALS),
@@ -67,6 +92,13 @@ def route(s):
     prepared=s.get("preflight","unknown")
     resources=s.get("resourceState","unknown")
     profile = s.get("workflowProfile")
+    readiness = s.get("taskReadiness", {})
+    needs_refinement = (prepared == "needs-refinement" or readiness.get("state") == "needs-refinement"
+                        or readiness.get("materialUncertainty") is True)
+    minimal_ready = (readiness.get("state") == "sufficient" and readiness.get("authorityCurrent") is True
+                     and readiness.get("materialUncertainty") is False
+                     and readiness.get("taskId") == s["taskId"] and bool(readiness.get("taskDigest"))
+                     and bool(readiness.get("evidenceRef")) and bool(s.get("preflightRef")))
     goal_mode = s.get("goalMode")
     links, lenses, limits = [], [], []
     decision = "READY"
@@ -121,15 +153,24 @@ def route(s):
             decision="RECONCILE"
             lenses.append("references/resource-adoption.md")
             link("reconcile-live-resources")
-        elif prepared=="prepared":
+        elif (prepared=="prepared" and not needs_refinement and
+              ("taskReadiness" not in s or minimal_ready) and signal == "normal"):
             lenses.append("references/handoff-engineering.md")
             native("delegate-after-preflight", "fresh")
-        elif profile and caps.get("explorationReadOnly"):
+        elif minimal_ready and not needs_refinement and signal == "normal":
+            decision = "PREPARE_MINIMAL"
+            lenses.append("references/task-driven-workflow.md")
+            link("prepare-and-implement", capability="fresh", handoffRef=s["preflightRef"],
+                 readinessRef=readiness["evidenceRef"], taskDigest=readiness["taskDigest"],
+                 guidanceMode=s.get("guidanceMode", "brief"),
+                 beforeWrite="validate-current-authority-handoff-and-owned-resources")
+        elif caps.get("explorationReadOnly") and (needs_refinement or (profile and "taskReadiness" not in s)):
             decision="DELEGATE_PREPARATION"
             lenses.append("references/task-driven-workflow.md")
-            link("delegate-technical-preparation", capability="fresh", requires=["explorationReadOnly"], profile=profile)
+            link("delegate-technical-preparation", capability="fresh", requires=["explorationReadOnly"],
+                 **({"profile": profile} if profile else {}))
         else:
-            decision="NEEDS_REFINEMENT" if prepared=="needs-refinement" else "PREPARE"
+            decision="NEEDS_REFINEMENT" if needs_refinement else "PREPARE"
             lenses.extend(["references/handoff-engineering.md", "references/skill-composition.md"])
             provider("verify-task-anchors", BACKLOG, "technical_readiness")
             provider("prepare-handoff", BACKLOG, "context_handoff")

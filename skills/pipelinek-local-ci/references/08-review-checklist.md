@@ -1,6 +1,6 @@
 # Checklist de review de una pipeline PipelineK
 
-El modo `review` no modifica por defecto. Produce evidencia por categoría y sólo aplica cambios si el usuario lo pide o el encargo ya incluye corrección.
+El modo `review` inspecciona por defecto. Produce evidencia por categoría y aplica cambios si el usuario lo pide o el encargo ya incluye corrección. No exige instalar PipelineK ni correr una pipeline; distinguir revisión de código, compilación y ejecución observada.
 
 ## Categorías
 
@@ -21,20 +21,19 @@ El modo `review` no modifica por defecto. Produce evidencia por categoría y só
 
 ## Procedimiento
 
-1. Resuelve PipelineK y registra versión.
-2. Ejecuta `pipelinek validate`.
-3. Lee pipeline y comandos referenciados.
-4. Comprueba que los wrappers/scripts/targets existen.
-5. Revisa cada categoría y marca `PASS`, `WARN` o `FAIL` con evidencia concreta.
-6. Si es seguro y está pedido, ejecuta la pipeline y contrasta outcome/eventos.
-7. Prioriza tres cambios por impacto en corrección, feedback agentic y mantenibilidad.
+1. Leer pipeline, políticas, wrappers y comandos referenciados; comprobar que targets y firmas tienen fuente real.
+2. Si el runtime está disponible, identificar versión/capacidades pertinentes. Si falta, documentar la limitación sin iniciar bootstrap.
+3. Si la compilación aporta evidencia necesaria dentro del encargo, usar `pipelinek validate --compile-only`; no ejecutar `validate` sin esa opción como si fuera estático, porque evalúa el cuerpo. No instalar runtime solo para completar esta casilla.
+4. Evaluar las categorías afectadas con evidencia concreta y su alcance (`PASS`, `WARN`, `FAIL`, `NOT_RUN` o `NOT_MEASURED`). Un PASS de inspección no acredita runtime.
+5. Si el encargo incluye ejecución confiable y autorizada, adoptar resultados vigentes o ejecutar la comprobación correspondiente y contrastar outcome/eventos. Una review solo de lectura cierra sin este paso.
+6. Priorizar cambios por impacto en corrección, feedback y mantenibilidad; no completar cuotas de hallazgos.
 
 ## Salida
 
 ```text
 Pipeline: pipeline.kts
 PipelineK: <realpath> / <version>
-Validation: PASS|FAIL
+Validation: PASS|FAIL|NOT_RUN — compile-only / ejecución, evidencia y alcance
 
 Identity: PASS|WARN|FAIL — evidencia
 Commands: ...
@@ -49,10 +48,8 @@ Artifacts: ...
 Fast/slow lanes: ...
 Migration: ...
 
-Top 3 fixes:
-1. ...
-2. ...
-3. ...
+Correcciones confirmadas, por prioridad (pueden ser cero):
+- ...
 ```
 
 Una pipeline que compila pero contiene una intención descartada o una feature unsupported es `FAIL`, no `WARN`.

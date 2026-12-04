@@ -4,11 +4,9 @@ Audita y recorta el presupuesto de contexto de un harness de agente (Claude Code
 
 ## Qué resuelve
 
-Un harness no se queda sin contexto por lo que el modelo **lee**, sino por lo que **carga sin
-que nadie lo pidiera**: esquemas de herramientas, ficheros de instrucciones, índice de memoria,
-descripciones de skills. Si esa carga fija se acerca al umbral de compactación, el ciclo es
-ineludible: se compacta, se recorta sólo la conversación, la carga fija sigue igual, y a los
-pocos turnos se llena otra vez.
+La carga fija, el historial y las salidas de herramientas compiten por la ventana. Si la
+carga fija ya ocupa gran parte del presupuesto, compactar la conversación puede dejar poco
+margen de trabajo. La auditoría distingue estas fuentes antes de proponer cambios.
 
 ## Cuándo usarla
 
@@ -31,11 +29,20 @@ pocos turnos se llena otra vez.
 ```bash
 python3 scripts/measure_context.py --project /ruta/al/repo
 python3 scripts/measure_context.py --project /ruta/al/repo --json
+python3 scripts/measure_context.py --project /ruta/al/repo --skill-root /ruta/a/skills --json
 ```
 
 Sólo lee. Devuelve el inventario dividido en **always-on** (se paga cada turno) y **on-demand**
 (sólo al invocarse), los servidores MCP declarados y en qué scope, los hooks por evento, y un
 aviso cuando un servidor MCP está declarado en más de un sitio.
+
+`--skill-root` acepta una skill o una colección y puede repetirse. El campo `skill_sizes`
+incluye bytes UTF-8, palabras, líneas, palabras de descripción y tokens **estimados**. Las
+fuentes `source-only` no se suman a los presupuestos: no se ha observado su instalación ni
+activación. Una entrada con pocas líneas puede contener miles de palabras. La reducción de
+fuentes no demuestra por sí sola ahorro de tokens runtime, coste o tiempo.
+Una fuente ilegible conserva tamaños `null`, estado `UNKNOWN` y aviso; un archivo vacío
+leído correctamente sí mide cero. El inventario continúa con las demás fuentes.
 
 ## Lo que esta skill hace y no hace
 

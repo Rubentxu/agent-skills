@@ -16,7 +16,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 | [`software-knowledge`](skills/software-knowledge/SKILL.md) | Conocimiento navegable con Zettels, búsqueda y grafo acotados, auditoría y alineamiento de AGENTS.md, routing de políticas/dominios y mantenimiento; compatible con Backlog y Markdown. | Disponible (primer incremento) |
 | [`backlog-agile-workflow`](skills/backlog-agile-workflow/SKILL.md) | Gestión ágil y conversión de ROADMAP/ADR/SPEC/hitos a propuestas de tareas priorizadas, trazables y reconciliables sin duplicación. | Disponible (router y proyector) |
 | [`distribution-first-release`](skills/distribution-first-release/SKILL.md) | Releases orientadas al consumidor: binarios instalables, higiene Git, source archives, SBOM/checksums, verificación de instalación y lentes HATEOAS-like. | Disponible (router + auditor) |
-| [`pipelinek-local-ci`](skills/pipelinek-local-ci/SKILL.md) | Bootstrap con mise/asdf, diseña/revisa/migra `pipeline.kts` y opera PipelineK como CI/CD local agent-first con DSL Jenkins-familiar, eventos y gates. | Disponible |
+| [`pipelinek-local-ci`](skills/pipelinek-local-ci/SKILL.md) | Diseña/revisa/migra `pipeline.kts` y opera CI/CD local; revisión y descubrimiento de solo lectura, bootstrap autorizado y cierre específico por modo. | Disponible |
 | [`agent-secretless`](skills/agent-secretless/SKILL.md) | Opera Agent Secretless Vault como control plane de credenciales: descubre capacidades por `asv agent discover --json`, ejecuta trabajo secretless y diagnostica instalación sin exponer secretos. | Disponible |
 | [`mosat-technology-learning`](skills/mosat-technology-learning/SKILL.md) | Investigación y aprendizaje tecnológico con MOSAT: perspectivas disciplina/proceso/producto, 7P, fichas trazables, modelos sistémicos, validación y gaps agent-first. | Disponible |
 | [`playful-learning-design`](skills/playful-learning-design/SKILL.md) | Diseña experiencias educativas gamificadas con objetivos, errores frecuentes, aprendizaje activo, motivación ética y lentes de autodescubrimiento. | Disponible (router + 8 lentes) |
@@ -24,11 +24,27 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 | [`agentchanges-review`](skills/agentchanges-review/SKILL.md) | Revisa diffs entre refs con agentchanges: notas ancladas por hash de contenido, elección de kind/status, previsualización, aplicación y verificación de parches sin perder al revisor de vista. | Disponible |
 | [`gate-vocabulary-reachability`](skills/gate-vocabulary-reachability/SKILL.md) | Audita que cada elemento del vocabulario de autorización declarado sea alcanzable desde el código de producción, y que los defaults sean fail-closed: enumera acciones, roles, permisos y códigos, y separa los que se construyen de los que solo existen en el mapa o en tests. | Disponible (auditor) |
 | [`retrospective-cycle-audit`](skills/retrospective-cycle-audit/SKILL.md) | Investiga un ciclo ya escrito antes de continuar: reconstruye lo hecho, delimita el radio de impacto, formula hipótesis y las refuta primero, caza falsos éxitos y tests que no pueden fallar, y corrige solo lo confirmado. | Disponible |
-| [`agent-context-audit`](skills/agent-context-audit/SKILL.md) | Audita el presupuesto de contexto de un harness de agente: mide la carga fija por petición, separa lo always-on de lo on-demand, detecta el bucle de compactación continua y propone recortes reversibles por prioridad. | Disponible (router + medidor) |
+| [`agent-context-audit`](skills/agent-context-audit/SKILL.md) | Audita carga fija, contenido bajo demanda y tamaños de fuentes por separado; compara bytes/palabras y tokens estimados sin presumir activación. | Disponible (router + medidor) |
 | [`supervised-task-loop`](skills/supervised-task-loop/SKILL.md) | Bucle supervisado de sesiones de agente: una sesión por tarea con contexto en cero, handoff en el tablero como único estado entre sesiones, medición por sesión y liberación de recursos; distingue workspace agéntico, home repo y directorio del run. | Disponible (runtime + pipeline) |
-| [`delegated-task-loop`](skills/delegated-task-loop/SKILL.md) | Delegación nativa, supervisión ligera, contexto acotado y composición de Backlog, conocimiento y revisión independiente. | Disponible (observación, contratos y evaluación; canaries pendientes) |
+| [`delegated-task-loop`](skills/delegated-task-loop/SKILL.md) | Delegación nativa con ruta mínima basada en readiness observado, ayuda breve/guiada, medidor opcional y composición de Backlog, conocimiento y revisión independiente. | Disponible (observación, contratos y evaluación; canaries pendientes) |
 
 Consulta el README de [la skill genérica de calidad](skills/code-quality-evidence-review/README.md) y la [skill CogniCode](skills/cognicode-diagrams/README.md). **La skill antigua `cognicode-quality-investigator` ha sido retirada**; no usar sus instrucciones, rutas ni fallback de lectura directa. Las herramientas de terceros descritas en sus anexos **no se instalan automáticamente**.
+
+## Instrucciones y telemetría proporcionadas al trabajo
+
+Las entradas principales conservan objetivo, autoridad, invariantes y cierre; las recetas se
+leen según la decisión pendiente. La ayuda breve o guiada cambia la explicación, no los
+permisos, los criterios de aceptación ni las revisiones exigidas. Una tarea suficientemente
+preparada puede completar el preflight en el mismo implementador antes de escribir.
+
+Los medidores distinguen consumo acumulado, contexto por petición, caché, tiempo global y
+tiempos concurrentes. Los datos no observados siguen siendo desconocidos. La nueva métrica
+de supervisor requiere un esquema de uso declarado; `context_tokens_max` es un alias
+nullable de entrada observada, con [compatibilidad documentada](skills/supervised-task-loop/references/03-measurement.md).
+
+La comparación estática de entradas usa palabras y bytes, no solo líneas. Una reducción de
+texto no acredita por sí sola mejora de productividad: los pilotos opcionales reutilizan
+evidencia y presupuestos existentes, sin añadir un gate de entrega.
 
 ## Instalación
 

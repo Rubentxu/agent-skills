@@ -27,3 +27,9 @@ resourceAdvice es una recomendación de admisión (NORMAL/REDUCE_CONCURRENCY/PRE
 ## Adaptador local ejecutable
 
 La [slice local](local-execution.md) conecta evaluate con un reloj monotónico, ejecución serial real, timeout de comando y reserva de limpieza, preflight y snapshots acotados. El host no necesita crear otro loop de agente. Usarlo solo para procesos propios cancelables y sin efectos remotos; otros runners conservan control nativo. No considerar el recibo PASS local como aceptación autenticada ni publicación. En recuperación, consultar estado/recibo y no relanzar si hay efectos inciertos.
+
+## Medición útil al agente
+
+Distinguir tres límites: presupuesto total del objetivo, timeout efectivo del comando y duración de una espera de interfaz. Solo los dos primeros limitan trabajo; una espera agotada no cancela ni reinicia el reloj. Para operaciones largas conservar el handle nativo, reaccionar a eventos y aprovechar trabajo independiente autorizado sin colisionar con reservas.
+
+Si el host o las skills de supervisión disponibles ya exponen tiempo, contexto, tokens y coste monetario, consumir un resumen compacto en eventos materiales: observado/restante, operación activa, siguiente garantía pendiente, fuente e instante. Sumar consumo de todos los roles e intentos cuando sea observable; no sumar duraciones superpuestas como tiempo total. Mantener `UNKNOWN`/null para valores ausentes y separar estimación de medida. No crear collector, ledger o gate ni deducir tokens facturados de bytes de Markdown. El governor v1 conserva sus campos: esta proyección informa al agente sin insertarse como claves extra ni otorgar permisos. Cualquier futuro cambio de esquema exige compatibilidad explícita.

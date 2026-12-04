@@ -25,4 +25,20 @@ Fan-out: comprobar que el host permite dos lectores frescos realmente restringid
 
 Evaluar brief v2 (anclas ausentes, dudas, políticas, delta antiguo), PENDING/adopción, Steward disjunto/capacidad no confirmada, selector proporcional y evidencia obsoleta. Canaries: interrupción durante integración real, adopción sin duplicar, tiempo hasta primer cambio y coste de contexto. Ver [telemetría](../references/telemetry.md), [alcance](../references/proportional-verification.md). Fixture no equivale a prueba de host.
 
+## Ruta mínima y medidor
+
+- Positivo: anclajes del taskDigest actual, autoridad observada y dudas resueltas;
+  un worker valida el handoff y continúa hasta READY_FOR_REVIEW sin otro preparador.
+- Negativo: ownership/resourceState desconocidos, falta fresh, señal de deriva o
+  revisión obligatoria pendiente; ninguna ruta breve concede escritura/cierre.
+- Ambiguo: readiness dice sufficient pero falta vigencia, incertidumbre o fuente;
+  preparar/observar lo que falta, no inferirlo. Un perfil fast no acredita readiness.
+- Guidance guided añade ayuda específica sin elevar pruebas ni cambiar modelo;
+  brief conserva los mismos contratos y requisitos de aceptación.
+- Medidor: caché y uso acumulado no son contexto; inventario parcial no es total;
+  dos workers simultáneos no duplican reloj global. Estado desconocido sigue null.
+- Prueba operacional pendiente de host: comprobar atribución real de fuentes,
+  ejecución del preflight antes de primer efecto y recuperación tras cambio de
+  autoridad. Los tests puros no certifican ese comportamiento nativo.
+
 Canarios OS reales en test_operational_canaries.py: operación que sobrevive a worker, reserva concurrente CAS y publicación inesperada a remoto bare desechable. No son ejecuciones de LLM ni certificación de aislamiento nativo.
