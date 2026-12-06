@@ -15,11 +15,38 @@ PHASES = {"discover", "ready", "running", "verify", "review", "accept", "learn",
 CAPS = {"fresh", "background", "notify", "progress", "steer", "cancel", "resume", "reviewReadOnly", "explorationReadOnly"}
 SIGNALS = {"normal", "repeated-failure", "stalled", "continuation-loop", "budget-exhausted", "context-pressure", "scope-drift", "question", "result", "pending", "silence", "resource-drift","relay-assess","relay-checkpoint","relay-deadline"}
 
+def continuation_status(observation):
+    """Classify a declared continuation owner, not a permission or host capability."""
+    fields = {"controller", "nativeGoal", "nativeCompatible", "competingContinuation", "evidenceRef"}
+    if not isinstance(observation, dict) or set(observation) != fields:
+        raise ValueError("invalid continuation observation")
+    controller = observation["controller"]
+    native = observation["nativeGoal"]
+    other = observation["competingContinuation"]
+    compatible = observation["nativeCompatible"]
+    ref = observation["evidenceRef"]
+    if controller not in ("native-goal", "delegated", "supervised", "cooperative"):
+        raise ValueError("invalid continuation controller")
+    if native not in ("active", "inactive", "unknown") or other not in ("active", "inactive", "unknown"):
+        raise ValueError("invalid continuation state")
+    if compatible is not None and type(compatible) is not bool:
+        raise ValueError("invalid native goal compatibility")
+    if not isinstance(ref, str) or not ref.strip() or len(ref) > 1024:
+        raise ValueError("continuation evidence required")
+    if other == "active" or (native == "active" and controller != "native-goal"):
+        return "CONFLICT"
+    if controller == "native-goal" and (native == "inactive" or compatible is False):
+        return "CONFLICT"
+    if native == "unknown" or other == "unknown" or (controller == "native-goal" and compatible is None):
+        return "UNKNOWN"
+    return "RESOLVED"
+
+
 def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
         raise ValueError("expected delegated-loop-state v1")
     required = {"schemaVersion", "kind", "phase", "availableSkills", "capabilities", "budgetRemaining", "taskId", "signal", "ownership", "evidence", "review", "outcome"}
-    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef","cycleObservationRef","taskReadiness","guidanceMode"}
+    optional={"preflight","preflightRef","resourceState","relayRequired","relayReady","workflowProfile","goalMode","blockerRef","resolverRequestRef","cycleObservationRef","taskReadiness","guidanceMode","continuationAuthority"}
     for k in ("relayRequired","relayReady"):
         if k in s and type(s[k]) is not bool:raise ValueError("invalid relay flag")
     if required-set(s) or set(s)-required-optional:
@@ -50,6 +77,8 @@ def validate(s):
             or not readiness["evidenceRef"].strip() or len(readiness["evidenceRef"]) > 1024
         ):
             raise ValueError("invalid readiness evidence reference")
+    if "continuationAuthority" in s:
+        continuation_status(s["continuationAuthority"])
     if "goalMode" in s and s["goalMode"] not in ("task", "milestone", "drain-backlog", "unblock", "release", "continuous"):
         raise ValueError("invalid goal mode")
     if "blockerRef" in s and (not isinstance(s["blockerRef"], str) or not s["blockerRef"].strip() or len(s["blockerRef"]) > 1024):
@@ -122,8 +151,17 @@ def route(s):
         lenses.append("references/recovery.md")
         link("reconcile-ownership")
 
+    authority = (continuation_status(s["continuationAuthority"])
+                 if "continuationAuthority" in s else None)
     if phase == "stopped":
         decision = "STOP"
+    elif phase in {"ready", "interrupted"} and authority in {"CONFLICT", "UNKNOWN"}:
+        decision = "RECONCILE"
+        lenses.append("references/host-capabilities.md")
+        link("reconcile-continuation-authority", status=authority)
+        link("reconcile-ownership")
+        link("reconcile-live-resources")
+        limits.append("continuation authority not resolved; no automatic launch or resume")
     elif phase == "discover":
         lenses.append("references/host-capabilities.md")
         link("discover-host")

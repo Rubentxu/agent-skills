@@ -14,7 +14,14 @@ CAPABILITIES = {
     "resume": "native-resume",
 }
 EXTRA = {"read-only-review", "read-only-exploration", "isolated-writer", "supervisor-compaction", "steward-isolation", "resource-adoption", "handoff-amendment"}
-CASES = set(CAPABILITIES.values()) | EXTRA
+CONTINUATION_CAPABILITIES = {
+    "goalObserve": "native-goal-observation",
+    "goalConfigure": "native-goal-configuration",
+    "goalPause": "native-goal-pause",
+    "goalClear": "native-goal-clear",
+    "stopObserve": "continuation-stop-observation",
+}
+CASES = set(CAPABILITIES.values()) | set(CONTINUATION_CAPABILITIES.values()) | EXTRA
 
 def evaluate(report):
     if not isinstance(report, dict) or set(report) != {"schemaVersion", "kind", "host", "version", "sessionRef", "cases"}:
@@ -56,6 +63,10 @@ def evaluate(report):
     return {"kind": "delegation-host-capabilities", "schemaVersion": 1,
             "host": report["host"], "version": report["version"], "sessionRef": report["sessionRef"],
             "capabilities": capabilities, "level": level,
+            "continuationCapabilities": {
+                cap: observations.get(case) == "PASS"
+                for cap, case in CONTINUATION_CAPABILITIES.items()
+            },
             "reviewReadOnlyObserved": observations.get("read-only-review") == "PASS",
             "explorationReadOnlyObserved": observations.get("read-only-exploration") == "PASS",
             "writerIsolationObserved": observations.get("isolated-writer") == "PASS",

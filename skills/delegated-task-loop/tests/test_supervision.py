@@ -88,6 +88,29 @@ class SupervisionTests(unittest.TestCase):
         self.assertNotIn("replan-after-reconciliation",
                          {x["rel"] for x in route(state | {"budgetRemaining": 0})["_links"]})
 
+    def test_continuation_authority_blocks_competing_launch(self):
+        from affordances import continuation_status
+        observation = {"controller": "delegated", "nativeGoal": "active",
+                       "nativeCompatible": True, "competingContinuation": "inactive",
+                       "evidenceRef": "host:observed"}
+        state = json.loads((ROOT / "examples/ready.json").read_text())
+        self.assertEqual(continuation_status(observation), "CONFLICT")
+        for phase in ("ready", "interrupted"):
+            nav = route(state | {"phase": phase, "ownership": "terminated" if phase == "interrupted" else "clear",
+                                "continuationAuthority": observation})
+            self.assertEqual(nav["decision"], "RECONCILE")
+            self.assertIn("reconcile-continuation-authority", {x["rel"] for x in nav["_links"]})
+            self.assertFalse(nav["authorized"])
+        self.assertEqual(continuation_status(observation | {"nativeGoal": "unknown"}), "UNKNOWN")
+        self.assertEqual(continuation_status(observation | {"nativeGoal": "inactive"}), "RESOLVED")
+        self.assertEqual(continuation_status(observation | {"controller": "native-goal"}), "RESOLVED")
+        self.assertEqual(continuation_status(observation | {"controller": "native-goal",
+                                                           "nativeCompatible": False}), "CONFLICT")
+        self.assertEqual(continuation_status(observation | {"nativeGoal": "inactive",
+                                                           "competingContinuation": "active"}), "CONFLICT")
+        with self.assertRaises(ValueError):
+            continuation_status(observation | {"evidenceRef": ""})
+
     def test_ack_exposes_other_pending(self):
         s = call([event(1, "question"), event(2, "budget-exhausted")])["projection"]
         r = call([], s, [{"signal": "budget-exhausted", "seq": 2}])

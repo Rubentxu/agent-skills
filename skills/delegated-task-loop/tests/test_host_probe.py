@@ -20,6 +20,17 @@ class HostProbeTests(unittest.TestCase):
         self.assertFalse(any(r["capabilities"].values()))
         self.assertFalse(r["runtimeVerified"])
 
+    def test_goal_capabilities_independent_and_observed(self):
+        r = evaluate(observed("native-goal-observation", "continuation-stop-observation"))
+        self.assertTrue(r["continuationCapabilities"]["goalObserve"])
+        self.assertTrue(r["continuationCapabilities"]["stopObserve"])
+        self.assertFalse(r["continuationCapabilities"]["goalClear"])
+        self.assertFalse(r["continuationCapabilities"]["goalPause"])
+        self.assertFalse(r["continuationCapabilities"]["goalConfigure"])
+        self.assertFalse(r["capabilities"]["fresh"])
+        self.assertFalse(r["authorized"])
+        self.assertFalse(any(evaluate(observed())["continuationCapabilities"].values()))
+
     def test_fresh_does_not_imply_readonly(self):
         r = evaluate(observed("fresh-context", "nonblocking-launch"))
         self.assertEqual(r["level"], "RESULT_ONLY")
