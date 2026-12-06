@@ -88,6 +88,10 @@ El [prompt](../assets/agent-prompt.md) transmite objetivo, fuentes, capacidades,
 
 Las recetas para `ctx`, slices, guards y PR de un host concreto están en [guía opcional](host-guidance.md). Solo se aplican tras comprobar su disponibilidad y política.
 
+## Continuidad del objetivo frente a salida de sesión
+
+El supervisor exterior es la única autoridad de continuación de este workflow. Un Goal nativo activo que fuerza más turnos puede competir con ella incluso si no aparece en los settings. Observar el estado efectivo del host antes de lanzar/reanudar, resolver conflicto por interfaz real y autorización; si no se puede, dejar diagnóstico y checkpoint, no lanzar otro bucle. No atribuir el hook por nombre ni desactivar hooks de seguridad. Cuando delegated-task-loop esté disponible, aprovechar su observación de continuación y recuperación; no importar sus ficheros ni crear otro contador o journal. Una sesión parcial, bloqueada, con operación pendiente o sin acciones ejecutables termina legítimamente con handoff y motivo, aunque no haya tarea cerrada. La aceptación y el objetivo global siguen independientes; no cambiar el código de salida ni declarar PASS por haber cedido control. El supervisor conserva el reloj, adopta efectos y selecciona otra tarea autorizada o espera una condición real. No reanudar automáticamente solo porque no aumentó el contador de Done.
+
 ## Recursos entre sesiones
 
 Un relevo puede necesitar un worktree, candidato u operación existente. Conservar identidad, estado observado y siguiente acción, reconciliar propiedad y adoptar antes de continuar. Liberar únicamente recursos propios cuya terminación y falta de necesidad se hayan confirmado. El final del proceso no prueba que una operación remota o desprendida haya terminado.

@@ -60,6 +60,8 @@ análisis semántico sin información nueva; seguir observando cambios reales
 y respetar presupuesto. El digest no demuestra vigencia del tablero, del
 contrato, de permisos ni de la ejecución.
 
+Dos continuaciones equivalentes rechazadas sin evidencia material nueva son también estancamiento, aunque duren segundos. Reconciliar qué mecanismo de continuidad está activo; no repetir la solicitud de acceso humano ni el mismo diagnóstico. Una frontera sin acciones ejecutables o ya reconciliada sin cambio material permite finalizar la sesión con pendientes y condición de reanudación, sin modificar terminalStatuses, AC/DoD o prioridad. Si existe trabajo independiente autorizado y compatible, usar schedule-work; si no, esperar notificación nativa o intervención del operador, no otro turno ni polling. No convertir la pausa en un fallo del producto ni en una tarea nueva por defecto.
+
 Si la causa requiere razonamiento técnico (dos intentos estériles, arista
 sospechosa o alternativa material), delegar un Flow Resolver de solo lectura
 si el host y la skill de delegación lo permiten. No exigirlo para esperas
