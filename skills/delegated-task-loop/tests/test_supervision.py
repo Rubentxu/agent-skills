@@ -38,6 +38,56 @@ class SupervisionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             call([], r["projection"], [{"signal": "repeated-failure", "seq": 2}])
 
+    def test_continuation_loop_detected_and_coalesced(self):
+        r = call([event(1, "continuation-blocked", fingerprint="goal:blocked")])
+        self.assertFalse(r["wakeRecommended"])
+        e = event(2, "continuation-blocked", fingerprint="goal:blocked")
+        r = call([e], r["projection"])
+        self.assertEqual(r["signal"], "continuation-loop")
+        self.assertEqual(r["newAlerts"], ["continuation-loop"])
+        self.assertFalse(r["authorized"])
+        retry = call([e], r["projection"])
+        self.assertEqual(retry["processed"], 0)
+        self.assertFalse(retry["wakeRecommended"])
+        later = call([event(i, "continuation-blocked", fingerprint="goal:blocked")
+                      for i in range(3, 10)], retry["projection"])
+        self.assertFalse(later["wakeRecommended"])
+        self.assertEqual(later["projection"]["continuation"]["count"], 2)
+        self.assertEqual(later["projection"]["pending"]["continuation-loop"]["lastSeq"], 9)
+
+    def test_continuation_progress_or_changed_blocker_resets(self):
+        r = call([event(1, "continuation-blocked", fingerprint="A"),
+                  event(2, "progress"),
+                  event(3, "continuation-blocked", fingerprint="A"),
+                  event(4, "continuation-blocked", fingerprint="B")])
+        self.assertEqual(r["signal"], "normal")
+        self.assertEqual(r["projection"]["continuation"]["count"], 1)
+        self.assertEqual(call([event(5, "continuation-blocked", fingerprint="B")],
+                              r["projection"])["signal"], "continuation-loop")
+
+    def test_continuation_is_not_generic_error_or_healthy_wait(self):
+        r = call([event(1, "continuation-blocked", fingerprint="A"),
+                  event(2, "error", fingerprint="A"),
+                  event(3, "operation-running"),
+                  event(4, "pending")])
+        self.assertEqual(r["signal"], "pending")
+        self.assertEqual(r["projection"]["continuation"]["count"], 1)
+        self.assertEqual(r["projection"]["failureCount"], 1)
+
+    def test_continuation_router_yields_without_new_writer_or_cancel(self):
+        state = json.loads((ROOT / "examples/ready.json").read_text()) | {
+            "phase": "running", "ownership": "active", "signal": "continuation-loop",
+            "goalMode": "drain-backlog", "capabilities": {"cancel": True, "steer": True, "fresh": True}}
+        nav = route(state)
+        self.assertEqual(nav["decision"], "CHECKPOINT")
+        rels = {x["rel"] for x in nav["_links"]}
+        self.assertIn("reconcile-continuation-authority", rels)
+        self.assertIn("yield-or-await-authorized-intervention", rels)
+        self.assertFalse(rels & {"interrupt-if-authorized", "steer", "delegate-after-preflight"})
+        self.assertFalse(nav["authorized"])
+        self.assertNotIn("replan-after-reconciliation",
+                         {x["rel"] for x in route(state | {"budgetRemaining": 0})["_links"]})
+
     def test_ack_exposes_other_pending(self):
         s = call([event(1, "question"), event(2, "budget-exhausted")])["projection"]
         r = call([], s, [{"signal": "budget-exhausted", "seq": 2}])

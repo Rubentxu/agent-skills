@@ -13,7 +13,7 @@ TESTING = "delivery-first-testing"
 RETROSPECTIVE = "retrospective-cycle-audit"
 PHASES = {"discover", "ready", "running", "verify", "review", "accept", "learn", "release", "interrupted", "stopped"}
 CAPS = {"fresh", "background", "notify", "progress", "steer", "cancel", "resume", "reviewReadOnly", "explorationReadOnly"}
-SIGNALS = {"normal", "repeated-failure", "stalled", "budget-exhausted", "context-pressure", "scope-drift", "question", "result", "pending", "silence", "resource-drift","relay-assess","relay-checkpoint","relay-deadline"}
+SIGNALS = {"normal", "repeated-failure", "stalled", "continuation-loop", "budget-exhausted", "context-pressure", "scope-drift", "question", "result", "pending", "silence", "resource-drift","relay-assess","relay-checkpoint","relay-deadline"}
 
 def validate(s):
     if not isinstance(s, dict) or type(s.get("schemaVersion")) is not int or s["schemaVersion"] != 1 or s.get("kind") != "delegated-loop-state":
@@ -191,6 +191,15 @@ def route(s):
                     link("checkpoint")
                     link("reconcile-relay")
                 native("steer", "steer")
+            elif signal == "continuation-loop":
+                decision = "CHECKPOINT"
+                lenses.append("references/event-supervision.md")
+                link("checkpoint")
+                link("reconcile-continuation-authority")
+                link("reconcile-live-resources")
+                if goal_mode and s["budgetRemaining"] > 0:
+                    provider("replan-after-reconciliation", BACKLOG, "schedule-work")
+                link("yield-or-await-authorized-intervention")
             elif signal in {"repeated-failure", "stalled"}:
                 decision = "INTERVENE"
                 provider("recover-flow", BACKLOG, "stalled-work")

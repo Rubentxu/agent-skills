@@ -9,9 +9,9 @@ import sys
 MAX_BYTES = 65536
 IDENTITY = ("runId", "attemptId", "taskId", "handle")
 PRIORITY = ("scope-drift", "result", "relay-deadline", "budget-exhausted", "relay-checkpoint", "question", "relay-assess",
-            "context-pressure", "resource-drift", "silence", "repeated-failure", "stalled", "pending")
+            "context-pressure", "resource-drift", "continuation-loop", "silence", "repeated-failure", "stalled", "pending")
 KINDS = {"progress", "error", "new-hypothesis", "routine", "operation-running",
-         "active-without-progress", "question", "scope-drift", "context-pressure",
+         "active-without-progress", "continuation-blocked", "question", "scope-drift", "context-pressure",
          "budget-exhausted", "result", "terminal", "pending", "silence", "resource-drift", "relay-assess", "relay-checkpoint", "relay-deadline"}
 SIMPLE = {"question", "scope-drift", "context-pressure", "budget-exhausted", "result", "pending", "silence", "resource-drift", "relay-assess", "relay-checkpoint", "relay-deadline"}
 
@@ -43,8 +43,15 @@ def initial(i):
             "failureFingerprint": None, "failureCount": 0, "pending": {}}
 
 def validate_projection(s, i):
-    fields(s, ("schemaVersion", "kind", "identity", "cursor", "lastDigest",
-               "lastProgressRef", "failureFingerprint", "failureCount", "pending"))
+    required = {"schemaVersion", "kind", "identity", "cursor", "lastDigest",
+                "lastProgressRef", "failureFingerprint", "failureCount", "pending"}
+    fields(s, required | ({"continuation"} if isinstance(s, dict) and "continuation" in s else set()))
+    if "continuation" in s:
+        c = s["continuation"]
+        fields(c, ("fingerprint", "count"))
+        string(c["fingerprint"], "continuation fingerprint")
+        if not 1 <= number(c["count"], "continuation count", 2) <= 2:
+            raise ValueError("invalid continuation count")
     if type(s["schemaVersion"]) is not int or s["schemaVersion"] != 1 or s["kind"] != "supervision-projection" or identity(s["identity"]) != i:
         raise ValueError("projection identity mismatch")
     number(s["cursor"], "cursor")
@@ -104,7 +111,7 @@ def project(request):
         kind = string(e.get("kind"), "event kind")
         if kind not in KINDS:
             raise ValueError("unknown event kind")
-        extra = {"fingerprint"} if kind == "error" else {"activeSeconds", "operation"} if kind == "active-without-progress" else set()
+        extra = {"fingerprint"} if kind in ("error", "continuation-blocked") else {"activeSeconds", "operation"} if kind == "active-without-progress" else set()
         fields(e, {"seq", "kind", "identity", "ref"} | extra)
         if identity(e["identity"]) != i:
             raise ValueError("event from another attempt or handle")
@@ -120,6 +127,15 @@ def project(request):
             s["failureCount"], s["failureFingerprint"] = 0, None
             if kind == "progress":
                 s["lastProgressRef"] = e["ref"]
+                s.pop("continuation", None)
+        elif kind == "continuation-blocked":
+            # A host-observed rejected stop, not an ordinary wait or a security refusal.
+            f = string(e["fingerprint"], "continuation fingerprint")
+            prior = s.get("continuation", {})
+            count = min(2, prior.get("count", 0) + 1) if prior.get("fingerprint") == f else 1
+            s["continuation"] = {"fingerprint": f, "count": count}
+            if count >= 2:
+                alert("continuation-loop", e)
         elif kind == "error":
             f = string(e["fingerprint"], "error fingerprint")
             s["failureCount"] = min(2, s["failureCount"] + 1) if f == s["failureFingerprint"] else 1

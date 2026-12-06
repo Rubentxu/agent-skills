@@ -29,7 +29,7 @@ Si hay incertidumbre material, resolver la pregunta concreta mediante refinamien
 - **Aceptar:** el proveedor Backlog cierra solo con autoridad, AC/DoD, evidencia atribuida y comprobación del destino autorizado. No imponer PR, main ni requisitos ajenos a políticas observadas. [Contratos](references/contracts.md).
 - **Continuar:** conservar checkpoint compacto y trabajo parcial. Aprendizaje durable mediante software-knowledge, sin bloquear entrega por enriquecimiento. Ante relevo, confirmar parada, adoptar efectos y usar sucesor fresco; no reiniciar presupuesto. [Recuperación](references/recovery.md) y [Endurance Relay](references/endurance-relay.md).
 
-Para objetivos amplios, usar schedule-work del proveedor; avanzar trabajo independiente con reservas compatibles. Flow Resolver solo ante incertidumbre material. El supervisor no repite investigación ni suites por costumbre.
+Separar el objetivo global de la salida de sesión: elegir una autoridad de continuidad compatible con el host antes de lanzar; el Goal nativo no debe competir con el supervisor. Ante rechazos de parada repetidos, aplicar el filtro de [eventos](references/event-supervision.md#continuaciones-rechazadas-goals-y-hooks-de-parada), preservar checkpoint y reconciliar; no repetir una orden sin evidencia nueva. Para objetivos amplios, usar schedule-work del proveedor; avanzar trabajo independiente con reservas compatibles. Flow Resolver solo ante incertidumbre material. El supervisor no repite investigación ni suites por costumbre.
 
 ## Límites
 

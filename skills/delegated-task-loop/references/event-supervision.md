@@ -55,3 +55,9 @@ evidencia, volver a observar el proveedor. Sin cambios materiales,
 esperar notificación nativa, no repetir el mismo razonamiento.
 Ninguna comparación de digest sustituye reconciliar una alerta de
 seguridad, liveness o cancelación; esos caminos conservan prioridad.
+
+## Continuaciones rechazadas (Goals y hooks de parada)
+
+Un rechazo de parada efectivamente observado por el host, que obliga a repetir una continuación sin nueva acción ejecutable, se normaliza como `continuation-blocked` con `fingerprint` estable derivado de objetivo/condición/bloqueo (no del texto, timestamp ni número de turno). La identidad y secuencia del intento ya vienen en el evento. No inferir el origen de un hook a partir de su aviso; no clasificar controles de seguridad como bucles de continuidad ni generar estos eventos por una espera ordinaria. Si solo existe evidencia al retorno, reconciliar allí; no inventar eventos anteriores.
+
+Dos rechazos equivalentes sin progreso material generan `continuation-loop`; el contador se satura en dos y usa la proyección privada existente. Un bloqueo distinto reinicia su contador; progreso material lo elimina. Los avisos ya pendientes requieren reconocimiento explícito tras reconciliar, incluso si hubo progreso posterior. No resetear el presupuesto ni el checkpoint al recibir una continuación. Los replays exactos no suman. El router pide checkpoint, reconciliación de la autoridad y recursos, y cesión legítima o intervención autorizada; no ordena un nuevo lanzamiento, cancelación ni otro intento de steering. Replanificar con schedule-work solo después de reconciliar el estado y si queda presupuesto. Si no existe acción ejecutable, devolver PARTIAL/PENDING con condición de reanudación; el objetivo global sigue pendiente. En un host sin control de Goal, pedir intervención una sola vez cuando sea posible y preservar la evidencia; no prometer que el helper puede forzar la parada.
