@@ -326,6 +326,20 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(result["linked_views"], 1)
         self.assertIn("referencia", Path(result["markdown"]).read_text())
 
+    def test_el_encabezado_conserva_la_identidad_tecnica_del_simbolo(self):
+        # CGH-260.09 AC3: el sanitizador generico convierte '_' en
+        # espacios y el encabezado deja de nombrar al simbolo real.
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "C-9", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": "clap_command@crates/cli/src/goals_clap.rs:22",
+             "query_ids": ["Q-9"]}]))
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([
+            {"id": "Q-9", "mode": "structured", "status": "ok", "source": "cognicode",
+             "symbol_ids": ["clap_command@crates/cli/src/goals_clap.rs:22"]}]))
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        self.assertIn("#### clap_command@crates/cli/src/goals_clap.rs:22", content)
+
     def test_router_supports_atlas_from_claims_before_diagrams(self):
         import affordances
         result = affordances.affordances({"intent": "atlas", "workspace": "ready",

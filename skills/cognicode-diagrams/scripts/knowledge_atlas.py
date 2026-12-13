@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from evidence_contract import (
     CORROBORATED,
@@ -137,6 +138,19 @@ def _load(path: Path, workspace: Path):
         raise KnowledgeError("invalid derived knowledge JSON") from exc
 
 
+def _symbol_heading(symbol: str) -> str:
+    """Heading text that keeps the technical symbol identity intact.
+
+    The generic label sanitizer also blanks underscores, which turns
+    `clap_command@.../goals_clap.rs` into display text that no longer
+    matches the symbol it stands for. A heading is plain text, so only
+    characters that could break out of it (brackets, angle brackets,
+    backslash, backtick, line breaks) are blanked; the identity itself
+    travels verbatim.
+    """
+    return re.sub(r"[\[\]()<>|\\`\r\n]", " ", symbol).strip()[:200] or "Sin simbolo"
+
+
 def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dict, int, int, list[dict]]:
     """Produce Markmap branches linking claims to *existing* source/render assets."""
     discovered = inputs(workspace)
@@ -258,7 +272,7 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
     for category, by_symbol in sorted(groups.items(), key=lambda item: list(CATEGORY_LABELS).index(item[0])):
         lines.extend(["### " + CATEGORY_LABELS[category], ""])
         for symbol, members in sorted(by_symbol.items()):
-            lines.extend(["#### " + label(symbol), ""])
+            lines.extend(["#### " + _symbol_heading(symbol), ""])
             for cid, c in members:
                 relation = c.get("to_symbol") if c.get("kind") == "relation" else None
                 source = "referencia" if c.get("relation_source") == "reference_link" else c.get("kind", "entity")
