@@ -1,6 +1,6 @@
 ---
 name: guard-engineering
-description: "Asesor de ingeniería no bloqueante con CogniCode Guard: observa alineamiento arquitectónico, responsabilidades, duplicación, smells, seams, connascence y evolución; informa con evidencia y mide utilidad/coste sin añadir gates."
+description: "Asesor de ingeniería no bloqueante con CogniCode Guard: observa alineamiento arquitectónico, responsabilidades, duplicación, smells, seams, connascence y evolución; facilita instalación/configuración autorizada, informa con evidencia y mide utilidad/coste sin añadir gates."
 ---
 
 # Guard Engineering — Engineering Advisor
@@ -14,6 +14,8 @@ description: "Asesor de ingeniería no bloqueante con CogniCode Guard: observa a
 3. Seleccionar una lente de ingeniería según la incertidumbre, no ejecutarlas todas. Guard produce candidatos y gaps; si no existe detector nativo, no simularlo. [Lentes](references/engineering-lenses.md).
 4. Contrastar el hallazgo material mediante evidencia y, si está disponible, explain con su fingerprint. Separar hechos, inferencias, intención y cobertura. Nunca modificar código por un candidato sin autorización y comprobación técnica. [Informe](references/report.md).
 5. Entregar un delta pequeño (nuevo, resuelto, existente o no comparable) y acciones opcionales. Registrar coste/valor en un checkpoint existente si hay observaciones reales; no exigir formularios. [Medición](references/measurement.md).
+
+Ante petición de instalación/actualización o una capacidad material ausente, seguir [bootstrap-and-discovery](references/bootstrap-and-discovery.md). Elegir CLI o MCP según necesidad, reutilizar la instalación y configurar alcance mínimo. No activar gates ni hacer onboarding por tarea.
 
 ## Composición
 
