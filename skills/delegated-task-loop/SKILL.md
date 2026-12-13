@@ -21,6 +21,8 @@ Con anclajes autoritativos suficientes, vigentes y sin incertidumbre material, u
 
 Si hay incertidumbre material, resolver la pregunta concreta mediante refinamiento técnico acotado; delegarlo solo con capacidad de lectura demostrada. Guidance **brief/guided** modifica el detalle de la ayuda, independientemente del perfil de workflow, nivel de validación o modelo. Las plantillas son ayudas para dudas o complejidad real, no documentos adicionales obligatorios. Ver [ruta por tarea](references/task-driven-workflow.md) y [navegación](references/workflow-navigation.md).
 
+Para incertidumbre técnica material, consultar [composición](references/skill-composition.md#asesoría-técnica-bajo-demanda): cognicode y guard-engineering son proveedores opcionales de contexto y asesoría, no fases ni gates obligatorios.
+
 ## Ejecutar y entregar
 
 - **Delegar:** pasar objetivo, AC/DoD, revisión, políticas, permisos, presupuesto y referencias necesarias en el handoff vigente. Validar contratos y recursos antes del primer efecto. No omitir autoridad por brevedad. [Handoff](references/handoff-engineering.md) y [contexto](references/context-policy.md).

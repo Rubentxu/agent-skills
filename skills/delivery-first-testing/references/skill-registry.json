@@ -61,6 +61,31 @@
         "ui"
       ],
       "purpose": "Explorar interfaz real durante UAT efímero sin crear suite permanente"
+    },
+    {
+      "id": "cognicode",
+      "intents": [
+        "feature",
+        "audit"
+      ],
+      "signals": [
+        "domain",
+        "api",
+        "unknown"
+      ],
+      "purpose": "Considerar contexto/impacto estructurado ante una incertidumbre concreta; no añadir un check."
+    },
+    {
+      "id": "guard-engineering",
+      "intents": [
+        "feature",
+        "audit"
+      ],
+      "signals": [
+        "domain",
+        "api"
+      ],
+      "purpose": "Asesoría opcional de arquitectura y calidad; no sustituir garantías ni bloquear aceptación."
     }
   ]
 }
