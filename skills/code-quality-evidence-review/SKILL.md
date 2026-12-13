@@ -43,3 +43,7 @@ La ayuda breve o guiada cambia la explicación, nunca la severidad, los permisos
 Cada defecto confirmado incluye **Severidad / Ubicación / Evidencia / Impacto / Recomendación**, con criterio reproducible de cierre. Separa deuda histórica y propuestas. Las búsquedas negativas declaran alcance y patrones; connascence o cobertura exigen método y límites; una vulnerabilidad requiere paquete, versión y contexto aplicables.
 
 Si hay tareas o decisiones relacionadas, enlaza sus IDs y fuentes sin crear otra autoridad. No conviertas una verificación pendiente en PASS ni una inferencia en incumplimiento de política.
+
+## Asesoría opcional
+
+Si guard-engineering está disponible y hay una pregunta de arquitectura o calidad concreta, reutilizar su observación con alcance, fingerprint, versión y gaps. Guard es no bloqueante; contrastar candidatos mediante evidencia independiente autorizada y no elevar automáticamente severidad, crear tareas o añadir gates. Si no hay detector o cobertura, declarar el límite. Respetar CogniCode-only cuando esté activo; una revisión separada no es evidencia del diagrama.

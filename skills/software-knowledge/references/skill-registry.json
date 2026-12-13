@@ -28,6 +28,22 @@
         "verify-alignment"
       ],
       "reason": "Medir inventario de contexto estático sin confundirlo con telemetría de agentes."
+    },
+    {
+      "id": "cognicode",
+      "intents": [
+        "architecture-review",
+        "architecture"
+      ],
+      "reason": "Resolver una pregunta estructurada material y reutilizar referencia vigente."
+    },
+    {
+      "id": "guard-engineering",
+      "intents": [
+        "architecture-review",
+        "evaluate"
+      ],
+      "reason": "Considerar observaciones advisory; destilar solo conocimiento corroborado sin otra autoridad."
     }
   ]
 }

@@ -54,3 +54,7 @@ Decisión de diseño basada en la primera evaluación de ocho documentos: la exp
 ## Contexto para especialistas
 
 El supervisor entrega referencias y pregunta concreta, no reconstruye el mapa técnico. El preparador delegado recupera los packs relevantes y pins de dependencias, contratos y hechos ya contrastados; usa quick cuando alcance, amplía solo por incógnita material. Una revisión distinta exige revalidación del impacto con el proveedor autorizado; un mapa parcial no habilita selección reducida de gates. Conservar únicamente hechos duraderos mediante el checkpoint existente, nunca obligar a enriquecer conocimiento para cerrar una entrega.
+
+## Asesoría y contexto directo
+
+Descubrir cognicode si falta una pregunta técnica focal y el host ofrece capacidades estructuradas; guardar solo la referencia atribuida, no crear un índice nuevo. Guard-engineering aporta candidatos advisory (drift, responsabilidad, duplicación, seams, connascence), no hechos verificados ni una nueva autoridad. Reconciliar solo aprendizaje durable y corroborado; conservar gaps y contexto de origen. El contrato CogniCode-only de diagramas sigue intacto.

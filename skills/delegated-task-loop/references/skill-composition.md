@@ -28,3 +28,7 @@ Handoff compiler: usar outputs públicos observados, no importar código de prov
 ## Supervisor coordinador
 
 Las consultas técnicas del cuadro son responsabilidades de sus proveedores y especialistas delegados, no pasos que el supervisor deba volver a ejecutar. Usar workflowHint del scheduler si existe, comprobar objetivo/autoridad y elegir workflowProfile. Reutilizar preflight y verificación vigentes; pedir solo la decisión pendiente. No instalar proveedores ni abrir roles extra si un resultado suficiente existe. El mismo criterio vale en proyectos sin PipelineK; usar el runner observado.
+
+## Asesoría técnica bajo demanda
+
+Cuando exista incertidumbre material de código, descubrir cognicode por nombre para resolver una pregunta o pack acotado. Para alineamiento, drift y calidad, descubrir guard-engineering en modo advisory; si falta, no añadir bloqueos ni otro rol. Worker/especialista usa referencias del handoff y aporta solo delta y gaps al resultado; el supervisor no repite consultas ni escaneos. Un hallazgo Guard jamás decide reservas, readiness, aceptación, merge ni release. Conservar los gates independientes exigidos. En el checkpoint existente, usar contadores observados y referencias para evaluar utilidad y coste si interesa, sin imponer otro registro.
