@@ -333,6 +333,19 @@ class C4ViewTests(unittest.TestCase):
         self.assertEqual(json.loads(ajeno.read_text(encoding="utf-8"))["generator"],
                          "someone-else")
 
+    def test_emit_dos_veces_sobrescribe_su_propia_vista(self):
+        # Reemitir tras cambiar el ledger: la vista anterior la genero
+        # esta misma skill, asi que debe poder sobrescribirla y la
+        # segunda emision refleja el material nuevo.
+        self.escribir_ledger([self.consulta()], [self.entidad()])
+        self.seleccion(["C-1"], {"C-1": "component"})
+        self.assertEqual(self.derivar(emit=True), 0)
+        self.escribir_ledger([self.consulta()], [self.entidad(coverage="partial")])
+        self.assertEqual(self.derivar(emit=True), 0)
+        vista = self.derivada()
+        self.assertEqual(vista["generator"], c4_view.GENERATOR)
+        self.assertEqual(vista["status"], "partial")
+
     def test_una_vista_con_huecos_o_cobertura_parcial_se_declara_parcelada(self):
         self.escribir_ledger(
             [self.consulta()],

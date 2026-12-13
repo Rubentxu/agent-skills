@@ -342,7 +342,8 @@ def main(argv: list[str] | None = None) -> int:
             views.mkdir(parents=True, exist_ok=True)
             target = views / f"{args.view}.json"
             validator._write_owned(
-                target, json.dumps(vista, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
+                target, json.dumps(vista, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                generator=GENERATOR)
     except (ws.WorkspaceError, validator.EvidenceError, ViewError, OSError) as exc:
         print(json.dumps({"status": "BLOCKED", "error": str(exc)}, ensure_ascii=False),
               file=sys.stderr)

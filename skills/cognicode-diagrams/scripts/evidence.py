@@ -70,7 +70,7 @@ def _load(path: Path) -> object:
         raise EvidenceError(f"no se pudo leer {path}: {exc}") from exc
 
 
-def _write_owned(path: Path, content: str) -> None:
+def _write_owned(path: Path, content: str, generator: str = GENERATOR) -> None:
     """Write a derived artifact, refusing to touch anything we did not make."""
     if path.is_symlink():
         raise EvidenceError("el destino es un enlace simbolico")
@@ -79,7 +79,7 @@ def _write_owned(path: Path, content: str) -> None:
             existing = json.loads(path.read_text(encoding="utf-8"))
         except ValueError as exc:
             raise EvidenceError(f"el destino no es un artefacto derivado: {path}") from exc
-        if existing.get("generator") != GENERATOR:
+        if existing.get("generator") != generator:
             raise EvidenceError(f"el destino no lo genero esta skill: {path}")
     fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".corroboration-", suffix=".tmp")
     try:
