@@ -219,7 +219,7 @@ def build(repo: Path, *, home: Path | None = None, inspect_viewers: bool = False
     if nav.is_symlink() or (nav.exists() and not nav.is_dir()):
         raise AtlasError("directorio navigation inseguro")
     catalog = assets(workspace)
-    knowledge_lines, knowledge_hashes, claim_count, view_count = project_knowledge(workspace, catalog, _href, _label)
+    knowledge_lines, knowledge_hashes, claim_count, view_count, view_errors = project_knowledge(workspace, catalog, _href, _label)
     if not catalog and not claim_count:
         raise AtlasError("no hay diagramas ni claims CogniCode; registrar evidencia primero")
     links = discover_viewers(repo, list(catalog), engine, home) if inspect_viewers else {}
@@ -283,7 +283,7 @@ def build(repo: Path, *, home: Path | None = None, inspect_viewers: bool = False
     manifest = {"generator": "cognicode-diagrams-atlas", "schema_version": 1, "repository": info["repository"],
                 "workspace": str(workspace), "artifacts": metadata,
                 "views_index": views_index,
-                "knowledge_inputs": knowledge_hashes,
+                "knowledge_inputs": knowledge_hashes, "view_errors": view_errors,
                 "markdown_sha256": hashlib.sha256(result.encode("utf-8")).hexdigest(),
                 "viewer_links": links, "semantic_certification": "not_claimed"}
     _write_owned(md, result, MARKER)
@@ -293,7 +293,7 @@ def build(repo: Path, *, home: Path | None = None, inspect_viewers: bool = False
             "artifacts": sum(len(x["sources"]) + len(x["renders"]) + len(x.get("views", []))
                              for x in catalog.values()),
             "viewer_links": sum(map(len, links.values())),
-            "claims": claim_count, "linked_views": view_count}
+            "claims": claim_count, "linked_views": view_count, "view_errors": view_errors}
 
 
 def check(repo: Path, *, home: Path | None = None) -> dict:

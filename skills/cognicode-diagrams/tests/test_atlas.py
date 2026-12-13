@@ -11,6 +11,7 @@ from unittest.mock import patch
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
 import atlas
+import evidence_contract as contract
 import render_markmap
 import workspace
 
@@ -142,18 +143,24 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(result["linked_views"], 1)
 
     def test_view_claim_and_asset_must_be_real_and_local(self):
+        # CGH-260.07: una vista invalida ya no bloquea el atlas; se reporta
+        # con su vista y su claim, y nunca llega a enlazarse.
         (self.w / "evidence" / "claims.json").write_text(json.dumps([
             {"id": "C-3", "kind": "entity", "status": "observed", "symbol_id": "A"}]))
         report = self.w / "lenses" / "c4" / "reports" / "x.atlas.json"
         report.write_text(json.dumps({"schema_version": 1, "label": "X",
                                       "claim_ids": ["invented"],
                                       "assets": ["lenses/c4/renders/context.svg"]}))
-        with self.assertRaises(atlas.KnowledgeError):
-            atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(result["linked_views"], 0)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertTrue(result["view_errors"][0]["view"].endswith("x.atlas.json"))
+        self.assertIn("invented", result["view_errors"][0]["error"])
         report.write_text(json.dumps({"schema_version": 1, "label": "X",
                                       "claim_ids": ["C-3"], "assets": ["../../secret"]}))
-        with self.assertRaises(atlas.KnowledgeError):
-            atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertNotIn("secret", Path(result["markdown"]).read_text())
 
     def test_evidence_symlink_and_unknown_query_rejected(self):
         p = self.w / "evidence" / "claims.json"
@@ -196,8 +203,10 @@ class AtlasTests(unittest.TestCase):
         view = self.w / "lenses" / "c4" / "reports" / "bad.atlas.json"
         view.write_text(json.dumps({"schema_version": 1, "label": "Falso",
                                     "claim_ids": ["I-1"], "assets": ["lenses/c4/renders/context.svg"]}))
-        with self.assertRaises(atlas.KnowledgeError):
-            atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertIn("I-1", result["view_errors"][0]["error"])
+        self.assertNotIn("Falso", Path(result["markdown"]).read_text())
 
     def test_code_doc_without_cognicode_ledger_is_not_certified(self):
         (self.w / "evidence" / "claims.json").write_text(json.dumps([
@@ -238,7 +247,7 @@ class AtlasTests(unittest.TestCase):
         self.assertEqual(md.stat().st_mtime_ns, before)
 
 
-    def test_unverified_claim_cannot_be_linked_as_implementation(self):
+    def test_unverified_claim_is_reported_and_not_linked_as_implementation(self):
         ledger = self.w / "evidence/claims.json"
         queries = self.w / "evidence/queries.json"
         view = self.w / "lenses/c4/reports/invalid.atlas.json"
@@ -246,18 +255,76 @@ class AtlasTests(unittest.TestCase):
                                        "status": "INFERRED", "symbol_id": "No::code"}]))
         view.write_text(json.dumps({"schema_version": 1, "label": "Wrong",
                                     "claim_ids": ["X"], "assets": ["lenses/c4/renders/context.svg"]}))
-        with self.assertRaisesRegex(atlas.KnowledgeError, "corroborated"):
-            atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(result["linked_views"], 0)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertIn("corroborated", result["view_errors"][0]["error"])
+        self.assertIn("X", result["view_errors"][0]["error"])
         ledger.write_text(json.dumps([{"id": "X", "kind": "entity",
                                        "status": "OBSERVED_CODE", "symbol_id": "No::code",
                                        "query_ids": ["Q-X"]}]))
         queries.write_text(json.dumps([{"id": "Q-X", "mode": "structured", "status": "failed",
                                        "symbol_ids": ["No::code"]}]))
-        with self.assertRaisesRegex(atlas.KnowledgeError, "corroborated"):
-            atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertIn("corroborated", result["view_errors"][0]["error"])
         queries.write_text(json.dumps([{"id": "Q-X", "mode": "structured", "status": "ok",
                                        "symbol_ids": ["No::code"], "source": "cognicode"}]))
-        atlas.build(self.repo, home=self.home)
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(result["view_errors"], [])
+        self.assertEqual(result["linked_views"], 1)
+
+    def test_sync_sincroniza_el_resto_cuando_una_vista_falla(self):
+        # CGH-260.07 AC2: la vista rota se reporta con vista y claim; la
+        # buena se enlaza y el atlas se publica igualmente.
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "C-1", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": "A::run", "query_ids": ["Q-1"]}]))
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([
+            {"id": "Q-1", "mode": "structured", "status": "ok", "source": "cognicode",
+             "symbol_ids": ["A::run"]}]))
+        reports = self.w / "lenses" / "c4" / "reports"
+        (reports / "good.atlas.json").write_text(json.dumps({
+            "schema_version": 1, "label": "Buena", "claim_ids": ["C-1"],
+            "assets": ["lenses/c4/renders/context.svg"]}))
+        (reports / "bad.atlas.json").write_text(json.dumps({
+            "schema_version": 1, "label": "Rota", "claim_ids": ["C-404"],
+            "assets": ["lenses/c4/renders/context.svg"]}))
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(result["linked_views"], 1)
+        self.assertEqual(len(result["view_errors"]), 1)
+        self.assertTrue(result["view_errors"][0]["view"].endswith("bad.atlas.json"))
+        self.assertIn("C-404", result["view_errors"][0]["error"])
+        content = Path(result["markdown"]).read_text()
+        self.assertIn("Buena", content)
+        self.assertIn("Vistas no enlazadas", content)
+        self.assertEqual(atlas.check(self.repo, home=self.home)["status"], "CURRENT")
+
+    def test_una_referencia_localizada_se_enlaza_sin_ser_arista(self):
+        # CGH-260.07 AC1: la misma seleccion conserva la reference_link
+        # para los huecos de c4_view y el atlas la enlaza como referencia,
+        # sin promoverla a arista (gate de veredicto, no gate de grafo).
+        (self.w / "evidence" / "queries.json").write_text(json.dumps({
+            "schema_version": contract.CONTRACT_VERSION, "queries": [
+                {"query_id": "Q-1", "mode": "structured", "status": "ok",
+                 "source": "cognicode", "observation_plane": "static",
+                 "symbol_ids": ["A::run", "B::save"],
+                 "reference_hits": [{"index": 0, "path": "src/main.rs", "line": 7}]}]}))
+        (self.w / "evidence" / "claims.json").write_text(json.dumps({
+            "schema_version": contract.CONTRACT_VERSION, "claims": [
+                {"claim_id": "R-1", "kind": "relation", "provenance": "OBSERVED_CODE",
+                 "plane": "static", "coverage": "partial",
+                 "relation_source": "reference_link",
+                 "from_symbol": "A::run", "to_symbol": "B::save",
+                 "reference": {"query_id": "Q-1", "index": 0, "path": "src/main.rs", "line": 7},
+                 "query_ids": ["Q-1"]}]}))
+        (self.w / "lenses" / "c4" / "reports" / "refs.atlas.json").write_text(json.dumps({
+            "schema_version": 1, "label": "Referencias", "claim_ids": ["R-1"],
+            "assets": ["lenses/c4/sources/workspace.dsl"]}))
+        result = atlas.build(self.repo, home=self.home)
+        self.assertEqual(result["view_errors"], [])
+        self.assertEqual(result["linked_views"], 1)
+        self.assertIn("referencia", Path(result["markdown"]).read_text())
 
     def test_router_supports_atlas_from_claims_before_diagrams(self):
         import affordances

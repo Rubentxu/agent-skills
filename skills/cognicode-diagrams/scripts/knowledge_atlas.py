@@ -137,7 +137,7 @@ def _load(path: Path, workspace: Path):
         raise KnowledgeError("invalid derived knowledge JSON") from exc
 
 
-def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dict, int, int]:
+def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dict, int, int, list[dict]]:
     """Produce Markmap branches linking claims to *existing* source/render assets."""
     discovered = inputs(workspace)
     digests = fingerprints(workspace, known_inputs=discovered)
@@ -192,34 +192,58 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
 
     by_claim = {}
     bound = 0
+    view_errors: list[dict] = []
     for p in discovered:
         if not p.name.endswith(".atlas.json"):
             continue
-        view = _load(p, workspace)
-        if not isinstance(view, dict) or view.get("schema_version") != 1:
-            raise KnowledgeError("invalid view link schema")
-        lens = p.parent.parent.name
-        if lens not in catalog:
-            raise KnowledgeError("view link lens not found among assets")
-        name, ids, assets = view.get("label"), view.get("claim_ids"), view.get("assets")
-        if not isinstance(name, str) or not name.strip() or not isinstance(ids, list) or not ids or not isinstance(assets, list) or not assets:
-            raise KnowledgeError("view must link concrete claims and assets")
-        allowed = {str(a.relative_to(workspace))
-                   for k in ("sources", "renders", "views") for a in catalog[lens].get(k, [])}
-        if any(not isinstance(cid, str) or cid not in claims for cid in ids):
-            raise KnowledgeError("view references missing claim")
-        plane = view.get("plane", "implementation")
-        if plane not in {"implementation", "intent"}:
-            raise KnowledgeError("view has unknown plane")
-        if any((claims[cid].get("category", "symbol") == "intent") != (plane == "intent") for cid in ids):
-            raise KnowledgeError("intent-only claim cannot justify an implementation diagram")
-        if plane == "implementation" and any(not corroborated(claims[cid], queries) for cid in ids):
-            raise KnowledgeError("implementation view needs corroborated CogniCode code claims")
-        if any(not isinstance(a, str) or a not in allowed for a in assets):
-            raise KnowledgeError("view references ungenerated/external asset")
-        for cid in ids:
-            by_claim.setdefault(cid, []).append((name, [workspace / a for a in assets]))
-        bound += 1
+        # Una vista cuyo manifiesto no valida no se enlaza, pero tampoco
+        # bloquea el resto del atlas: se reporta con su vista y su claim.
+        # La misma selección la lee c4_view, que publica los huecos de
+        # las afirmaciones no corroboradas o de referencia sin exigir
+        # assets enlazables; selección y manifiesto pueden diferir sin
+        # que ninguna de las dos pierda lo que la otra necesita.
+        try:
+            view = _load(p, workspace)
+            if not isinstance(view, dict) or view.get("schema_version") != 1:
+                raise KnowledgeError("invalid view link schema")
+            lens = p.parent.parent.name
+            if lens not in catalog:
+                raise KnowledgeError("view link lens not found among assets")
+            name, ids, assets = view.get("label"), view.get("claim_ids"), view.get("assets")
+            if not isinstance(name, str) or not name.strip() or not isinstance(ids, list) or not ids or not isinstance(assets, list) or not assets:
+                raise KnowledgeError("view must link concrete claims and assets")
+            allowed = {str(a.relative_to(workspace))
+                       for k in ("sources", "renders", "views") for a in catalog[lens].get(k, [])}
+            missing = next((cid for cid in ids if not isinstance(cid, str) or cid not in claims), None)
+            if missing is not None:
+                raise KnowledgeError(f"view references missing claim: {missing}")
+            plane = view.get("plane", "implementation")
+            if plane not in {"implementation", "intent"}:
+                raise KnowledgeError("view has unknown plane")
+            mixed = next((cid for cid in ids
+                          if (claims[cid].get("category", "symbol") == "intent") != (plane == "intent")), None)
+            if mixed is not None:
+                raise KnowledgeError(f"intent-only claim cannot justify an implementation diagram: {mixed}")
+            if plane == "implementation":
+                # Enlazar en el atlas no promueve una referencia a arista:
+                # el atlas la publica como referencia localizada. Por eso
+                # el gate es el veredicto del contrato (corroborado como
+                # arista o como referencia), no el gate estricto de arista
+                # del grafo, que sigue mandando en la vista C4: la misma
+                # seleccion puede publicar huecos alli y enlazarse aqui.
+                uncorroborated = next((cid for cid in ids
+                                       if verdict(claims[cid], queries)[0] != CORROBORATED), None)
+                if uncorroborated is not None:
+                    raise KnowledgeError(
+                        f"implementation view needs corroborated CogniCode code claims: {uncorroborated}")
+            bad_asset = next((a for a in assets if not isinstance(a, str) or a not in allowed), None)
+            if bad_asset is not None:
+                raise KnowledgeError(f"view references ungenerated/external asset: {bad_asset}")
+            for cid in ids:
+                by_claim.setdefault(cid, []).append((name, [workspace / a for a in assets]))
+            bound += 1
+        except KnowledgeError as exc:
+            view_errors.append({"view": str(p.relative_to(workspace)), "error": str(exc)})
 
     lines = []
     if claims:
@@ -397,4 +421,10 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
                          label(lang.get("status", "unmapped")))
             lines.append("  - [JSON de navegación para agentes](" + href(p, workspace / "navigation") + ")")
         lines.append("")
-    return lines, digests, len(claims), bound
+    if view_errors:
+        lines.extend(["### Vistas no enlazadas en esta sincronizaci\u00f3n", "",
+                      "No pasaron la validaci\u00f3n de manifiesto y no se enlazan a ning\u00fan claim; el resto del atlas s\u00ed se sincroniz\u00f3. La selecci\u00f3n de cada vista conserva sus huecos en su vista derivada.", ""])
+        for entry in view_errors:
+            lines.append(f"- {entry['view']}: {entry['error']}")
+        lines.append("")
+    return lines, digests, len(claims), bound, view_errors
