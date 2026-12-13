@@ -28,24 +28,27 @@ Si el gestor cogh no existe, la guía oficial ofrece un bootstrap que solo insta
 
 ```bash
 tag=v0.109.0  # ejemplo; sustituir por el tag compatible confirmado
-stage="$(mktemp -d)"
+stage="$(mktemp -d)" &&
 curl -fL "https://raw.githubusercontent.com/Rubentxu/CogniCode/${tag}/install.sh" -o "$stage/install.sh"
-# Revisar el script obtenido y sus efectos ANTES de ejecutar la línea siguiente.
-COGNICODE_VERSION="$tag" sh "$stage/install.sh"
-export PATH="$HOME/.cognicode/bin:$HOME/.cognicode/shims:$PATH"
-cogh --version
+```
+
+Revisar el script obtenido y sus efectos. Solo después de comprobar descarga, procedencia y autorización, ejecutar en la misma sesión:
+
+```bash
+COGNICODE_VERSION="$tag" sh "$stage/install.sh" &&
+export PATH="$HOME/.cognicode/bin:$HOME/.cognicode/shims:$PATH" &&
+cogh --version &&
 cogh init
 ```
 
 Si una orden falla, no ejecutar las siguientes hasta resolver la causa. Si cogh ya existe, no repetir el bootstrap ni inicializar un hogar ya gestionado. Confirmar `cogh install --help` y la política del gestor instalado. Para instalar solo los componentes del perfil necesario (sin solicitar integración IDE automática):
 
 ```bash
-cogh install mcp-server --version "$tag" --profile core
-# ALTERNATIVA si se requiere MCP, no ejecutar ambos por rutina:
-# cogh install mcp-server --version "$tag" --profile reviewer
-cogh current
-cogh doctor
-cogh where cognicode
+profile=core  # usar reviewer en su lugar si se requiere MCP
+cogh install mcp-server --version "$tag" --profile "$profile" &&
+cogh current &&
+cogh doctor &&
+cogh where cognicode &&
 cognicode --version
 ```
 
