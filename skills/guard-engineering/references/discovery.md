@@ -6,6 +6,7 @@ CLI: `cognicode-guard --version`, `cognicode-guard --help`, `cognicode-guard nex
 
 | Relación | Condición |
 | --- | --- |
+| offer-install / configure-mcp | Necesidad material y capacidad ausente; seguir [bootstrap](bootstrap-and-discovery.md) con autorización |
 | consider-scan | Pregunta material, scope y pack autorizado; capacidad de solo análisis disponible |
 | explain | Fingerprint real, mismo contexto y versión; consulta anunciada |
 | compare | Dos resultados compatibles; si no, devolver no comparable |
@@ -15,3 +16,5 @@ CLI: `cognicode-guard --version`, `cognicode-guard --help`, `cognicode-guard nex
 El agente elige una relación compatible con el catálogo real y reobserva estado antes de seguirla. No convertir enlaces a shell, ni seguir acciones de escritura, red, ejecución de tests, gate o certificación desde este flujo. Una acción anunciada no prueba que funcione. Solo considerar operaciones con efectos internos acotados del analizador y autorización vigente.
 
 Preferir scan a check. Los códigos de scan de 0.27.5 distinguen 0 sin observaciones, 1 observaciones, 2 error y 3 incompletitud. No usar el exit code de scan como criterio de entrega; conservarlo y la cobertura real. Si la integración del host no puede separar la telemetría del veredicto de CI, omitirla. No cambiar o enmascarar gates ya existentes. Nunca usar `|| true` para presentar un análisis fallido como exitoso. No usar fix apply, crear excepciones ni promover reglas.
+
+Las operaciones de instalación/configuración pertenecen a la ruta de [bootstrap](bootstrap-and-discovery.md) autorizada, separada de las acciones de observación. No ampliar raíces MCP por comodidad.

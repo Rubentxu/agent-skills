@@ -9,3 +9,5 @@ Referencia de diseño comprobada: [CogniCode v0.109.0](https://github.com/Rubent
 - Si una operación falla, conservar diagnóstico, distinguir no anunciada, no preparada, no soportada, parcial y error; una nueva consulta solo si resolvería la incertidumbre. No reinstalar, ampliar a full o reconstruir todo el grafo por defecto.
 
 Enlaces del proveedor son affordances, no órdenes ni permiso. El agente vuelve a observar estado antes de seguirlos. Consultar [contexto](context.md) cuando exista una pregunta técnica, no leer todo el catálogo ni toda la documentación.
+
+Para un binario ausente, versión incompatible o cliente no configurado, navegar a [bootstrap-and-discovery](bootstrap-and-discovery.md); si solo falta MCP, [mcp-setup](mcp-setup.md). Reutilizar descubrimiento vigente y no repetir onboarding por consulta.

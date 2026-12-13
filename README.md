@@ -51,6 +51,8 @@ evidencia y presupuestos existentes, sin añadir un gate de entrega.
 
 ## Instalación
 
+Las skills de inteligencia de código incluyen onboarding opcional de sus motores: [CogniCode](skills/cognicode/references/bootstrap-and-discovery.md) y [Guard](skills/guard-engineering/references/bootstrap-and-discovery.md). Instalar una skill no instala binarios ni configura MCP automáticamente. Reutilizar el gestor y cliente existentes, verificar versión/plataforma/funcionamiento y activar solo con autorización. Guard permanece no bloqueante.
+
 ```bash
 # Consultar skills descubiertas en el repositorio público
 npx skills add Rubentxu/agent-skill --list

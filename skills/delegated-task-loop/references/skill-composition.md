@@ -33,3 +33,7 @@ Las consultas técnicas del cuadro son responsabilidades de sus proveedores y es
 ## Asesoría técnica bajo demanda
 
 Cuando exista incertidumbre material de código, descubrir cognicode por nombre para resolver una pregunta o pack acotado. Para alineamiento, drift y calidad, descubrir guard-engineering en modo advisory; si falta, no añadir bloqueos ni otro rol. Worker/especialista usa referencias del handoff y aporta solo delta y gaps al resultado; el supervisor no repite consultas ni escaneos. Un hallazgo Guard jamás decide reservas, readiness, aceptación, merge ni release. Conservar los gates independientes exigidos. En el checkpoint existente, usar contadores observados y referencias para evaluar utilidad y coste si interesa, sin imponer otro registro.
+
+## Adopción opcional de proveedores
+
+Si el objetivo requiere habilitar CogniCode o Guard y no están operativos, descubrir cognicode/guard-engineering por nombre y seguir su ruta bootstrap-and-discovery con autorización. El supervisor coordina un único actor para instalar/configurar por entorno efectivo, comparte versión, interfaz, alcance y resultado de smoke como referencia del handoff; los demás workers no repiten instalación ni consulta de releases. Si no existe permiso, plataforma o presupuesto, declarar límite y continuar trabajo autorizado. No convertir setup en tarea o fase obligatoria ni Guard en gate.

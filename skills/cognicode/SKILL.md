@@ -1,6 +1,6 @@
 ---
 name: cognicode
-description: "Usa CogniCode CLI/MCP para comprender código, recuperar contexto estructurado y analizar el impacto de cambios; descubre capacidades reales, reutiliza evidencia y evita exploración redundante."
+description: "Usa CogniCode CLI/MCP para comprender código, recuperar contexto estructurado y analizar el impacto de cambios; facilita instalación/configuración autorizada, descubre capacidades reales, reutiliza evidencia y evita exploración redundante."
 ---
 
 # CogniCode — contexto técnico bajo demanda
@@ -13,6 +13,8 @@ Resolver una pregunta material del agente con la mínima evidencia estructurada 
 2. Descubrir versión y capacidades del CLI/MCP instalado. Preferir MCP interactivo o CLI acotado según el host. Leer únicamente schemas, precondiciones y límites de la operación relevante. [Descubrimiento](references/discovery.md).
 3. Elegir la siguiente acción: localizar símbolo, recuperar contrato, entender relaciones, preparar impacto o contexto de un cambio. Un resultado ambiguo requiere desambiguación; grafo ausente no demuestra lenguaje incompatible. [Contexto e impacto](references/context.md).
 4. Registrar referencias mínimas: productor/versión, revisión, pregunta, consulta, identidad, cobertura, resultado y gaps. Si basta, terminar; si no, una siguiente pregunta pertinente dentro del presupuesto. No atribuir comportamiento runtime a relaciones estáticas.
+
+Si se solicita instalación/actualización o falta una capacidad útil, seguir [bootstrap-and-discovery](references/bootstrap-and-discovery.md). Reutilizar instalaciones y configuración CLI/MCP compatibles; no activar skills homónimas ni convertir el onboarding en una fase por tarea.
 
 ## Composición
 

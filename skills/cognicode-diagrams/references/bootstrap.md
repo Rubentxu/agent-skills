@@ -9,3 +9,5 @@ No existen comandos CLI obligatorios codificados en esta skill aparte de **consu
 5. Si ninguna interfaz está disponible, `BLOCKED`. No suplir la carencia con shell, Git, documentos, indexadores externos ni lectura raw.
 
 Instalar o modificar CogniCode exige consentimiento. Los proyectores no lo sustituyen y solo reciben artefactos derivados de HOME.
+
+Si el usuario solicita habilitar CogniCode, salir de la investigación estricta y descubrir la skill cognicode de Rubentxu/agent-skills por nombre: su ruta bootstrap-and-discovery guía instalación, actualización, diagnóstico y registro CLI/MCP autorizados. No importar archivos de otra skill. Reanudar esta investigación solo después del sondeo estructurado pertinente; ausencia mantiene BLOCKED, nunca lectura alternativa del checkout.
