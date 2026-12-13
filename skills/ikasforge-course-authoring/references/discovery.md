@@ -10,7 +10,7 @@ ikasforge --help
 
 Para empaquetar o consumir catálogos, consulta `ikasforge package help` y `ikasforge catalog help` cuando sea relevante; no presupongas que una versión antigua admite todos los campos. Usa `ikasforge doctor --json` cuando necesites diagnosticar un runtime; no vuelques credenciales ni datos de perfil.
 
-Si MCP está disponible, utiliza el listado real de herramientas y sus esquemas. En el Core observado existen `course_create`, `lesson_create`, `lesson_validate` y `preview_open` por stdio; los permisos, raíz y lista de herramientas se configuran al iniciar el servidor. No amplíes alcance por inferencia. Para configuración nueva, consulta `ikasforge mcp --help` y el mecanismo de tu cliente; pide autorización antes de iniciar o configurar. CLI y MCP son dos accesos al mismo producto, no dos fuentes de verdad.
+Si MCP está disponible, utiliza el listado real de herramientas y sus esquemas; no confundas una herramienta de escritura con una de propuesta. En el Core observado existen `course_create`, `lesson_create`, `lesson_validate` y `preview_open` por stdio; los permisos, raíz y lista de herramientas se configuran al iniciar el servidor. No amplíes alcance por inferencia. Para configuración nueva, consulta `ikasforge mcp --help` y el mecanismo de tu cliente; pide autorización antes de iniciar o configurar. CLI y MCP son dos accesos al mismo producto, no dos fuentes de verdad.
 
 Si puedes leer el código de la revisión compatible de IkasForge, consulta sus esquemas Course/Module/Lesson/Action y los ejemplos actuales; si no, utiliza los scaffolds y diagnósticos del binario. No presupongas acceso al repositorio de desarrollo ni dependas de él: el canal de instalación es público.
 
