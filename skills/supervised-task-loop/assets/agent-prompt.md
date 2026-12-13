@@ -17,6 +17,8 @@ Descubre estas skills por las rutas indicadas o mediante el host; carga únicame
 
 {{SKILLS}}
 
+Si el host ofrece software-implementation, úsala como guía del implementador, sin duplicar plan, handoff ni autoridad. Si no está instalada, continúa con el contrato existente.
+
 Selecciona herramientas y lecturas acotadas según la pregunta. Amplía contexto solo ante incertidumbre material. Elige el workflow desde la tarea y reutiliza resultados vigentes. Delegación y revisión independiente requieren capacidades reales; Goldfish corresponde a una pregunta de riesgo o a una obligación, no a cada handoff. No generes planes, agentes ni pruebas adicionales por rutina.
 
 ## Ejecución y presupuesto

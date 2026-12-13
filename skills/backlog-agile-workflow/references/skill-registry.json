@@ -150,6 +150,13 @@
         "emergent-architecture"
       ],
       "reason": "Asesoría opcional: proponer solo hallazgos accionables y deduplicados; nunca bloquear aceptación ni crear tareas automáticamente."
+    },
+    {
+      "id": "software-implementation",
+      "intents": [
+        "execute"
+      ],
+      "reason": "Guía técnica del implementador si está disponible, sin cambiar autoridad ni exigir otra fase."
     }
   ]
 }

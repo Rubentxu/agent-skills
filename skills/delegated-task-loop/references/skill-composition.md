@@ -9,6 +9,7 @@ Descubrir por nombre las skills disponibles y utilizar sus SKILL.md/operaciones 
 | Readiness técnica | backlog-agile-workflow | technical_readiness, anclajes/AC/DoD y taskDigest |
 | Plan de pruebas | delivery-first-testing | verification_plan, guiar pruebas afectadas y evidencia reutilizable |
 | Autoridad | backlog-agile-workflow | context_handoff prepare/receive, revisión Git completa y procedencia |
+| Implementación | software-implementation | Guía técnica opcional del worker; ruta directa y lentes bajo demanda, sin transferir autoridad |
 | Contexto | software-knowledge | context-pack por tarea, anclas, verified_facts, perfiles quick/normal/deep |
 | Bloqueo | backlog-agile-workflow | lente flow-recovery, intención stalled-work |
 | Contraste | goldfish-review | contrato de solicitud, perfiles none/lite/focused/deep, aggregate/resolution |

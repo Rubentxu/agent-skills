@@ -28,6 +28,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 | [`retrospective-cycle-audit`](skills/retrospective-cycle-audit/SKILL.md) | Investiga un ciclo ya escrito antes de continuar: reconstruye lo hecho, delimita el radio de impacto, formula hipótesis y las refuta primero, caza falsos éxitos y tests que no pueden fallar, y corrige solo lo confirmado. | Disponible |
 | [`agent-context-audit`](skills/agent-context-audit/SKILL.md) | Audita carga fija, contenido bajo demanda y tamaños de fuentes por separado; compara bytes/palabras y tokens estimados sin presumir activación. | Disponible (router + medidor) |
 | [`supervised-task-loop`](skills/supervised-task-loop/SKILL.md) | Bucle supervisado de sesiones de agente: una sesión por tarea con contexto en cero, handoff en el tablero como único estado entre sesiones, medición por sesión y liberación de recursos; distingue workspace agéntico, home repo y directorio del run. | Disponible (runtime + pipeline) |
+| [`software-implementation`](skills/software-implementation/SKILL.md) | Guía del implementador autónomo o delegado: buenas prácticas, nueve lentes y descubrimiento de especialistas según necesidad. | Disponible (router; piloto de agentes pendiente) |
 | [`delegated-task-loop`](skills/delegated-task-loop/SKILL.md) | Delegación nativa con ruta mínima basada en readiness observado, ayuda breve/guiada, medidor opcional y composición de Backlog, conocimiento y revisión independiente. | Disponible (observación, contratos y evaluación; canaries pendientes) |
 
 Consulta el README de [la skill genérica de calidad](skills/code-quality-evidence-review/README.md) y la [skill CogniCode](skills/cognicode-diagrams/README.md). **La skill antigua `cognicode-quality-investigator` ha sido retirada**; no usar sus instrucciones, rutas ni fallback de lectura directa. Las herramientas de terceros descritas en sus anexos **no se instalan automáticamente**.
@@ -56,6 +57,9 @@ npx skills add Rubentxu/agent-skill --list
 
 # Instalar solo la skill de calidad en OpenCode, en el proyecto actual
 npx skills add Rubentxu/agent-skill --skill code-quality-evidence-review --agent opencode
+
+# Guía del implementador (instalación independiente)
+npx skills add Rubentxu/agent-skills --skill software-implementation --agent opencode
 
 # Contexto e informes de ingeniería (no instala los motores ni activa gates)
 npx skills add Rubentxu/agent-skills --skill cognicode --skill guard-engineering --agent opencode
@@ -175,6 +179,7 @@ python3 -m unittest discover -s skills/goldfish-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/code-quality-evidence-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/cognicode-diagrams/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/guard-engineering/tests -p 'test_*.py'
+python3 -m unittest discover -s skills/software-implementation/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/delivery-first-testing/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/pure-functional-design/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/distribution-first-release/tests -p 'test_*.py'

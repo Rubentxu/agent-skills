@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "related_skills": [
+    {
+      "id": "cognicode",
+      "purpose": "Contexto estructurado e impacto bajo demanda"
+    },
+    {
+      "id": "software-knowledge",
+      "purpose": "Recuperar conocimiento y reconciliar candidatos"
+    },
+    {
+      "id": "cognicode-diagrams",
+      "purpose": "Proyectar arquitectura solo desde evidencia CogniCode",
+      "signals": [
+        "visual-model"
+      ]
+    },
+    {
+      "id": "pure-functional-design",
+      "purpose": "Diseño y refactor funcional por problema observado",
+      "signals": [
+        "design-complexity"
+      ]
+    },
+    {
+      "id": "delivery-first-testing",
+      "purpose": "Garantías, plan y presupuesto proporcional"
+    },
+    {
+      "id": "retrospective-cycle-audit",
+      "purpose": "Investigar falsos éxitos o ciclos estériles",
+      "signals": [
+        "stalled-or-false-green"
+      ]
+    },
+    {
+      "id": "goldfish-review",
+      "purpose": "Contraste independiente según riesgo y autoridad",
+      "signals": [
+        "independent-review"
+      ]
+    },
+    {
+      "id": "guard-engineering",
+      "purpose": "Asesoría opcional; jamás un gate"
+    },
+    {
+      "id": "code-quality-evidence-review",
+      "purpose": "Contrastar defectos con evidencia reproducible"
+    },
+    {
+      "id": "agentchanges-review",
+      "purpose": "Revisar diff y notas ancladas",
+      "signals": [
+        "diff-notes"
+      ]
+    },
+    {
+      "id": "pipelinek-local-ci",
+      "purpose": "Operar PipelineK solo si es el runner del proyecto",
+      "signals": [
+        "pipelinek-runner"
+      ]
+    },
+    {
+      "id": "distribution-first-release",
+      "purpose": "Validar distribución consumible cuando sea el destino",
+      "signals": [
+        "release-target"
+      ]
+    },
+    {
+      "id": "agent-context-audit",
+      "purpose": "Auditar contexto cuando su coste sea una pregunta real",
+      "signals": [
+        "context-cost"
+      ]
+    },
+    {
+      "id": "backlog-agile-workflow",
+      "purpose": "Autoridad de tareas y aceptación si aplica"
+    },
+    {
+      "id": "delegated-task-loop",
+      "purpose": "Coordinación y contrato de worker si aplica"
+    },
+    {
+      "id": "supervised-task-loop",
+      "purpose": "Continuidad supervisada si aplica"
+    },
+    {
+      "id": "agent-secretless",
+      "purpose": "Credenciales mediante capacidades autorizadas si se necesitan",
+      "signals": [
+        "credentials"
+      ]
+    },
+    {
+      "id": "gate-vocabulary-reachability",
+      "purpose": "Contrastar vocabulario de autorización cuando cambie",
+      "signals": [
+        "authorization-change"
+      ]
+    },
+    {
+      "id": "mosat-technology-learning",
+      "purpose": "Investigar tecnología desconocida cuando sea material",
+      "signals": [
+        "unknown-technology"
+      ]
+    },
+    {
+      "id": "playful-learning-design",
+      "purpose": "Diseño educativo cuando sea la capacidad solicitada",
+      "signals": [
+        "educational"
+      ]
+    },
+    {
+      "id": "learning-game-html",
+      "purpose": "Implementación de juego educativo HTML cuando corresponda",
+      "signals": [
+        "educational-html-game"
+      ]
+    }
+  ]
+}

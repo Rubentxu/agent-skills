@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "intent": "feature",
+  "mode": "worker",
+  "authority": "confirmed",
+  "budget": "available",
+  "operation": "clear",
+  "context": "sufficient",
+  "change": "not-started",
+  "verification": "pending",
+  "available_skills": [
+    "pure-functional-design",
+    "cognicode-diagrams",
+    "goldfish-review"
+  ],
+  "need": "evolutionary-design",
+  "signals": [
+    "design-complexity",
+    "visual-model"
+  ]
+}
