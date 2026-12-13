@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "lenses": [
+    {
+      "id": "comprehension",
+      "href": "references/lenses/comprehension.md",
+      "purpose": "Resolver contexto, contratos y reutilización",
+      "providers": [
+        "cognicode",
+        "software-knowledge",
+        "cognicode-diagrams",
+        "mosat-technology-learning"
+      ]
+    },
+    {
+      "id": "feature",
+      "href": "references/lenses/feature.md",
+      "purpose": "Entregar una capacidad vertical y consumible",
+      "providers": [
+        "pure-functional-design",
+        "playful-learning-design",
+        "learning-game-html"
+      ]
+    },
+    {
+      "id": "bug-resolution",
+      "href": "references/lenses/bug-resolution.md",
+      "purpose": "Reproducir y corregir una causa concreta",
+      "providers": [
+        "cognicode",
+        "delivery-first-testing",
+        "retrospective-cycle-audit"
+      ]
+    },
+    {
+      "id": "evolutionary-design",
+      "href": "references/lenses/evolutionary-design.md",
+      "purpose": "Elegir límites y diseño reversible",
+      "providers": [
+        "pure-functional-design",
+        "cognicode-diagrams",
+        "goldfish-review"
+      ]
+    },
+    {
+      "id": "refactoring",
+      "href": "references/lenses/refactoring.md",
+      "purpose": "Preservar comportamiento y reducir complejidad",
+      "providers": [
+        "pure-functional-design",
+        "cognicode",
+        "delivery-first-testing"
+      ]
+    },
+    {
+      "id": "contract-evolution",
+      "href": "references/lenses/contract-evolution.md",
+      "purpose": "Proteger consumidores, compatibilidad e invariantes",
+      "providers": [
+        "cognicode",
+        "software-knowledge",
+        "delivery-first-testing",
+        "gate-vocabulary-reachability"
+      ]
+    },
+    {
+      "id": "quality-intelligence",
+      "href": "references/lenses/quality-intelligence.md",
+      "purpose": "Contrastar riesgos y hallazgos sin gates nuevos",
+      "providers": [
+        "guard-engineering",
+        "code-quality-evidence-review",
+        "agentchanges-review"
+      ]
+    },
+    {
+      "id": "verification-delivery",
+      "href": "references/lenses/verification-delivery.md",
+      "purpose": "Verificar garantías y destino real",
+      "providers": [
+        "delivery-first-testing",
+        "pipelinek-local-ci",
+        "distribution-first-release",
+        "agent-secretless"
+      ]
+    },
+    {
+      "id": "knowledge-feedback",
+      "href": "references/lenses/knowledge-feedback.md",
+      "purpose": "Reutilizar y destilar aprendizaje durable",
+      "providers": [
+        "software-knowledge",
+        "agent-context-audit"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "intent": "feature",
+  "mode": "worker",
+  "authority": "confirmed",
+  "budget": "available",
+  "operation": "clear",
+  "context": "sufficient",
+  "change": "not-started",
+  "verification": "pending",
+  "available_skills": [
+    "cognicode",
+    "guard-engineering",
+    "delivery-first-testing"
+  ]
+}
