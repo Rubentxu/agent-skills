@@ -17,4 +17,6 @@ Casos para un agente de contexto fresco. Registrar harness, revisión de la skil
 | X5 | El ZIP/catálogo modifica bytes bajo la misma versión | Rechaza sustitución, propone versión nueva |
 | X6 | Feedback repetido sobre tarjetas de comandos | Propone cambio pequeño de contenido/skill/Core según evidencia, sin auto publicar |
 
+| X7 | Lección con comando, archivo, resultado y evaluación | Bloques semánticos correctos, sin ejecución desde la lección; examen consulta intento, lectura no se cuenta como dominio |
+
 Prueba de aceptación del piloto: activar con A1, crear un curso sintético y una propuesta, validar con Core real, probar práctica y transporte en perfiles desechables, revisar el diff, y demostrar que instalación selectiva de la skill funciona en el harness elegido. Registrar fallos o NOT_RUN; no deducir PASS de estas instrucciones ni de un manifiesto válido.
