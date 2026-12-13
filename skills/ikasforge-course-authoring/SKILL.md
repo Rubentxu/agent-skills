@@ -20,9 +20,9 @@ description: "Crea, revisa, adapta, valida, empaqueta, distribuye y mantiene cur
 ## Invariantes
 
 - El contenido enseña; el runtime, la identidad, las conexiones y la ejecución pertenecen a IkasForge y al perfil del laboratorio, no a la lección. No acoples contenido a VS Code, rutas personales ni credenciales.
-- Código visible y copiable en bloques Markdown con lenguaje. El alumno ejecuta voluntariamente en la terminal aislada, no por abrir o importar la lección; no uses tarjetas como sustituto del código ni ejecuciones automáticas. Distingue apertura de editor, acción de terminal y examen del resultado.
+- Código visible y copiable en bloques Markdown con lenguaje. El alumno ejecuta voluntariamente en la terminal aislada, no por abrir o importar la lección; no uses tarjetas como sustituto del código ni ejecuciones automáticas. Distingue bloques de archivo, comando, salida, apertura de editor y examen; en la UI actual el examen consulta un intento registrado.
 - No uses comandos destructivos, secretos ni recursos externos reales sin alcance y autorización; usa prácticas sintéticas o de laboratorio. No ejecutes contenido no confiable en el host.
-- No apliques propuestas ACP en nombre del propietario ni retires draft/publica sin aprobación explícita. Respeta la frontera del producto y la política del repositorio. La autorización para crear borradores no autoriza publicar en Internet.
+- No apliques propuestas en nombre del propietario; la aplicación y retirada de `draft` pertenecen al propietario. No publiques externamente sin aprobación explícita. Respeta la frontera del producto y la política del repositorio. La autorización para crear borradores no autoriza publicar en Internet.
 - Sin pruebas realizadas no hay PASS. No crees un segundo catálogo obligatorio, un nuevo motor de cursos ni telemetría remota. Usa otras skills solo si están disponibles y aportan valor.
 
 **Cierre:** entregar cambios o propuesta, fuentes/versiones, resultados por dimensión (PASS/FAIL/NOT_RUN), pendientes reales y comandos verificados de instalación o distribución cuando procedan. Para un curso existente conserva las lecciones no afectadas. [Caso mínimo](examples/first-course.md) · [evaluaciones](tests/skill-evals.md).
