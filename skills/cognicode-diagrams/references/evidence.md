@@ -11,7 +11,7 @@ Tras registrar cada observación útil, sincronizar el [atlas incremental](knowl
 Conservar en `~/.cognicode-diagrams/workspaces/<id>/evidence/` un `queries.json` y `claims.json` (o informe equivalente), con metadatos mínimos:
 
 - `query_id`, interfaz `cli|mcp`, versión y operación **descubierta**, `mode`, argumentos/scope, `symbol_ids` resueltos, resultado observado, error, cobertura y omisiones.
-- `basis`: workspace/revisión/dirty/snapshot **solo cuando CogniCode lo comunique**; `UNKNOWN` en caso contrario. No consultar Git por separado. La revisión concreta que se estaba mirando se declara aparte, en `repository_revision`.
+- `basis`: cadena de identidad del productor (versión y sha) **tal como la comunicó CogniCode** al recoger cada respuesta; se copia, nunca se inventa ni se lee del checkout. Es el campo que leen las proyecciones para publicar `evidence.basis.identity`: si todas las consultas que sostienen un informe declaran la misma cadena, el estado es `reported_unverified`; si ninguna la declara, `unknown`; si difieren, `conflict`. La revisión concreta que se estaba mirando se declara aparte, en `repository_revision`. No consultar Git por separado.
 - `claim_id`, tipo `entity|relation`, `symbol_id` o arista, referencia archivo:línea **devuelta por CogniCode** y `query_ids` concretos.
 - `plane` = `static|runtime|deployment`; `provenance` = `OBSERVED_CODE|INFERRED|UNKNOWN`; limitación explícita y cobertura del claim.
 - `next_question` si falta un extremo, precisión, storage, protocolo o distinción entre biblioteca/proceso.
@@ -21,7 +21,7 @@ Conservar en `~/.cognicode-diagrams/workspaces/<id>/evidence/` un `queries.json`
 Los nombres de campo de arriba están escritos como los entiende el motor, no como los entiende el contrato. El contrato tiene una forma única, y el ledger debe usarla:
 
 - El ledger **declara la versión del contrato que sigue** (`schema_version`). Declararla es una promesa: la versión dice qué forma es la que se ha escrito, y quien lo comprueba la verifica. Bajo la **versión 2** la forma es una sola y se cumple entera: una grafía antigua o un campo requerido ausente son un material que miente sobre lo que declara, y se lee como ilegible. La **versión 1** es legado: se lee con sus grafías antiguas y el desvío se informa, para no perder lo escrito antes de que la forma se fijara. Un ledger que declara otra versión es un ledger de otro contrato, y este no lo puede leer. Un ledger que no declara ninguna tampoco cumple la promesa: se puede leer, pero quien lo lea tiene que saber que no se sabe qué forma sigue.
-- Una **consulta** declara `query_id`, `mode` (`structured|symbol_context`), `status` (`ok|partial`), `source` (`cognicode`), `observation_plane` (`static`), `symbol_ids` con los símbolos que la respuesta resolvió, `relation_ids` cuando la respuesta trajo relaciones, y `reference_hits` con las filas de uso cuando la respuesta fue de usos.
+- Una **consulta** declara `query_id`, `mode` (`structured|symbol_context`), `status` (`ok|partial`), `source` (`cognicode`), `observation_plane` (`static`), `basis` cuando CogniCode comunicó su identidad, `symbol_ids` con los símbolos que la respuesta resolvió, `relation_ids` cuando la respuesta trajo relaciones, y `reference_hits` con las filas de uso cuando la respuesta fue de usos.
 - Una **afirmación** declara `claim_id`, `kind` (`entity|relation`), `provenance` (`OBSERVED_CODE|INFERRED|UNKNOWN|CODE_DOC|CURATED_INTENT`), `plane`, `coverage` (`complete|partial|unknown`) y `query_ids`. Si es una entidad, declara `symbol_id`; si es una relación, declara `relation_source` (`graph_edge|reference_link`), sus dos extremos y, según la procedencia, `relation_id` o `reference`.
 
 ### El registro, que es el único escritor
@@ -43,6 +43,7 @@ Una consulta puede declarar además estos campos opcionales, y entonces toda pro
 - `limitations`: lo que la respuesta **no** cubre. Un informe que calla el límite de su consulta exagera lo que sabe; por eso el límite viaja con la consulta hasta el lector.
 - `symbol_locations`: dónde resolvió cada símbolo. Es lo que permite separar dos símbolos homónimos que comparten nombre: el nombre no basta, la posición sí.
 - `impact`: lo que el motor declara del impacto de cambiar un símbolo (`risk_level`, `direct_dependents`, `total_impacted_symbols`, `impacted_files_count`, `affected_symbols`, `affected_files`). Es un **hecho sobre el análisis del motor**, y es transitivo: no es una arista, ni un fallo, ni una dependencia en ejecución.
+- `basis`: la identidad del motor tal como la comunicó CogniCode en esa respuesta, copiada por quien recogió la evidencia (por ejemplo `"basis": "cognicode-cli 0.101.25 sha=abc"` en el ejemplo canónico de más abajo). No es la revisión del código: eso es `repository_revision`. Una consulta sin `basis` sigue siendo válida; simplemente no aporta identidad, y una proyección sostenida solo por consultas así publica `identity: null` y `status: "unknown"`, que es declarar que no se sabe, no un defecto a rellenar.
 - `repository_revision`: la revisión del repositorio que se estaba mirando cuando se hizo esa consulta. La declara quien recogió la evidencia —el operador o el agente que corrió las consultas—; la skill no la produce, no la deduce, no la pide al checkout y no la resuelve con Git. Es opcional: una consulta que no la declara sigue siendo una consulta válida, y entonces el informe no dice nada sobre la revisión.
 
 ### La base del informe: lo que se sabe y lo que no
@@ -68,16 +69,19 @@ Este es el ejemplo canónico. Las pruebas lo ejecutan: si el ejemplo y el contra
     {"query_id": "Q-1", "mode": "structured", "status": "ok", "source": "cognicode",
      "observation_plane": "static", "symbol_ids": ["App::Entry", "App::Store"],
      "relation_ids": ["edge-1"],
+     "basis": "cognicode-cli 0.101.25 sha=abc",
      "repository_revision": "rev-abc123",
      "symbol_locations": {"App::Entry": {"path": "src/entry.rs", "line": 10},
                           "App::Store": {"path": "src/store.rs", "line": 4}},
      "limitations": ["El grafo consultado cubre el ambito declarado, no el repositorio entero."]},
     {"query_id": "Q-2", "mode": "structured", "status": "ok", "source": "cognicode",
      "observation_plane": "static", "symbol_ids": ["App::Entry", "App::Store"],
+     "basis": "cognicode-cli 0.101.25 sha=abc",
      "repository_revision": "rev-abc123",
      "reference_hits": [{"index": 0, "path": "src/entry.rs", "line": 42}]},
     {"query_id": "Q-3", "mode": "structured", "status": "partial", "source": "cognicode",
      "observation_plane": "static", "symbol_ids": ["App::Store"],
+     "basis": "cognicode-cli 0.101.25 sha=abc",
      "repository_revision": "rev-abc123",
      "impact": {"risk_level": "HIGH", "direct_dependents": 1,
                 "total_impacted_symbols": 2, "impacted_files_count": 1,
