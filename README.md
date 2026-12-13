@@ -9,6 +9,8 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 | Skill | Propósito | Estado |
 | --- | --- | --- |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
+| [`cognicode`](skills/cognicode/SKILL.md) | Contexto estructurado e impacto bajo demanda mediante capacidades CLI/MCP observadas. | Disponible (integración; UAT de agente pendiente) |
+| [`guard-engineering`](skills/guard-engineering/SKILL.md) | Asesoría arquitectónica no bloqueante, lentes de ingeniería y medición opcional de valor/coste. | Disponible (integración; UAT de agente pendiente) |
 | [`cognicode-diagrams`](skills/cognicode-diagrams/SKILL.md) | Investigación exclusivamente con CogniCode CLI/MCP, C4 y atlas HATEOAS; evolución planificada a informes agent-first, lenguaje ubicuo DDD y vistas moldables para personas y agentes. | Disponible (C4 y editorial); Report Thinking planificado |
 | [`delivery-first-testing`](skills/delivery-first-testing/SKILL.md) | Orquestación de testing orientado a valor: perfiles elegibles V0–V4, preflight, presupuesto total y reserva de entrega, corte de opcionales, adaptación a recursos, reutilización de evidencia, ejecución local con corte real, preflight declarativo y optimización de gates opt-in. | Disponible (router) |
 | [`pure-functional-design`](skills/pure-functional-design/SKILL.md) | Diseño y refactorización funcional en Rust/Kotlin: descubrimiento del dominio, ADTs, invariantes, separación de efectos, algoritmos y vertical slices mediante lentes bajo demanda. | Disponible (router + lentes Rust/Kotlin) |
@@ -54,6 +56,9 @@ npx skills add Rubentxu/agent-skill --list
 
 # Instalar solo la skill de calidad en OpenCode, en el proyecto actual
 npx skills add Rubentxu/agent-skill --skill code-quality-evidence-review --agent opencode
+
+# Contexto e informes de ingeniería (no instala los motores ni activa gates)
+npx skills add Rubentxu/agent-skills --skill cognicode --skill guard-engineering --agent opencode
 
 # Crear diagramas C4 con CogniCode CLI/MCP (futuras lentes extensibles)
 npx skills add Rubentxu/agent-skill --skill cognicode-diagrams --agent opencode
@@ -169,6 +174,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 python3 -m unittest discover -s skills/goldfish-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/code-quality-evidence-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/cognicode-diagrams/tests -p 'test_*.py'
+python3 -m unittest discover -s skills/guard-engineering/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/delivery-first-testing/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/pure-functional-design/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/distribution-first-release/tests -p 'test_*.py'

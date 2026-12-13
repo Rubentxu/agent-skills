@@ -98,3 +98,7 @@ Groma.md presenta C4/OKF, owners de ficheros, relaciones, arquitectura curada y 
 Las context capsules pueden portar IDs de decisiones/tareas y pins de origen como metadatos externos, no como evidencia de implementación. No habilitan leer código fuera de CogniCode ni evitan revalidar symbol_id. Sin mensaje original verificable, mantener UNVERIFIED; nunca inferir decisiones humanas del atlas.
 
 Si `backlog-agile-workflow` está disponible, enlazar IDs de tarea/decisión y su origen. Si no, conservar la incertidumbre sin crear otra autoridad.
+
+## Composición con las skills de contexto y asesoría
+
+Descubrir cognicode por nombre para orientación técnica cuando sea compatible con este contrato. Guard-engineering puede informar en una operación separada, no bloqueante, de alineamiento y candidatos de calidad. Ninguna alerta Guard se admite como consulta, claim, arista o evidencia arquitectónica en el ledger; no usar Guard ni otro lector para suplir capacidades CogniCode. Proyectar evolución solo con observaciones CogniCode compatibles, conservando límites de cobertura.

@@ -132,6 +132,24 @@
         "recover-task"
       ],
       "reason": "Supervisión y triage por demanda sin presumir supervisor único"
+    },
+    {
+      "id": "cognicode",
+      "intents": [
+        "refine",
+        "plan",
+        "emergent-architecture"
+      ],
+      "reason": "Considerar contexto estructurado únicamente ante incertidumbre material; no convertir su ausencia en gate."
+    },
+    {
+      "id": "guard-engineering",
+      "intents": [
+        "review",
+        "maintain",
+        "emergent-architecture"
+      ],
+      "reason": "Asesoría opcional: proponer solo hallazgos accionables y deduplicados; nunca bloquear aceptación ni crear tareas automáticamente."
     }
   ]
 }
