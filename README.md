@@ -8,6 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
+| [`ikasforge-course-authoring`](skills/ikasforge-course-authoring/SKILL.md) | Autoría, validación, empaquetado, distribución y evolución de cursos interactivos IkasForge mediante CLI/MCP y descubrimiento progresivo. | Disponible (piloto de agente pendiente) |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
 | [`cognicode`](skills/cognicode/SKILL.md) | Contexto estructurado e impacto bajo demanda mediante capacidades CLI/MCP observadas. | Disponible (integración; UAT de agente pendiente) |
 | [`guard-engineering`](skills/guard-engineering/SKILL.md) | Asesoría arquitectónica no bloqueante, lentes de ingeniería y medición opcional de valor/coste. | Disponible (integración; UAT de agente pendiente) |
@@ -119,6 +120,14 @@ Para instalar la skill de conocimiento de forma independiente:
 ```bash
 npx skills add Rubentxu/agent-skills --skill software-knowledge
 ```
+
+Para crear y distribuir cursos IkasForge:
+
+```bash
+npx skills add Rubentxu/agent-skills --skill ikasforge-course-authoring
+```
+
+La skill no instala el Core ni configura MCP. Consulta su [guía](skills/ikasforge-course-authoring/README.md).
 
 ## Estructura y convenciones
 
