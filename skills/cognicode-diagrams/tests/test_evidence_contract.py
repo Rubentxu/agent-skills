@@ -5,7 +5,9 @@ that the published contract publishes. Without it, the document and the
 code could drift apart again and nobody would notice until a ledger could
 not be read.
 """
+import contextlib
 import hashlib
+import io
 import json
 import re
 import sys
@@ -15,6 +17,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL / "scripts"))
+import c4_view
 import evidence_contract as contract
 import evidence as validator
 import workspace
@@ -470,6 +473,146 @@ class ValidatorTests(unittest.TestCase):
         self.write(*self.good())
         validator.main(["--repo", str(self.repo), "--home", str(self.home), "--check"])
         self.assertFalse((self.w / "SENTINEL_DO_NOT_READ").exists())
+
+
+class StaleC4ViewsTests(unittest.TestCase):
+    """CGH-275: a C4 view left behind by later claims has to be named.
+
+    Emitting a view is manual, so a ledger that grows after the emission
+    leaves the view speaking about material that is no longer in front
+    of the reader. `evidence.py --emit` reports each such view by name
+    and never rewrites it; a freshly emitted view reports nothing.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.repo = self.root / "code"
+        self.repo.mkdir()
+        (self.repo / "SENTINEL_DO_NOT_READ").write_text("TOP_SECRET", encoding="utf-8")
+        self.home = self.root / "home"
+        self.home.mkdir()
+        workspace.init(self.repo, home=self.home)
+        self.w = Path(workspace.inspect(self.repo, home=self.home)["workspace"])
+        self.queries = self.w / "evidence/queries.json"
+        self.claims = self.w / "evidence/claims.json"
+        self.views = self.w / "lenses/c4/views"
+        self.reports = self.w / "lenses/c4/reports"
+        self.reports.mkdir(parents=True, exist_ok=True)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def good(self):
+        return ([{"query_id": "Q-1", "mode": "structured", "status": "ok",
+                  "source": "cognicode", "observation_plane": "static",
+                  "symbol_ids": ["App::Entry"]}],
+                [{"claim_id": "C-1", "kind": "entity", "provenance": "OBSERVED_CODE",
+                  "plane": "static", "coverage": "complete", "symbol_id": "App::Entry",
+                  "query_ids": ["Q-1"]}])
+
+    def escribir_ledger(self, queries, claims):
+        self.queries.write_text(json.dumps(
+            {"schema_version": contract.CONTRACT_VERSION, "queries": queries}),
+            encoding="utf-8")
+        self.claims.write_text(json.dumps(
+            {"schema_version": contract.CONTRACT_VERSION, "claims": claims}),
+            encoding="utf-8")
+
+    def emitir_vista(self, name="prueba"):
+        seleccion = {"schema_version": 1, "lens": "c4", "question": "C2",
+                     "label": "Vista de prueba", "claim_ids": ["C-1"],
+                     "kinds": {"C-1": "component"}}
+        (self.reports / f"{name}.atlas.json").write_text(
+            json.dumps(seleccion, ensure_ascii=False, indent=2), encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = c4_view.main(["--repo", str(self.repo), "--home", str(self.home),
+                               "--view", name, "--emit"])
+        self.assertEqual(rc, 0)
+        return json.loads((self.views / f"{name}.json").read_text(encoding="utf-8"))
+
+    def evidencia_emit(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = validator.main(["--repo", str(self.repo), "--home", str(self.home),
+                                 "--emit"])
+        return rc, json.loads(out.getvalue())
+
+    def veredicto(self):
+        return json.loads((self.w / "evidence/corroboration.json").read_text(encoding="utf-8"))
+
+    def test_una_vista_recien_emitida_no_se_reporta_obsoleta(self):
+        # No false positive: the digests the view stored are the ledger's.
+        self.escribir_ledger(*self.good())
+        self.emitir_vista()
+        rc, result = self.evidencia_emit()
+        self.assertEqual(rc, 0)
+        self.assertEqual(result["stale_views"], [])
+        self.assertEqual(self.veredicto()["stale_views"], [])
+
+    def test_una_vista_queda_obsoleta_cuando_el_ledger_cambia_despues(self):
+        self.escribir_ledger(*self.good())
+        vista = self.emitir_vista()
+        antes = (self.views / "prueba.json").read_bytes()
+        # A claim recorded after the emission: this is the retrospective
+        # that left five views behind with nobody warned.
+        queries, claims = self.good()
+        claims.append({"claim_id": "C-2", "kind": "entity",
+                       "provenance": "OBSERVED_CODE", "plane": "static",
+                       "coverage": "complete", "symbol_id": "App::Entry",
+                       "query_ids": ["Q-1"]})
+        self.escribir_ledger(queries, claims)
+        rc, result = self.evidencia_emit()
+        self.assertEqual(rc, 0)
+        stale = result["stale_views"]
+        self.assertEqual(len(stale), 1)
+        self.assertEqual(stale[0]["view"], "prueba")
+        self.assertEqual(stale[0]["path"], "lenses/c4/views/prueba.json")
+        differing = stale[0]["inputs"]
+        self.assertEqual([d["path"] for d in differing], ["evidence/claims.json"])
+        self.assertEqual(differing[0]["stored"], vista["inputs"]["evidence/claims.json"])
+        self.assertEqual(differing[0]["current"],
+                         hashlib.sha256(self.claims.read_bytes()).hexdigest())
+        self.assertNotEqual(differing[0]["stored"], differing[0]["current"])
+        # Reported, never rewritten: the view on disk is untouched, and
+        # the report travels in the published verdict too.
+        self.assertEqual((self.views / "prueba.json").read_bytes(), antes)
+        self.assertEqual(self.veredicto()["stale_views"], stale)
+
+    def test_sin_vistas_no_hay_obsoletas_que_reportar(self):
+        self.escribir_ledger(*self.good())
+        rc, result = self.evidencia_emit()
+        self.assertEqual(rc, 0)
+        self.assertEqual(result["stale_views"], [])
+
+    def test_un_json_ajeno_en_el_directorio_de_vistas_no_es_una_vista(self):
+        # Only a view this skill emitted can go stale: a foreign JSON in
+        # the same directory carries no digests of this skill to compare.
+        self.escribir_ledger(*self.good())
+        self.emitir_vista()
+        (self.views / "ajeno.json").write_text(json.dumps({
+            "generator": "someone-else", "view": "ajeno",
+            "inputs": {"evidence/claims.json": "0" * 64,
+                       "evidence/queries.json": "1" * 64}}), encoding="utf-8")
+        rc, result = self.evidencia_emit()
+        self.assertEqual(rc, 0)
+        self.assertEqual(result["stale_views"], [])
+
+    def test_una_vista_sin_digests_guardados_se_reporta_obsoleta(self):
+        # A view that declares no origin cannot prove it speaks about
+        # this ledger: both inputs differ, with nothing stored.
+        self.escribir_ledger(*self.good())
+        self.views.mkdir(parents=True, exist_ok=True)
+        (self.views / "prueba.json").write_text(json.dumps({
+            "generator": validator.VIEW_GENERATOR, "view": "prueba"}), encoding="utf-8")
+        rc, result = self.evidencia_emit()
+        self.assertEqual(rc, 0)
+        stale = result["stale_views"]
+        self.assertEqual(len(stale), 1)
+        self.assertEqual(stale[0]["view"], "prueba")
+        self.assertEqual([d["path"] for d in stale[0]["inputs"]],
+                         ["evidence/claims.json", "evidence/queries.json"])
+        self.assertTrue(all(d["stored"] is None for d in stale[0]["inputs"]))
 
 
 if __name__ == "__main__":
