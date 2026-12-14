@@ -280,17 +280,24 @@ def reference_corroborated(claim: dict, queries: dict[str, dict]) -> bool:
             continue
         # The row exists in the answer. The endpoints still have to be
         # resolved symbols seen by a structured query of the same question.
+        # "The same question" is the claim's cited set, not one query: a
+        # get-symbol-code answer resolves the origin and a find-usages
+        # answer resolves the target, and neither lists the other side.
+        # Requiring co-occurrence in a single symbol_ids left a true claim
+        # uncorroborated although every cited query resolved its endpoint
+        # and the row matched exactly (platform ledger C-20, CGH-262).
         endpoints = [claim.get("from_symbol"), claim.get("to_symbol")]
         if not all(isinstance(symbol, str) and symbol for symbol in endpoints):
             return False
+        resolved: set[str] = set()
         for other in claim.get("query_ids", []):
             if not isinstance(other, str) or other not in queries:
                 continue
             symbols = queries[other].get("symbol_ids")
             if not isinstance(symbols, list):
                 continue
-            if all(symbol in symbols for symbol in endpoints):
-                return True
+            resolved.update(symbol for symbol in symbols if isinstance(symbol, str))
+        return all(symbol in resolved for symbol in endpoints)
     return False
 
 
