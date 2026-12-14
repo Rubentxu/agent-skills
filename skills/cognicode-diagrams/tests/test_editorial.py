@@ -80,6 +80,56 @@ class EditorialTests(unittest.TestCase):
         self.assertNotIn("![context.editorial.html]", nav)
         self.assertEqual(atlas.check(self.repo, home=self.home)["status"], "CURRENT")
 
+    def _long_id_fixture(self, with_locations=True):
+        long_a = ("/home/rdcabrera/Proyectos/labs/pipeline-kotlin/pipelinek/"
+                  "pipeline-application/src/main/kotlin/dev/rubentxu/pipeline/v2/"
+                  "application/Main.kt:main:113")
+        long_b = ("/home/rdcabrera/Proyectos/labs/pipelinek-fabric/worker/process/"
+                  "src/main/kotlin/io/jenkins/pipelinek/fabric/worker/process/"
+                  "WorkerMain.kt:main:118")
+        self.assertGreater(len(long_a), 94)
+        locations = {}
+        if with_locations:
+            locations = {
+                long_a: {"path": "pipelinek/pipeline-application/src/main/kotlin/"
+                                 "dev/rubentxu/pipeline/v2/application/Main.kt", "line": 114},
+                long_b: {"path": "worker/process/src/main/kotlin/io/jenkins/"
+                                 "pipelinek/fabric/worker/process/WorkerMain.kt", "line": 119},
+            }
+        self.queries.write_text(json.dumps([{
+            "query_id": "Q-1", "mode": "structured", "status": "ok",
+            "observation_plane": "static", "symbol_ids": [long_a, long_b],
+            "symbol_locations": locations,
+        }]), encoding="utf-8")
+        self.claims.write_text(json.dumps([
+            {"claim_id": "C-1", "kind": "entity", "provenance": "OBSERVED_CODE",
+             "symbol_id": long_a, "category": "surface", "coverage": "complete",
+             "query_ids": ["Q-1"], "plane": "static"},
+            {"claim_id": "C-2", "kind": "entity", "provenance": "OBSERVED_CODE",
+             "symbol_id": long_b, "category": "surface", "coverage": "partial",
+             "query_ids": ["Q-1"], "plane": "static"},
+        ]), encoding="utf-8")
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["claim_ids"] = ["C-1", "C-2"]
+        self.report.write_text(json.dumps(report), encoding="utf-8")
+        return long_a, long_b
+
+    def test_long_symbol_id_gets_short_visible_label_from_location(self):
+        long_a, long_b = self._long_id_fixture(with_locations=True)
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        html = Path(out["html"]).read_text(encoding="utf-8")
+        self.assertIn("v2/application/Main.kt · main", svg)
+        self.assertIn("process/WorkerMain.kt · main", svg)
+        # El id tecnico completo permanece en tooltip y tabla.
+        self.assertIn(long_a, html)
+        self.assertIn(long_b, html)
+
+    def test_long_symbol_id_without_location_still_fails_closed(self):
+        self._long_id_fixture(with_locations=False)
+        with self.assertRaisesRegex(editorial.EditorialError, "symbol label too long"):
+            editorial.render(self.repo, "context", home=self.home)
+
     def test_query_id_alone_does_not_prove_a_structural_edge(self):
         claims = json.loads(self.claims.read_text(encoding="utf-8"))
         claims[-1]["relation_id"] = "invented-edge"
