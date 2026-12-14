@@ -54,6 +54,27 @@ class EditorialTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_title_lines_break_at_separators_not_mid_word(self):
+        # CGH-274: long path-like labels wrap after '/' or '·', never mid-word.
+        label = "workersession/WorkerChannel.kt · decodeTrustAnchor"
+        lines = editorial.title_lines(label)
+        self.assertGreater(len(lines), 1)
+        for line in lines:
+            self.assertLessEqual(len(line), 47)
+        self.assertIn("decodeTrustAnchor", lines[-1])
+        joined = " ".join(lines)
+        self.assertIn("WorkerChannel.kt", joined)
+
+    def test_no_relations_table_when_view_has_no_edges(self):
+        # CGH-274: a view without demonstrated relations omits the table.
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["claim_ids"] = ["C-1", "C-2"]
+        self.report.write_text(json.dumps(report), encoding="utf-8")
+        out = editorial.render(self.repo, "context", home=self.home)
+        html = Path(out["html"]).read_text(encoding="utf-8")
+        self.assertNotIn("Relaciones demostradas en la vista", html)
+        self.assertIn("Evidencia de componentes", html)
+
     def test_renders_html_svg_and_is_integrated_in_existing_atlas(self):
         out = editorial.render(self.repo, "context", home=self.home)
         self.assertEqual(out["coverage"], "PARTIAL / UNKNOWN COVERAGE")

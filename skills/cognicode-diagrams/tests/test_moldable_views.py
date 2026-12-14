@@ -58,6 +58,29 @@ class MoldableNavigationTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_unmapped_heading_uses_short_label_keeping_identity_visible(self):
+        # CGH-274: without an accepted term, H1 shows the short derived label;
+        # the full technical identity remains visible in the body.
+        symbol = ("/home/someone/labs/pipelinek-fabric/worker/process/src/main/kotlin/"
+                  "io/jenkins/pipelinek/fabric/worker/process/WorkerMain.kt:main:118")
+        short = moldable._short_symbol_label(symbol)
+        self.assertEqual(short, "worker/process/WorkerMain.kt · main")
+        self.assertLess(len(short), 70)
+        self.assertTrue(short.endswith("· main"))
+        data = {
+            "language": {"label": symbol, "status": "unmapped", "context_id": None,
+                         "definition": None, "definition_authority": "none",
+                         "alternative_contexts": []},
+            "target": {"kind": "symbol", "symbol_id": symbol, "context_id": None},
+            "reports": [], "views": [], "next": [],
+            "evidence": {"claim_ids": ["C-1"], "query_ids": ["Q-1"],
+                         "coverage": "partial",
+                         "basis": {"status": "reported_unverified"}},
+        }
+        page = moldable.html_page(data, self.w / "navigation" / "x.html", self.w)
+        self.assertIn(f"<h1>{short}</h1>", page)
+        self.assertIn(symbol, page)  # technical identity still visible
+
     def test_available_links_from_same_evidence_and_no_checkout_read(self):
         self.assertEqual(moldable.build(self.repo, "App::Entry", home=self.home, check=True)["reports"], 0)
         self.assertFalse((self.w / "navigation").exists())

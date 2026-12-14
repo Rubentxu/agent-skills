@@ -207,6 +207,17 @@ def derive(workspace_dir: Path, view: str) -> dict:
         sitio = _location_of(claim, queries, symbol)
         if sitio is not None and "location" not in elemento:
             elemento["location"] = sitio
+        # CGH-274: additive short label for visual sources (directory tail +
+        # symbol name); "label"/"id" keep the full technical identity.
+        if "short_label" not in elemento:
+            segs = symbol.rsplit(":", 2)
+            name = segs[-2] if len(segs) == 3 and segs[-1].lstrip("-").isdigit() else None
+            origin = sitio.get("path") if sitio else (segs[0] if name else None)
+            if name and origin:
+                tail = "/".join([p for p in str(origin).split("/") if p][-3:])
+                short = f"{tail} · {name}" if tail else name
+                if short != symbol:
+                    elemento["short_label"] = short
 
     # Segunda pasada: las relaciones. Solo aristas corroboradas del grafo;
     # una referencia localizada nunca lo es.

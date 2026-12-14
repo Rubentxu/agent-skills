@@ -74,11 +74,31 @@ def plain(value, field: str) -> str:
 
 
 def title_lines(value: str) -> list[str]:
-    """Wrap, never silently erase a long symbol identity."""
-    parts = [value[i:i + 47] for i in range(0, len(value), 47)]
-    if len(parts) > 2:
+    """Wrap at separators, never silently erase a long symbol identity.
+
+    CGH-274: path-like labels break after '/', '·' or a space instead of
+    splitting a word mid-way. A separator-free token longer than the budget
+    is still hard-split, because there is no other honest break.
+    """
+    budget = 47
+    lines: list[str] = []
+    start = 0
+    while len(value) - start > budget:
+        window = value[start:start + budget + 1]
+        cut = max(window.rfind(c) for c in "/· ")
+        cut = cut + 1 if cut > 0 else budget
+        line = value[start:start + cut].rstrip()
+        if line:
+            lines.append(line)
+        start += cut
+        while start < len(value) and value[start] == " ":
+            start += 1
+    tail = value[start:].strip()
+    if tail:
+        lines.append(tail)
+    if len(lines) > 2:
         raise EditorialError("symbol label too long for editorial view; make a narrower view")
-    return parts
+    return lines or [value]
 
 
 def _derived_labels(nodes: list, query_by_id: dict) -> None:
@@ -418,6 +438,13 @@ def draw(label: str, nodes: list, edges: list, status: str,
         f'<tr><td>{esc(e["src"])}</td><td>{esc(e["kind"])}</td><td>{esc(e["dst"])}</td>'
         f'<td><code>{esc(e["id"])}</code> · {esc(e["coverage"])}</td></tr>' for e in edges
     )
+    # CGH-274: a view with no demonstrated relations shows no relations table,
+    # never an empty header skeleton.
+    relations_html = (
+        '<h2>Relaciones demostradas en la vista</h2>\n'
+        '<table><thead><tr><th>Origen</th><th>Relación</th><th>Destino</th><th>Evidencia</th></tr></thead>\n'
+        f'<tbody>{rows}</tbody></table>\n' if edges else ""
+    )
     node_rows = "".join(
         f'<tr><td><code>{esc(n["symbol"])}</code></td>'
         f'<td>{esc(terms.get(n["symbol"], {}).get("label", "Sin término compartido"))}'
@@ -440,9 +467,7 @@ h2{{font-size:18px}}table{{border-collapse:collapse;width:100%;table-layout:fixe
 td,th{{border-bottom:1px solid #d5d5d0;padding:10px;text-align:left;overflow-wrap:anywhere}}
 small{{color:{colors["muted"]}}}@media print{{.diagram{{overflow:visible}}.diagram svg{{min-width:0;width:100%;height:auto}}}}</style>
 </head><body><main><div class="diagram">{svg}</div>
-<h2>Relaciones demostradas en la vista</h2>
-<table><thead><tr><th>Origen</th><th>Relación</th><th>Destino</th><th>Evidencia</th></tr></thead>
-<tbody>{rows}</tbody></table>
+{relations_html}
 <h2>Evidencia de componentes</h2>
 <table><thead><tr><th>Símbolo técnico</th><th>Nombre común y ficha</th><th>Claim</th><th>Consultas CogniCode</th><th>Cobertura</th></tr></thead>
 <tbody>{node_rows}</tbody></table>
