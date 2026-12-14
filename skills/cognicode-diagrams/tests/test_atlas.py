@@ -364,11 +364,16 @@ class AtlasTests(unittest.TestCase):
     def test_html_render_native_fake_markmap_and_no_network(self):
         atlas.build(self.repo,home=self.home)
         fake=subprocess.CompletedProcess(args=['markmap'],returncode=0,stdout='',stderr='')
+        seen=[]
         def run(cmd):
+            seen.append(list(cmd))
             Path(cmd[-1]).write_text('<html><script>hi</script></html>')
             return fake
         with patch.object(render_markmap.shutil,'which',return_value='/usr/bin/markmap'),patch.object(render_markmap,'_run',side_effect=run):
             r=render_markmap.render(self.repo,home=self.home,engine='native')
+        # CGH-273: current @markmap/cli rejects --offline; native writes offline HTML by default.
+        self.assertEqual(len(seen),1)
+        self.assertNotIn('--offline',seen[0])
         self.assertEqual(r['status'],'RENDERED_NOT_VISUALLY_REVIEWED')
         self.assertTrue(Path(r['html']).read_text().startswith('<!-- cognicode-diagrams markmap -->'))
         self.assertEqual(Path(r['html']).stat().st_mode & 0o777, 0o644)

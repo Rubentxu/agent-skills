@@ -60,7 +60,9 @@ def render(repo: Path, *, engine: str = "podman", image: str = CONTAINER_IMAGE,
             binary = shutil.which("markmap")
             if binary is None:
                 raise RenderError("markmap-cli no está instalado; no se instala automáticamente")
-            cmd = [binary, str(nav / "atlas.md"), "--offline", "--no-open", "--output", str(temp)]
+            # Current @markmap/cli writes one offline HTML file by default and
+            # rejects --offline (CGH-273); the native engine never uses network.
+            cmd = [binary, str(nav / "atlas.md"), "--no-open", "--output", str(temp)]
         else:
             binary = shutil.which(engine)
             if not binary:
