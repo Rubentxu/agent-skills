@@ -225,10 +225,29 @@ def project(root: Path, symbol: str, context: str | None = None) -> dict:
     }
 
 
+def _short_symbol_label(symbol: str) -> str:
+    """Visible short label for a path-like symbol id (CGH-274).
+
+    Mirrors the editorial derivation: path tail plus symbol name, taken from
+    the id itself (`path:name:line`). The full technical identity stays
+    visible in the page body; only the heading is shortened.
+    """
+    segs = symbol.rsplit(":", 2)
+    if len(segs) != 3 or not segs[-1].lstrip("-").isdigit():
+        return symbol
+    parts = [p for p in segs[0].split("/") if p]
+    tail = "/".join(parts[-3:])
+    return f"{tail} · {segs[1]}" if tail else segs[1]
+
+
 def html_page(data: dict, dest: Path, root: Path) -> str:
     esc = lambda value: escape(str(value), quote=True)
     lang = data["language"]
     symbol = data["target"]["symbol_id"]
+    # CGH-274: without an accepted term the label is the full symbol id;
+    # title the page with its short form instead of overflowing the viewport.
+    heading = lang["label"] if len(lang["label"]) <= 70 and lang["label"] != symbol \
+        else _short_symbol_label(symbol)
     candidates = lang.get("alternative_contexts", [])
     def link(rel: str, label: str, target: Path) -> str:
         return '<li><a rel="noopener" href="' + esc(_href(target, dest, root)) + '">' + esc(label) + '</a> <small>(' + esc(rel) + ')</small></li>'
@@ -253,14 +272,14 @@ def html_page(data: dict, dest: Path, root: Path) -> str:
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{esc(lang["label"])} — conocimiento moldable</title>
+<title>{esc(heading)} — conocimiento moldable</title>
 <style>body{{margin:0;background:#faf9f6;color:#202b39;font:16px/1.55 system-ui,sans-serif}}
 main{{max-width:780px;margin:auto;padding:26px}}
 section{{border:1px solid #b0bac6;background:#fff;border-radius:10px;padding:18px;margin:18px 0}}
 a{{color:#164ea4}}li{{margin:9px 0;overflow-wrap:anywhere}}
-code{{overflow-wrap:anywhere}}small{{color:#46566a}}h1{{line-height:1.2}}</style>
+code{{overflow-wrap:anywhere}}small{{color:#46566a}}h1{{line-height:1.2;overflow-wrap:anywhere}}</style>
 </head><body><main><header><small>CogniCode · misma evidencia, varias perspectivas</small>
-<h1>{esc(lang["label"])}{esc(term_status)}</h1>
+<h1>{esc(heading)}{esc(term_status)}</h1>
 <p>Identidad técnica: <code>{esc(symbol)}</code></p>
 <p>Contexto: {esc(lang["context_id"] or "no identificado")}</p>
 <p>{esc(lang.get("definition") or "No hay definición de dominio aceptada. No deducir responsabilidades por el nombre.")}</p>
