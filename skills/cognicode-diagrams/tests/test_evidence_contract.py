@@ -53,6 +53,60 @@ class ContractShapeTests(unittest.TestCase):
         self.assertTrue(contract.reference_corroborated(relation, queries))
         self.assertEqual(contract.verdict(relation, queries)[0], contract.CORROBORATED)
 
+    def test_la_referencia_corrobora_con_extremos_en_consultas_distintas_citadas(self):
+        # CGH-262: the origin is resolved by a get-symbol-code query and the
+        # target by a find-usages query; neither lists the other endpoint.
+        # Cited together, with the exact row in the usage answer, the
+        # reference is corroborated — and still never an edge.
+        queries = contract.index_queries([
+            {"query_id": "Q-1", "mode": "structured", "status": "ok",
+             "source": "cognicode", "observation_plane": "static",
+             "symbol_ids": ["A::run"]},
+            {"query_id": "Q-2", "mode": "structured", "status": "ok",
+             "source": "cognicode", "observation_plane": "static",
+             "symbol_ids": ["B::save"],
+             "reference_hits": [{"index": 3, "path": "src/a.rs", "line": 18}]},
+        ])
+        claim = {
+            "claim_id": "R-1", "kind": "relation", "provenance": "OBSERVED_CODE",
+            "plane": "static", "coverage": "partial",
+            "relation_source": "reference_link",
+            "from_symbol": "A::run", "to_symbol": "B::save",
+            "query_ids": ["Q-1", "Q-2"],
+            "reference": {"query_id": "Q-2", "index": 3, "path": "src/a.rs", "line": 18},
+        }
+        self.assertTrue(contract.reference_corroborated(claim, queries))
+        self.assertEqual(contract.verdict(claim, queries)[0], contract.CORROBORATED)
+        self.assertFalse(contract.corroborated(claim, queries),
+                         "corroborar por union de extremos no convierte la referencia en arista")
+
+    def test_un_extremo_solo_en_una_consulta_no_citada_no_corrobora(self):
+        # The union is over the claim's cited queries only: an endpoint
+        # resolved solely by some other query in the ledger proves nothing
+        # for this claim.
+        claim = {
+            "claim_id": "R-1", "kind": "relation", "provenance": "OBSERVED_CODE",
+            "plane": "static", "coverage": "partial",
+            "relation_source": "reference_link",
+            "from_symbol": "A::run", "to_symbol": "B::save",
+            "query_ids": ["Q-1", "Q-2"],
+            "reference": {"query_id": "Q-2", "index": 3, "path": "src/a.rs", "line": 18},
+        }
+        # Neither cited query resolves B::save (Q-9 does, but is not cited).
+        queries = contract.index_queries([
+            {"query_id": "Q-1", "mode": "structured", "status": "ok",
+             "source": "cognicode", "observation_plane": "static",
+             "symbol_ids": ["A::run"]},
+            {"query_id": "Q-2", "mode": "structured", "status": "ok",
+             "source": "cognicode", "observation_plane": "static",
+             "symbol_ids": ["C::other"],
+             "reference_hits": [{"index": 3, "path": "src/a.rs", "line": 18}]},
+            {"query_id": "Q-9", "mode": "structured", "status": "ok",
+             "source": "cognicode", "observation_plane": "static",
+             "symbol_ids": ["B::save"]},
+        ])
+        self.assertFalse(contract.reference_corroborated(claim, queries))
+
     def test_una_referencia_nunca_se_eleva_a_arista(self):
         example = canonical_example("evidence-reference-links.md")
         queries = contract.index_queries(example["queries"])
