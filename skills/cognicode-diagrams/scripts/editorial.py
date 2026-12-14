@@ -81,6 +81,47 @@ def title_lines(value: str) -> list[str]:
     return parts
 
 
+def _derived_labels(nodes: list, query_by_id: dict) -> None:
+    """Short visible labels for over-long symbol ids, from recorded positions.
+
+    CogniCode 0.109 emits absolute-path symbol ids (~150 chars) that exceed
+    the two-line budget of title_lines. When a corroborating query recorded
+    where the symbol lives, the visible label becomes the path tail plus the
+    symbol name; the technical id stays untouched in tooltip, data attributes
+    and the evidence table. Without a recorded position nothing is invented:
+    the node keeps its id and title_lines keeps failing closed.
+    """
+    for n in nodes:
+        symbol = n["symbol"]
+        if len(symbol) <= 94:
+            continue
+        loc = None
+        for qid in n["queries"]:
+            locs = query_by_id.get(qid, {}).get("symbol_locations") or {}
+            cand = locs.get(symbol)
+            if isinstance(cand, dict) and cand.get("path"):
+                loc = cand
+                break
+        if loc is None:
+            continue
+        parts = [p for p in str(loc["path"]).split("/") if p]
+        segs = symbol.rsplit(":", 2)
+        name = segs[-2] if len(segs) == 3 and segs[-1].lstrip("-").isdigit() else segs[-1]
+        tail = "/".join(parts[-3:]) if parts else ""
+        derived = f"{tail} · {name}" if tail else name
+        if derived and len(derived) <= 94:
+            n["label"] = derived
+    seen: dict[str, int] = {}
+    for n in nodes:
+        lab = n.get("label")
+        if lab:
+            seen[lab] = seen.get(lab, 0) + 1
+    for n in nodes:
+        lab = n.get("label")
+        if lab and seen.get(lab, 0) > 1:
+            n["label"] = f"{lab} ({n['id']})"
+
+
 def profile_colors(home: Path, profile: str) -> dict[str, str]:
     """Load optional user-owned presentation tokens; never touch a checkout."""
     if not VIEW_ID.fullmatch(profile):
@@ -228,6 +269,7 @@ def model(workspace: Path, view_id: str) -> tuple[str, list, list, str]:
         incident[edge["dst"]].append(i)
     if any(len(v) > 5 for v in incident.values()):
         raise EditorialError("more than 5 ports on one node; split the view")
+    _derived_labels(nodes, query_by_id)
     return label, sorted(nodes, key=lambda n: n["symbol"]), edges, status
 
 
@@ -316,7 +358,7 @@ def draw(label: str, nodes: list, edges: list, status: str,
     for i, n in enumerate(nodes):
         y = positions[n["symbol"]]
         shared = terms.get(n["symbol"], {})
-        visible_name = shared.get("label", n["symbol"])
+        visible_name = shared.get("label") or n.get("label") or n["symbol"]
         text = "".join(f'<text class="node-name" x="{NODE_X + 18}" y="{y + 29 + j * 18}">{esc(line)}</text>'
                        for j, line in enumerate(title_lines(visible_name)))
         if pattern == "dependencies":
