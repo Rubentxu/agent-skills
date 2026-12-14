@@ -20,6 +20,17 @@ it into the view is not dropped: it is published as a hole with its
 reason, because a hole with its reason is information and a silent
 omission is not.
 
+Test origin is a selection opt-in: with `"exclude_test_origin": true`
+in the selection manifest, elements and relations whose symbol
+resolves to a test-looking path are excluded and published as holes
+with the reason instead of being drawn. Without the opt-in the view
+is exactly as before. The detection is a documented path heuristic
+over evidence already in the ledger (the corroborating queries'
+`symbol_locations` and the path a symbol id itself carries), never a
+new query: a `tests`/`test`/`__tests__` path segment, or a segment
+named `test_*` / `*_test` / `*_tests`. A symbol with no path evidence
+is never classified, because absent evidence is not test evidence.
+
 Never reads the checkout: it only reads the derived workspace under HOME.
 """
 from __future__ import annotations
@@ -27,6 +38,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -109,6 +121,11 @@ def load_selection(workspace_dir: Path, view: str) -> dict:
                 f"la clase de '{cid}' es '{kind}', que no es del vocabulario: "
                 f"{', '.join(C4_KINDS)}"
             )
+    # Opt-in, validado como el resto de la seleccion: presente y no
+    # booleano es una seleccion que miente sobre lo que pide. Ausente
+    # (o falso) es el comportamiento de siempre.
+    if not isinstance(seleccion.get("exclude_test_origin", False), bool):
+        raise ViewError("exclude_test_origin debe ser verdadero o falso")
     return seleccion
 
 
@@ -145,6 +162,57 @@ def _location_of(claim: dict, queries: dict[str, dict], symbol: str) -> dict | N
     return None
 
 
+# Origen test: una heuristica de ruta sobre evidencia ya presente en
+# el ledger, declarada como tal. Nunca una consulta nueva y nunca una
+# certeza: `tests/` es convencion de repositorio en muchos ecosistemas
+# (el caso que motiva esto: un trazo de `main` hacia
+# `crates/hodei-hub/tests/manifest_fragments.rs`), y `test_*`/`*_test`
+# lo es en otros. Un limite de segmento evita falsos amigos: ni
+# `contest` ni `latest` contienen el marcador como segmento.
+_TEST_SEGMENTS = ("test", "tests", "__tests__")
+
+# La ruta que el propio identificador del simbolo puede llevar delante
+# (`crates/x/tests/foo.rs:clone:7`): la carrera inicial con barras
+# hasta el primer `:`, que es donde el identificador deja la ruta.
+_PATH_IN_SYMBOL = re.compile(r"^([^\s:]+(?:/[^\s:]+)+)")
+
+
+def _is_test_path(path: str) -> bool:
+    """Whether a path looks like test origin, by segment convention."""
+    for segment in str(path).replace("\\", "/").split("/"):
+        if not segment:
+            continue
+        stem = segment.rsplit(".", 1)[0] if "." in segment else segment
+        if segment in _TEST_SEGMENTS or stem in _TEST_SEGMENTS:
+            return True
+        if (stem.startswith("test_") or stem.endswith("_test")
+                or stem.endswith("_tests")):
+            return True
+    return False
+
+
+def _symbol_path_hint(symbol) -> str | None:
+    """The path a symbol id itself carries, when it carries one."""
+    if not isinstance(symbol, str) or "/" not in symbol:
+        return None
+    match = _PATH_IN_SYMBOL.match(symbol)
+    return match.group(1) if match else None
+
+
+def _test_origin_path(symbol, path: str | None = None) -> str | None:
+    """The test-looking path of a symbol, or None when none is seen.
+
+    The resolved location wins; the symbol id's own path is the
+    fallback. No path evidence at all is no classification.
+    """
+    if path and _is_test_path(path):
+        return str(path)
+    hint = _symbol_path_hint(symbol)
+    if hint and _is_test_path(hint):
+        return hint
+    return None
+
+
 def derive(workspace_dir: Path, view: str) -> dict:
     """Derive the view of one selection from the ledger of the workspace."""
     validator._no_symlinks(workspace_dir)
@@ -164,6 +232,7 @@ def derive(workspace_dir: Path, view: str) -> dict:
         raise ViewError("el ledger no se puede leer con este contrato: " + "; ".join(gaps))
     queries = contract.index_queries(queries_raw)
     claims = contract.index_claims(claims_raw)
+    excluir_test = seleccion.get("exclude_test_origin") is True
 
     # Primera pasada: las entidades. Un elemento es un simbolo; las
     # afirmaciones que lo corroboran se agrupan en el.
@@ -195,6 +264,17 @@ def derive(workspace_dir: Path, view: str) -> dict:
             })
             continue
         symbol = claim["symbol_id"]
+        sitio = _location_of(claim, queries, symbol)
+        if excluir_test:
+            origen = _test_origin_path(
+                symbol, sitio.get("path") if sitio is not None else None)
+            if origen is not None:
+                huecos.append({
+                    "claim_id": cid,
+                    "reason": "origen test excluido por la seleccion "
+                              f"(heuristica de ruta: {origen})",
+                })
+                continue
         elemento = elementos.get(symbol)
         if elemento is None:
             elemento = {"id": symbol, "kind": kind, "label": symbol,
@@ -204,7 +284,6 @@ def derive(workspace_dir: Path, view: str) -> dict:
             elemento["coverage"] = _coverage_of(
                 [elemento["coverage"], claim.get("coverage", "unknown")])
         elemento["claim_ids"].append(cid)
-        sitio = _location_of(claim, queries, symbol)
         if sitio is not None and "location" not in elemento:
             elemento["location"] = sitio
         # CGH-274: additive short label for visual sources (directory tail +
@@ -246,6 +325,27 @@ def derive(workspace_dir: Path, view: str) -> dict:
             huecos.append({"claim_id": cid,
                            "reason": "un bucle sobre el mismo elemento no es una relacion de la vista"})
             continue
+        if excluir_test:
+            # Antes que el extremo ausente: si el extremo falta porque
+            # su origen es test y la seleccion lo excluye, el motivo
+            # es ese, no una ausencia generica.
+            test_extremos = []
+            for extremo in (src, dst):
+                elemento = elementos.get(extremo) if isinstance(extremo, str) else None
+                sitio = elemento.get("location") if elemento is not None else None
+                if sitio is None and isinstance(extremo, str):
+                    sitio = _location_of(claim, queries, extremo)
+                origen = _test_origin_path(
+                    extremo, sitio.get("path") if isinstance(sitio, dict) else None)
+                if origen is not None:
+                    test_extremos.append(f"{extremo} ({origen})")
+            if test_extremos:
+                huecos.append({
+                    "claim_id": cid,
+                    "reason": "un extremo es de origen test excluido por "
+                              "la seleccion: " + ", ".join(test_extremos),
+                })
+                continue
         ausentes = [extremo for extremo in (src, dst) if extremo not in elementos]
         if ausentes:
             huecos.append({
@@ -325,6 +425,10 @@ def derive(workspace_dir: Path, view: str) -> dict:
     plano = _plane_of(llegaron)
     if plano is not None:
         vista["plane"] = plano
+    if excluir_test:
+        # La vista declara la exclusion que aplico; sin el opt-in el
+        # campo no existe y la vista es la de siempre, byte a byte.
+        vista["exclude_test_origin"] = True
     return vista
 
 

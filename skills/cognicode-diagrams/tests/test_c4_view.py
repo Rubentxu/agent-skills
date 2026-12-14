@@ -240,6 +240,102 @@ class C4ViewTests(unittest.TestCase):
         vista = c4_view.derive(self.w, "prueba")
         self.assertEqual(vista["elements"], [])
 
+    # -- test origin (CGH-279) ----------------------------------------------
+
+    TEST_SYMBOL = "crates/hodei-hub/tests/manifest_fragments.rs:clone:7"
+
+    def _mezcla_produccion_y_test(self):
+        """Mixed fixture: production symbols plus test-origin ones.
+
+        The test clone mirrors the Hodei evidence (a trace of production
+        code landing in `crates/hodei-hub/tests/...`); `App::Helper`
+        carries no path in its id, so only its resolved location
+        (`src/helper_test.rs`) can classify it.
+        """
+        ubicaciones = {
+            "App::Entry": {"path": "src/entry.rs", "line": 10},
+            "App::Store": {"path": "src/store.rs", "line": 3},
+            "App::Helper": {"path": "src/helper_test.rs", "line": 5},
+            self.TEST_SYMBOL: {"path": "crates/hodei-hub/tests/manifest_fragments.rs",
+                               "line": 7},
+        }
+        todos = ["App::Entry", "App::Store", "App::Helper", self.TEST_SYMBOL]
+        self.escribir_ledger(
+            [self.consulta(symbol_ids=todos, symbol_locations=ubicaciones),
+             self.consulta(qid="Q-2", symbol_ids=todos,
+                           symbol_locations=ubicaciones,
+                           relation_ids=["edge-1", "edge-2"])],
+            [self.entidad(),
+             self.entidad(cid="C-2", symbol="App::Store"),
+             self.entidad(cid="C-3", symbol=self.TEST_SYMBOL),
+             self.entidad(cid="C-4", symbol="App::Helper"),
+             self.arista(),
+             self.arista(cid="R-2", dst=self.TEST_SYMBOL,
+                         relation_id="edge-2")])
+        return (["C-1", "C-2", "C-3", "C-4", "R-1", "R-2"],
+                {"C-1": "component", "C-2": "component",
+                 "C-3": "component", "C-4": "component"})
+
+    def test_sin_exclusion_el_origen_test_se_dibuja_como_siempre(self):
+        ids, kinds = self._mezcla_produccion_y_test()
+        self.seleccion(ids, kinds)
+        self.assertEqual(self.derivar(), 0)
+        vista = c4_view.derive(self.w, "prueba")
+        self.assertEqual({e["id"] for e in vista["elements"]},
+                         {"App::Entry", "App::Store", "App::Helper",
+                          self.TEST_SYMBOL})
+        self.assertEqual(len(vista["relations"]), 2)
+        self.assertEqual(vista["holes"], [])
+        self.assertNotIn("exclude_test_origin", vista)
+
+    def test_la_exclusion_publica_cada_exclusion_como_hueco_con_motivo(self):
+        ids, kinds = self._mezcla_produccion_y_test()
+        self.seleccion(ids, kinds, exclude_test_origin=True)
+        self.assertEqual(self.derivar(), 0)
+        vista = c4_view.derive(self.w, "prueba")
+        self.assertEqual({e["id"] for e in vista["elements"]},
+                         {"App::Entry", "App::Store"})
+        self.assertEqual([(r["source"], r["target"]) for r in vista["relations"]],
+                         [("App::Entry", "App::Store")])
+        motivos = {h["claim_id"]: h["reason"] for h in vista["holes"]}
+        self.assertEqual(set(motivos), {"C-3", "C-4", "R-2"})
+        for cid in ("C-3", "C-4"):
+            self.assertIn("origen test", motivos[cid], cid)
+            self.assertIn("heuristica de ruta", motivos[cid], cid)
+        self.assertIn("origen test", motivos["R-2"])
+        self.assertIn(self.TEST_SYMBOL, motivos["R-2"])
+        self.assertTrue(vista["exclude_test_origin"])
+        self.assertEqual(vista["status"], "partial")
+
+    def test_exclude_test_origin_no_booleano_rechaza_la_seleccion(self):
+        self.escribir_ledger([self.consulta()], [self.entidad()])
+        self.seleccion(["C-1"], {"C-1": "component"},
+                       exclude_test_origin="yes")
+        self.assertEqual(self.derivar(), 2)
+        self.assertFalse(self.views.exists(), "una seleccion invalida no crea vistas")
+
+    def test_la_heuristica_de_ruta_test_es_de_segmento(self):
+        si = ("crates/hodei-hub/tests/manifest_fragments.rs", "src/test",
+              "src/__tests__/a.js", "src/foo_test.rs", "src/foo_tests.rs",
+              "src/test_foo.rs", "tests/a.rs")
+        no = ("src/contest.rs", "src/latest.rs", "src/entry.rs",
+              "crates/hodei-hub/src/lib.rs", "src/testing_utils/foo.rs")
+        for path in si:
+            with self.subTest(path=path):
+                self.assertTrue(c4_view._is_test_path(path))
+        for path in no:
+            with self.subTest(path=path):
+                self.assertFalse(c4_view._is_test_path(path))
+        self.assertEqual(c4_view._symbol_path_hint(self.TEST_SYMBOL),
+                         "crates/hodei-hub/tests/manifest_fragments.rs")
+        self.assertIsNone(c4_view._symbol_path_hint("App::Entry"))
+        # No path evidence is no classification: never excluded blind.
+        self.assertIsNone(c4_view._test_origin_path("App::Entry", None))
+        self.assertIsNone(c4_view._test_origin_path("App::Helper", "src/helper.rs"))
+        self.assertEqual(
+            c4_view._test_origin_path("App::Helper", "src/helper_test.rs"),
+            "src/helper_test.rs")
+
     def test_la_clase_fuera_del_vocabulario_rechaza_la_seleccion(self):
         self.escribir_ledger([self.consulta()], [self.entidad()])
         self.seleccion(["C-1"], {"C-1": "widget"})
