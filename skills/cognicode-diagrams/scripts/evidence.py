@@ -15,6 +15,12 @@ publish the verdict with it and not only the claim. The derived verdict
 carries the digests of the files it read, so whoever reads it can tell
 whether it speaks about the material in front of them.
 
+Both forms also name every derived C4 view whose stored input digests no
+longer match the ledger: recording a claim after a view was emitted leaves
+the view behind, and nothing else warns about it, because emitting a view
+is manual. A stale view is reported, never rewritten -- re-emitting it is
+`c4_view.py`'s job.
+
 Never reads the checkout: it only reads the derived workspace under HOME.
 """
 from __future__ import annotations
@@ -38,6 +44,11 @@ LEDGER_NAME = "corroboration.json"
 MAX_INPUT = 8 * 1024 * 1024
 CLAIMS_PATH = "evidence/claims.json"
 QUERIES_PATH = "evidence/queries.json"
+C4_VIEWS_PATH = "lenses/c4/views"
+# The generator a derived C4 view declares (c4_view.GENERATOR). Only a
+# view this skill emitted carries input digests worth comparing; any
+# other JSON under the views directory is not a view of this skill.
+VIEW_GENERATOR = "cognicode-diagrams-c4-view"
 
 
 class EvidenceError(ValueError):
@@ -117,7 +128,66 @@ def examine(workspace_dir: Path) -> tuple[dict, dict[str, str]]:
     return report, inputs
 
 
-def ledger(workspace_dir: Path, report: dict, inputs: dict[str, str]) -> dict:
+def stale_c4_views(workspace_dir: Path, inputs: dict[str, str]) -> list[dict]:
+    """The derived C4 views that no longer speak about this ledger.
+
+    A view carries the digests of the material it was derived from in its
+    ``inputs`` map. When a claim is recorded afterwards, those digests
+    stop matching while the view still looks published. Each such view
+    is named here with every input that differs, stored digest against
+    current digest. Views are only reported, never rewritten.
+
+    A JSON that does not declare this skill's view generator is not a
+    view of this skill and is skipped, exactly as the atlas skips it. A
+    view with no stored digest for an input differs from the ledger on
+    that input: it cannot prove it speaks about this material.
+    """
+    views_dir = workspace_dir / "lenses" / "c4" / "views"
+    for component in (views_dir, views_dir.parent, views_dir.parent.parent):
+        if component.is_symlink():
+            raise EvidenceError(f"el directorio de vistas es un enlace simbolico: {component}")
+    if not views_dir.exists():
+        return []
+    if not views_dir.is_dir():
+        raise EvidenceError(f"el directorio de vistas no es un directorio: {views_dir}")
+    stale = []
+    for path in sorted(views_dir.iterdir()):
+        if path.is_symlink():
+            raise EvidenceError(f"enlace simbolico dentro de las vistas: {path}")
+        if not (path.is_file() and path.suffix.lower() == ".json"):
+            continue
+        if path.stat().st_size > MAX_INPUT:
+            raise EvidenceError(f"la vista es demasiado grande: {path}")
+        try:
+            data = json.loads(path.read_bytes().decode("utf-8"))
+        except (ValueError, UnicodeError, OSError):
+            continue
+        if not isinstance(data, dict) or data.get("generator") != VIEW_GENERATOR:
+            continue
+        stored_inputs = data.get("inputs")
+        differing = []
+        for relative in (CLAIMS_PATH, QUERIES_PATH):
+            stored = stored_inputs.get(relative) if isinstance(stored_inputs, dict) else None
+            if stored != inputs[relative]:
+                differing.append({
+                    "path": relative,
+                    "stored": stored if isinstance(stored, str) else None,
+                    "current": inputs[relative],
+                })
+        if differing:
+            declared = data.get("view")
+            stale.append({
+                "view": declared if isinstance(declared, str) and declared.strip() else path.stem,
+                "path": f"{C4_VIEWS_PATH}/{path.name}",
+                "inputs": differing,
+            })
+    return stale
+
+
+def ledger(workspace_dir: Path, report: dict, inputs: dict[str, str],
+           stale_views: list[dict] | None = None) -> dict:
+    if stale_views is None:
+        stale_views = stale_c4_views(workspace_dir, inputs)
     return {
         "schema_version": SCHEMA_VERSION,
         "generator": GENERATOR,
@@ -125,6 +195,7 @@ def ledger(workspace_dir: Path, report: dict, inputs: dict[str, str]) -> dict:
         "status": report["status"],
         "gaps": report["gaps"],
         "inputs": inputs,
+        "stale_views": stale_views,
         "claims": report["claims"],
         "counts": {
             "corroborated": report["corroborated"],
@@ -175,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         if not workspace_dir.exists():
             raise EvidenceError(f"no hay material derivado para {root}")
         report, inputs = examine(workspace_dir)
+        stale_views = stale_c4_views(workspace_dir, inputs)
     except (ws.WorkspaceError, EvidenceError) as exc:
         print(json.dumps({"status": "BLOCKED", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
@@ -185,6 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         "workspace": str(workspace_dir),
         "gaps": report["gaps"],
         "inputs": inputs,
+        "stale_views": stale_views,
         "counts": {
             "corroborated": report["corroborated"],
             "observed_not_corroborated": report["not_corroborated"],
@@ -197,8 +270,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.emit:
         target = workspace_dir / "evidence" / LEDGER_NAME
         try:
-            _write_owned(target, json.dumps(ledger(workspace_dir, report, inputs), ensure_ascii=False,
-                                            sort_keys=True, indent=2) + "\n")
+            _write_owned(target, json.dumps(ledger(workspace_dir, report, inputs, stale_views),
+                                            ensure_ascii=False, sort_keys=True, indent=2) + "\n")
         except (EvidenceError, OSError) as exc:
             print(json.dumps({"status": "BLOCKED", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
             return 2
@@ -210,7 +283,10 @@ def main(argv: list[str] | None = None) -> int:
     # defect, not a warning: the command fails so a caller cannot read a
     # clean exit as "everything is proven". A claim the material does not
     # let anyone look at is a defect too, and of another kind: it is not
-    # proven either, and the exit has to say so.
+    # proven either, and the exit has to say so. A stale C4 view, by
+    # contrast, changes nothing about what the claims earn: it is
+    # reported by name above and left for c4_view.py to re-emit by hand,
+    # so it does not move the exit code.
     if args.check and (report["not_corroborated"] or report["not_checkable"]):
         return 1
     return 0
