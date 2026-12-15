@@ -6,6 +6,7 @@ Usa el host y las herramientas que ya estén disponibles. Comprueba la capacidad
 |---|---|
 | Navegador o escritorio interactivo autorizado | Control nativo del host o navegador ya configurado. Fija ventana, tamaño útil, entrada, idioma y datos iniciales si se conocen. |
 | Proyecto local ya ejecutable | Usa el lanzador y entorno de pruebas previstos, con perfil temporal. Limita la preparación a arrancar y reconocer la app. No abras tests con la solución. Reutiliza el proceso vigente. |
+| Prueba web autónoma en segundo plano | Para un sitio estático de confianza, descubre el [laboratorio aislado](background.md). Si se pide aislamiento y falta, declara el límite. Evita pasar al escritorio personal. |
 | Control visual de precisión | Un proveedor visual existente puede elegir una acción corta. El host ejecuta y devuelve la pantalla. Comprueba el efecto antes de continuar. |
 | Solo vídeo, captura o trazas | Analiza lo visible en el intervalo aportado. Identifica el origen real o desconocido y omite métricas imposibles. |
 | Solo fuentes o sin acceso | Explica el límite, aporta una hipótesis si está fundada y pide únicamente la URL, montaje o evidencia que falte. Interacción NOT_RUN. |

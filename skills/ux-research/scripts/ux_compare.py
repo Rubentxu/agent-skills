@@ -26,17 +26,20 @@ def scenario(data):
               "expected reference actions")
         for action in step["reference"]:
             check(validate(action)["action"] != "stop", "stop is not a reference")
-        expect = step["expect"]
-        check(isinstance(expect, dict), "invalid check")
-        if set(expect) == {"text"}:
-            checked_goal(expect["text"])
-        else:
-            check(set(expect) == {"pixel", "rgb"} and isinstance(expect["pixel"], list)
-                  and len(expect["pixel"]) == 2 and isinstance(expect["rgb"], list)
-                  and len(expect["rgb"]) == 3
-                  and all(type(n) is int and 0 <= n < 256 for n in expect["rgb"]), "invalid pixel")
-            validate(dict(action="move", x=expect["pixel"][0], y=expect["pixel"][1]))
+        validate_expect(step["expect"])
     return data["steps"]
+
+
+def validate_expect(expect):
+    check(isinstance(expect, dict), "invalid check")
+    if set(expect) == {"text"}:
+        checked_goal(expect["text"])
+    else:
+        check(set(expect) == {"pixel", "rgb"} and isinstance(expect["pixel"], list)
+              and len(expect["pixel"]) == 2 and isinstance(expect["rgb"], list)
+              and len(expect["rgb"]) == 3
+              and all(type(n) is int and 0 <= n < 256 for n in expect["rgb"]), "invalid pixel")
+        validate(dict(action="move", x=expect["pixel"][0], y=expect["pixel"][1]))
 
 
 def matches(page, expect, png):

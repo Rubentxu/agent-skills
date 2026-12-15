@@ -1,6 +1,6 @@
 ---
 name: ux-research
-description: "Aprende a usar una aplicación probándola, completa una tarea real y recomienda mejoras de experiencia de usuario. Activar ante «Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario», pruebas de usabilidad, fricción en recorridos de interfaces gráficas, evaluación de lienzos o análisis de sesiones. También para first-use UX walkthroughs. Para solo implementar, auditar código o crear una animación sin evaluar la UX, usar la capacidad específica."
+description: "Aprende a usar una aplicación probándola, completa una tarea real y recomienda mejoras de experiencia de usuario. Activar ante «Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario», pruebas de usabilidad, fricción en recorridos de interfaces gráficas, evaluación de lienzos o análisis de sesiones. También para first-use UX walkthroughs y pruebas de UX web en segundo plano con Playwright, Qwen o Dexter. Para solo implementar, auditar código o crear una animación sin evaluar la UX, usar la capacidad específica."
 ---
 
 # Investigación de experiencia de usuario
@@ -22,13 +22,15 @@ Si el siguiente paso está claro, hazlo. Para una duda concreta abre solo la ref
 | Decisión pendiente | Recurso |
 |---|---|
 | ¿Qué puedo operar y con qué límites? | [Capacidades](references/lenses/surface.md) |
-| ¿Cómo instalar, comprobar o comparar Playwright, Holo y Dexter? | [Adaptadores locales](references/lenses/adapters.md) |
+| ¿Cómo probar una web en segundo plano sin usar el escritorio? | [Laboratorio aislado](references/lenses/background.md) |
+| ¿Cómo operar o comparar Playwright, Holo y Dexter? | [Adaptadores locales](references/lenses/adapters.md) |
+| ¿Cómo preparar el entorno elegido? | [Instalación opcional](references/installation.md) |
 | ¿Cómo observar el primer uso sin dirigirlo? | [Recorrido](references/lenses/journey.md) |
 | ¿Falló la aplicación o mi interacción? | [Contraste](references/lenses/verify.md) |
 | ¿Qué recomendar y con qué certeza? | [Informe](references/lenses/report.md) |
 | ¿Conviene transferir un hallazgo a otra skill? | [Composición](references/lenses/handoff.md) |
 
-Para navegación programática opcional, [contrato](references/navigation.md) y `python3 scripts/affordances.py -` desde la carpeta de la skill. El host aporta las herramientas. El router sugiere recursos, no controla la interfaz. Nunca instales modelos o extensiones por defecto.
+Para navegación programática opcional, [contrato](references/navigation.md) y `python3 scripts/affordances.py -` desde la carpeta de la skill. El host aporta las herramientas. El router sugiere recursos, no controla la interfaz. Activa el laboratorio solo si se solicita ese modo. No instales modelos o extensiones por defecto.
 
 ## Límites y cierre
 

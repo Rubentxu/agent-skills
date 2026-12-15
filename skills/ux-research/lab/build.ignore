@@ -1,0 +1,15 @@
+*
+!requirements-browser.txt
+!scripts/
+scripts/*
+!scripts/*.py
+!examples/
+examples/*
+!examples/demo.html
+!examples/compare.json
+!examples/lab-demo.json
+!examples/lab-nextdraw.json
+!tests/
+tests/*
+!tests/test_adapters.py
+!tests/test_lab.py

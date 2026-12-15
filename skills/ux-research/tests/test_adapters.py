@@ -189,42 +189,48 @@ class Browser(unittest.TestCase):
         self.assertEqual(data["response_format"]["type"], "json_schema")
 
 
+def dexter_stub(frames):
+    """Reply with a fixed click. Exercise the official codec, never download weights."""
+    import vla_protocol as v
+
+    def handler(ws):
+        def send(message):
+            ws.send(v.encode(message))
+
+        for raw in ws:
+            msg = v.decode(raw)
+            kind = v.MessageType
+            if isinstance(msg, v.ConfigMessage):
+                send(v.ServerConfigMessage(30, v.ImageSchedule(3, 1, 1, True),
+                                           v.PlayNumbers(.5, 0, .5, 1),
+                                           v.CombineRule(v.CombineRuleName.PLAY_STEPS, {}),
+                                           model=ux_dexter.MODEL))
+            elif isinstance(msg, v.ViewMessage):
+                send(v.ViewSetMessage(msg.wanted))
+            elif isinstance(msg, v.WarmupMessage):
+                send(v.SignalMessage(kind.WARMUP_DONE))
+            elif isinstance(msg, v.SessionMessage):
+                reply = kind.SESSION_READY if msg.type == kind.SESSION_BEGIN else kind.SESSION_ENDED
+                send(v.SessionMessage(reply, msg.session_id))
+            elif isinstance(msg, v.InstructionMessage):
+                frames.append(msg.text)
+            elif isinstance(msg, v.ObsMessage):
+                frames.append((msg.frame_id, msg.state[2], msg.jpeg[:2]))
+                if msg.request:
+                    rows = tuple((168 / 1280, 180 / 800, down, 0., 0.) for down in (0., 1., 0.))
+                    send(v.ActionsMessage(msg.session_id, rows, 1, 0, 1., v.StepStatus.COMPLETE))
+                send(v.ObsAckMessage(msg.session_id, msg.frame_id))
+
+    return handler
+
+
 @unittest.skipUnless(os.environ.get("UX_DEXTER_TESTS") == "1", "opt-in Dexter protocol")
 class Dexter(unittest.TestCase):
     def test_wire_and_chromium(self):
-        import vla_protocol as v
         from websockets.sync.server import serve
         frames = []
 
-        def handler(ws):
-            def send(message):
-                ws.send(v.encode(message))
-
-            for raw in ws:
-                msg = v.decode(raw)
-                kind = v.MessageType
-                if isinstance(msg, v.ConfigMessage):
-                    send(v.ServerConfigMessage(30, v.ImageSchedule(3, 1, 1, True),
-                                               v.PlayNumbers(.5, 0, .5, 1),
-                                               v.CombineRule(v.CombineRuleName.PLAY_STEPS, {}),
-                                               model=ux_dexter.MODEL))
-                elif isinstance(msg, v.ViewMessage):
-                    send(v.ViewSetMessage(msg.wanted))
-                elif isinstance(msg, v.WarmupMessage):
-                    send(v.SignalMessage(kind.WARMUP_DONE))
-                elif isinstance(msg, v.SessionMessage):
-                    reply = kind.SESSION_READY if msg.type == kind.SESSION_BEGIN else kind.SESSION_ENDED
-                    send(v.SessionMessage(reply, msg.session_id))
-                elif isinstance(msg, v.InstructionMessage):
-                    frames.append(msg.text)
-                elif isinstance(msg, v.ObsMessage):
-                    frames.append((msg.frame_id, msg.state[2], msg.jpeg[:2]))
-                    if msg.request:
-                        rows = tuple((168 / 1280, 180 / 800, down, 0., 0.) for down in (0., 1., 0.))
-                        send(v.ActionsMessage(msg.session_id, rows, 1, 0, 1., v.StepStatus.COMPLETE))
-                    send(v.ObsAckMessage(msg.session_id, msg.frame_id))
-
-        with serve(handler, "127.0.0.1", 0) as server, serving(server):
+        with serve(dexter_stub(frames), "127.0.0.1", 0) as server, serving(server):
             port = server.socket.getsockname()[1]
             report, = cli("compare", "--demo", "--scenario", EXAMPLE, "--providers", "dexter",
                           "--dexter-port", str(port))

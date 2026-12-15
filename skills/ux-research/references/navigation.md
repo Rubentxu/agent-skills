@@ -5,7 +5,7 @@ Si conoces el siguiente paso, sigue la [entrada](../SKILL.md). Para una integrac
 | Campo | Valores |
 |---|---|
 | schema_version | 1 |
-| intent | explore, sessions, handoff, adapters o catalog |
+| intent | explore, sessions, handoff, adapters, background o catalog |
 | surface | unknown por defecto, interactive, recording, static o unavailable |
 | stage | first por defecto, attempted o checked |
 | medium | general por defecto o canvas |
@@ -18,6 +18,8 @@ La salida contiene decision, advisory y _links. Seguir un enlace local read-lens
 Para el [primer intento](../examples/first-use.json) la salida propone journey. Tras interactuar, cambia stage a attempted para contrastar el lienzo. Con evidencia suficiente o un límite documentado, checked sugiere report. Son observaciones del llamador, no certificaciones. Sin superficie, desconocido dirige a descubrimiento y ausencia constatada a declarar el límite. Una grabación no activa acciones en vivo.
 
 Para elegir o instalar un conector, pasa `{"schema_version":1,"intent":"adapters"}`. El router devuelve [adaptadores locales](lenses/adapters.md) sin abrir navegador, consultar servicios ni leer la solución de la tarea. La ejecución es explícita y opcional.
+
+Para una prueba autónoma sin ocupar el escritorio, pasa `{"schema_version":1,"intent":"background"}`. En el primer paso con superficie desconocida o interactiva, sigue [laboratorio](lenses/background.md). Un lanzamiento no cuenta como intento. Tras observar acciones usa `stage: attempted` con `surface: interactive` y, para gestos en lienzo, `medium: canvas`. Las grabaciones y las capturas conservan su ruta de evidencia. Con el presupuesto agotado solo se ofrece el informe. El descubrimiento nunca arranca el laboratorio.
 
 ## Resumir un recorrido
 

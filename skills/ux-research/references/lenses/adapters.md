@@ -2,6 +2,8 @@
 
 Si el host ya puede explorar la interfaz, continúa por [recorrido](journey.md). Para instalar herramientas o descargar pesos, abre solo la [guía de instalación](../installation.md). No instales nada al descubrir este recurso.
 
+Para que un modelo decida cada paso en segundo plano y combine teclado con gestos en **la misma pestaña**, sigue [laboratorio](background.md). Dos invocaciones de `live` tendrían páginas independientes. Si tu agente ya observa imágenes y solo necesita enviar gestos, sigue con `live`.
+
 ## Elegir una ruta
 
 | Necesidad | Comando o medio |

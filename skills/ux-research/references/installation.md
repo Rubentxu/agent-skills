@@ -1,10 +1,13 @@
 # Instalación de ux-research, Chromium y modelos locales
 
+[Instalar la skill](#1-instalar-la-skill) · [Laboratorio aislado](#laboratorio-en-linux) · [Cliente manual](#3-cliente-y-chromium) · [Holo](#4-holo-31-para-decidir-una-acción-por-captura) · [Dexter](#5-dexter-1-08b-para-gestos-de-ratón) · [Diagnóstico](#6-comparar-y-resolver-problemas)
+
 **Empieza por la opción más pequeña que resuelva la tarea.** Tu agente puede usar su navegador habitual. Para ejecutar los adaptadores de esta carpeta, prepara Playwright. Añade modelos solo si quieres medir cómo se desenvuelven ante la misma interfaz.
 
 | Quiero… | Instalo | Primera comprobación |
 |---|---|---|
 | Pedir una evaluación al agente que ya controla el navegador | Solo la skill | El agente puede describir la pantalla inicial |
+| Probar una web estática en segundo plano | [Laboratorio en Linux](#laboratorio-en-linux) con Podman, planificador en CPU y Dexter opcional | `bash lab/lab.sh smoke` |
 | Explorar una web local o repetir un gesto conocido | Cliente Playwright, Chromium y Pillow | El ejemplo devuelve `MATCHED` |
 | Delegar la siguiente acción visual | Lo anterior y Holo 3.1 servido por vLLM | `ADVERTISED` y luego prueba del círculo |
 | Probar un clic o arrastre con realimentación | Cliente Playwright, interfaces y servidor de Dexter-1 | `NEGOTIATED` y luego prueba del círculo |
@@ -22,7 +25,47 @@ cd .agents/skills/ux-research
 
 Si ya tienes una copia, entra en esa carpeta o en `skills/ux-research` del repositorio. Antes de actualizar una copia modificada guarda tu trabajo. Reinicia la sesión del agente si aún no la descubre. En un host con navegador interactivo ya puedes pedirle «Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario».
 
-Los apartados siguientes son opcionales. Ejecuta los comandos de cliente desde la carpeta que contiene `SKILL.md`. Usa un terminal independiente para cada servidor.
+Los apartados siguientes son opcionales. Ejecuta los comandos de cliente desde la carpeta que contiene `SKILL.md`. En la ruta manual usa un terminal independiente para cada servidor. El laboratorio gestiona sus propios procesos.
+
+## Laboratorio en Linux
+
+Esta ruta opcional incluye su propio Chromium. No necesitas seguir los apartados de instalación manual del cliente o de los servidores. Para un recorrido dirigido por el agente anfitrión sin contenedores, vuelve al [cliente](#3-cliente-y-chromium).
+
+### Comprobar el anfitrión
+
+Desde la carpeta `ux-research` usa Bash y Podman local sin privilegios con cgroups v2. En Bazzite ejecútalo como tu usuario en el anfitrión, fuera de Distrobox. Las órdenes en segundo plano requieren una sesión de systemd de usuario. Para preparar los modelos se necesita Internet y espacio para imágenes, dependencias y pesos. Confirma los permisos y el espacio disponible antes de cualquier descarga. La instalación de la skill no ejecuta estos comandos.
+
+```bash
+bash lab/lab.sh help
+podman info --format '{{.Host.Security.Rootless}} {{.Host.CgroupsVersion}}'
+systemctl --user show --property=Version
+```
+
+Busca `true v2`. Sin systemd puedes usar los modos síncronos. Si prefieres [Devbox](https://www.jetify.com/docs/devbox/cli-reference/devbox-run), entra en `lab/` y sustituye `bash lab/lab.sh` por `devbox run`. El [manifiesto](../lab/devbox.json) agrupa los mismos comandos y usa las herramientas del sistema. [Podman](https://docs.podman.io/en/latest/markdown/podman-pod-create.1.html) proporciona el aislamiento.
+
+### Preparar solo lo necesario
+
+| Necesidad | Orden | Comprobación |
+|---|---|---|
+| Navegador | `bash lab/lab.sh prepare` | Construye la imagen desde los scripts de esta instalación con Chromium y las interfaces 106. Incluye pruebas locales con predicciones simuladas. |
+| Sin modelos | `bash lab/lab.sh smoke` | Se mueve el círculo mediante Playwright. Busca MATCHED. No requiere GPU ni PyTorch. |
+| Decisiones autónomas | `bash lab/lab.sh planner` | Descarga Ollama y [Qwen3-VL 4B](https://ollama.com/library/qwen3-vl:4b) en un volumen propio. |
+| Prueba en CPU | `bash lab/lab.sh vision demo` | Verifica que el modelo elige el gesto y que cambia el píxel de la demo. |
+| Comprobar NVIDIA | `bash lab/lab.sh gpu` | Tras `prepare`, comprueba `nvidia-smi` en el anfitrión y mediante [CDI](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html). Este diagnóstico usa la imagen cliente para consultar la tarjeta sin lanzar Chromium. |
+| Gestos de Dexter | `bash lab/lab.sh prepare-dexter` | Construye [el servidor](../lab/Dexter.Containerfile) y descarga los pesos. La imagen necesita varios GB para PyTorch y las capas de construcción. |
+| Aislar el gesto | `bash lab/lab.sh compare` | Busca MATCHED por separado para Playwright y Dexter en la demo. No requiere Ollama. |
+| Recorrido completo | `bash lab/lab.sh dexter demo` | Qwen elige un paso y Dexter se encarga del ratón. Revisa la acción registrada y el resultado. |
+| Liberar el terminal | `bash lab/lab.sh background-vision demo` o `bash lab/lab.sh background demo` | La primera usa CPU, la segunda espera margen en la GPU. Sigue la [guía de uso y evidencias](lenses/background.md). |
+
+Puedes parar tras `smoke`. Para la ruta CPU añade solo `planner` y `vision demo`. Para cambiar de planificador define, por ejemplo, `export UX_MODEL=qwen3-vl:2b` antes de `planner` y mantén ese valor al lanzar. Elige un modelo local de Ollama que acepte [imágenes](https://docs.ollama.com/capabilities/vision) y [JSON restringido](https://docs.ollama.com/capabilities/structured-outputs). El cliente limita los comandos al navegador. No utiliza modelos en la nube.
+
+### Qué queda instalado y cómo diagnosticar
+
+- Se conservan las imágenes locales y los volúmenes `uxweb106-ollama` y `uxweb106-hf`. Repite `prepare` tras actualizar la skill. Repite `prepare-dexter` si cambia su servidor. Las imágenes base y las descargas de modelos pueden variar. El código de Dexter está fijado a la misma revisión para cliente y servidor.
+- La ejecución usa un pod sin salida externa ni puertos publicados. Antes de probar comprueba el bucle local. No monta el directorio personal, el perfil del navegador ni los sockets de escritorio. Los procesos internos comparten red. Usa una web propia de confianza. [Playwright](https://playwright.dev/python/docs/api/class-browsertype) desactiva por defecto el sandbox interno de Chromium. Para contenido no fiable usa un entorno desechable más fuerte, como una VM.
+- Topes iniciales de CPU y RAM por contenedor en el [lanzador](../lab/lab.sh). El planificador dispone de 4 CPU y 10 GiB, Dexter de 3 CPU y 12 GiB, el navegador de 2 CPU y 3 GiB y la web estática de 1 CPU y 512 MiB. Son límites, no mediciones. La GPU solo se asigna a Dexter durante la prueba y su VRAM no queda limitada por la cuota de RAM.
+- Para una tarjeta de 16 GB empieza con una sesión y el planificador en CPU. Si falla CDI, comprueba el controlador y el dispositivo `nvidia.com/gpu=0`. Cambia `DEXTER_GPU` para otra tarjeta. Si falla la inferencia, contrasta `smoke`, `vision demo` y `compare` por separado. Sin GPU disponible, usa `vision` únicamente si esa alternativa satisface el encargo.
+- El controlador permite ocho decisiones, diez bloques por gesto y detiene el recorrido tras tres acciones consecutivas sin cambio visual. El cliente tiene un tope de 15 minutos y los servicios auxiliares de 20. Si hay una interrupción, revisa `podman pod ps` y contrasta el identificador con `pod-id.txt`. Elimina solo recursos propios. Si faltan archivos en la instalación selectiva, comprueba que copiaste toda la carpeta de la skill.
 
 ## 2. Preparar Linux o Bazzite
 
@@ -134,12 +177,12 @@ python scripts/adapters.py compare --demo --scenario examples/compare.json --pro
 
 ## Validar la integración sin descargar pesos
 
-Las pruebas normales usan la biblioteca estándar. La segunda ejecución añade Chromium y un servidor Holo simulado. La tercera requiere además las interfaces de Dexter y añade un servidor WebSocket simulado con el protocolo oficial. Ninguna de estas pruebas acredita la calidad de las predicciones. Para eso usa los comandos de comparación con los modelos cargados.
+Las pruebas normales usan la biblioteca estándar. Para comprobar el planificador y el protocolo sin Chromium, añade `UX_LAB_TESTS=1` con las dependencias del cliente e interfaces instaladas. La segunda ejecución añade Chromium y un servidor Holo simulado. La tercera requiere además las interfaces de Dexter y añade un servidor WebSocket simulado con el protocolo oficial. Ninguna de estas pruebas acredita la calidad de las predicciones. Para eso usa los comandos de comparación con los modelos cargados.
 
 ```bash
 python -m unittest discover -s tests
 UX_BROWSER_TESTS=1 python -m unittest discover -s tests
-UX_BROWSER_TESTS=1 UX_DEXTER_TESTS=1 python -m unittest discover -s tests
+UX_LAB_TESTS=1 UX_BROWSER_TESTS=1 UX_DEXTER_TESTS=1 python -m unittest discover -s tests
 ```
 
 Si usas un Chromium alternativo en las pruebas, exporta `UX_CHROMIUM` con su ruta. Sigue con [control interactivo, escenarios y lectura de resultados](lenses/adapters.md).

@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = {
-    "intent": ("explore", "sessions", "handoff", "adapters", "catalog"),
+    "intent": ("explore", "sessions", "handoff", "adapters", "background", "catalog"),
     "surface": ("unknown", "interactive", "recording", "static", "unavailable"),
     "stage": ("first", "attempted", "checked"),
     "medium": ("general", "canvas"),
@@ -68,6 +68,8 @@ def route(state):
     stage = state.get("stage", "first")
     if stage == "checked":
         return result("summarize", "report")
+    if intent == "background" and stage == "first" and surface in ("unknown", "interactive"):
+        return result("inspect-background", "background")
     if surface == "unknown":
         return result("discover", "surface")
     if surface == "unavailable":

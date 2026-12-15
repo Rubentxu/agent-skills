@@ -58,6 +58,15 @@ def validate(action, normalized=False):
     return action
 
 
+def pixels(action):
+    converted = validate(action, normalized=True).copy()
+    for field in ("x", "y", "to_x", "to_y"):
+        if field in converted:
+            size = WIDTH if field.endswith("x") else HEIGHT
+            converted[field] = min(size - 1, round(converted[field] * size / 1000))
+    return validate(converted)
+
+
 def perform(page, action):
     name = validate(action)["action"]
     mouse = page.mouse

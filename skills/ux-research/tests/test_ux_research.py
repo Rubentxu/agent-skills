@@ -51,6 +51,17 @@ class Discovery(unittest.TestCase):
         self.assertEqual(route(dict(state, budget="exhausted"))["decision"], "checkpoint")
         self.assertNotIn("adapters", json.dumps(route(example("first-use"))))
 
+    def test_explicit_background_is_advisory_and_yields_to_evidence(self):
+        state = dict(schema_version=1, intent="background")
+        for change, lens in [({}, "background"), (dict(surface="recording"), "sessions"),
+                             (dict(surface="static"), "verify"), (dict(surface="unavailable"), "surface"),
+                             (dict(surface="interactive", stage="attempted", medium="canvas"), "canvas"),
+                             (dict(stage="checked"), "report"), (dict(budget="exhausted"), "report")]:
+            result = route(dict(state, **change))
+            self.assertTrue(result["advisory"])
+            self.assertEqual([link["id"] for link in result["_links"]], [lens])
+        self.assertNotIn("background", json.dumps(route(example("first-use"))))
+
     def test_missing_surface_is_not_a_live_pass(self):
         for surface, decision in (("unknown", "discover"), ("unavailable", "interaction-not-run"),
                                   ("recording", "review-evidence"), ("static", "static-only")):

@@ -25,6 +25,12 @@ python scripts/adapters.py probe
 python scripts/adapters.py compare --demo --scenario examples/compare.json
 ```
 
+## Probar una web sin ocupar el escritorio
+
+> Prueba en segundo plano la distribución estática que te indico, sin usar mi navegador. Intenta aplicar un filtro, comprueba el resultado y dime en qué pasos te has atascado.
+
+Para [preparar el laboratorio](references/installation.md#laboratorio-en-linux) basta empezar con Podman sin privilegios y la demo de Playwright. Añade el planificador visual en CPU si quieres que decida los pasos. Reserva Dexter para gestos en GPU. La [guía de uso](references/lenses/background.md) explica cómo elegir la web y la tarea, lanzar, detener, contrastar resultados y analizar las capturas. Devbox es opcional.
+
 ## Utilidades sin conexión
 
 Desde esta carpeta, Python 3.10+ y biblioteca estándar. Leen solo la entrada indicada y recursos propios. Escriben en stdout. No operan la aplicación, no llaman a servicios ni crean tareas.

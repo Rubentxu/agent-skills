@@ -1,0 +1,4 @@
+{
+  "task": "En un dibujo vacío, crea dos rectángulos independientes y conéctalos con una flecha. Desplaza el rectángulo de la derecha y observa si el extremo de la flecha se mantiene unido. No publiques ni exportes nada.",
+  "expect": null
+}

@@ -1,0 +1,4 @@
+{
+  "task": "Mueve el círculo desde la posición inicial a la de destino usando la interfaz.",
+  "expect": {"pixel": [648, 380], "rgb": [0, 121, 99]}
+}

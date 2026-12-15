@@ -3,7 +3,7 @@ from base64 import b64encode
 from http.client import HTTPConnection
 import json
 
-from ux_browser import FIELDS, HEIGHT, KEYS, WIDTH, check, port_number, validate
+from ux_browser import FIELDS, KEYS, check, pixels, port_number
 
 MODEL = "Hcompany/Holo-3.1-4B"
 LIMIT = 1024 * 1024
@@ -44,15 +44,6 @@ def action_schema():
                         "additionalProperties": False})
     return {"type": "object", "properties": {"next": {"anyOf": choices}},
             "required": ["next"], "additionalProperties": False}
-
-
-def pixels(action):
-    converted = validate(action, normalized=True).copy()
-    for field in ("x", "y", "to_x", "to_y"):
-        if field in converted:
-            size = WIDTH if field.endswith("x") else HEIGHT
-            converted[field] = min(size - 1, round(converted[field] * size / 1000))
-    return validate(converted)
 
 
 def propose(port, model, goal, png, history):

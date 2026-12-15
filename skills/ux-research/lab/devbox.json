@@ -1,0 +1,17 @@
+{
+  "packages": [],
+  "shell": {
+    "scripts": {
+      "prepare": "bash lab.sh prepare",
+      "smoke": "bash lab.sh smoke",
+      "gpu": "bash lab.sh gpu",
+      "planner": "bash lab.sh planner",
+      "prepare-dexter": "bash lab.sh prepare-dexter",
+      "compare": "bash lab.sh compare",
+      "vision": "bash lab.sh vision",
+      "dexter": "bash lab.sh dexter",
+      "background": "bash lab.sh background",
+      "background-vision": "bash lab.sh background-vision"
+    }
+  }
+}
