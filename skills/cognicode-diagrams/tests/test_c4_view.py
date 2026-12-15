@@ -6,7 +6,9 @@ reads the ledger and publishes elements, relations and holes, with the
 digests of the material it came from and the basis its queries declare.
 Nothing in the view is written by hand.
 """
+import contextlib
 import hashlib
+import io
 import json
 import sys
 import tempfile
@@ -464,6 +466,47 @@ class C4ViewTests(unittest.TestCase):
         self.seleccion(["C-1"], {"C-1": "component"})
         self.derivar(emit=True)
         self.assertFalse((self.w / "SENTINEL_DO_NOT_READ").exists())
+
+    # -- boundary gaps (CGH-287) ----------------------------------------------
+
+    def test_boundary_gaps_lista_el_contenedor_sin_relaciones(self):
+        # Selection of both containers, no relation claim: both are gaps.
+        self.escribir_ledger(
+            [self.consulta(symbol_ids=["App::Entry", "App::Store"])],
+            [self.entidad(), self.entidad(cid="C-2", symbol="App::Store",
+                                          query_ids=["Q-1"])])
+        self.seleccion(["C-1", "C-2"], {"C-1": "container", "C-2": "container"})
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = self.derivar()
+        self.assertEqual(code, 0)
+        vista = c4_view.derive(self.w, "prueba")
+        self.assertEqual({g["id"] for g in vista["boundary_gaps"]},
+                         {"App::Entry", "App::Store"})
+        for gap in vista["boundary_gaps"]:
+            self.assertTrue(gap["claim_ids"], gap)
+        warning = err.getvalue()
+        self.assertIn("boundary_gaps", warning)
+        self.assertIn("2", warning)
+
+    def test_boundary_gaps_vacia_cuando_el_contenedor_tiene_relacion(self):
+        claims = [self.entidad(), self.entidad(cid="C-2", symbol="App::Store",
+                                                query_ids=["Q-1"]),
+                  self.arista()]
+        self.escribir_ledger(
+            [self.consulta(symbol_ids=["App::Entry", "App::Store"]),
+             self.consulta(qid="Q-2", symbol_ids=["App::Entry", "App::Store"],
+                           relation_ids=["edge-1"])],
+            claims)
+        self.seleccion(["C-1", "C-2", "R-1"],
+                       {"C-1": "container", "C-2": "container"})
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = self.derivar()
+        self.assertEqual(code, 0)
+        vista = c4_view.derive(self.w, "prueba")
+        self.assertEqual(vista["boundary_gaps"], [])
+        self.assertNotIn("boundary_gaps", err.getvalue())
 
 
 class CanonicalExampleTests(unittest.TestCase):

@@ -31,6 +31,12 @@ new query: a `tests`/`test`/`__tests__` path segment, or a segment
 named `test_*` / `*_test` / `*_tests`. A symbol with no path evidence
 is never classified, because absent evidence is not test evidence.
 
+Boundary gaps (CGH-287): the view also publishes `boundary_gaps`, the
+container-kind elements with no derived relation. The playbook's harvest
+step must record their cross-container relations or declare the boundary
+unknown; the CLI warns on stderr when the list is non-empty. The field
+is additive: consumers that do not read it see the view as before.
+
 Never reads the checkout: it only reads the derived workspace under HOME.
 """
 from __future__ import annotations
@@ -369,6 +375,18 @@ def derive(workspace_dir: Path, view: str) -> dict:
     relations.sort(key=lambda r: (r["source"], r["target"], r["claim_id"]))
     huecos.sort(key=lambda h: h["claim_id"])
 
+    # CGH-287: boundary gaps. A container with no derived relation has an
+    # unharvested (or unknown) boundary: the harvest step of the playbook
+    # must either record cross-container relations or declare the unknown.
+    # Additive field only; existing consumers ignore it.
+    connected = {r["source"] for r in relations} | {r["target"] for r in relations}
+    boundary_gaps = [
+        {"id": e["id"], "label": e.get("short_label") or e["label"],
+         "claim_ids": list(e["claim_ids"])}
+        for e in elements
+        if e["kind"] == "container" and e["id"] not in connected
+    ]
+
     # La base la declaran las consultas que sostienen lo publicado: las de
     # los elementos y las de las relaciones que llegaron.
     sostienen: set[str] = set()
@@ -415,6 +433,7 @@ def derive(workspace_dir: Path, view: str) -> dict:
         "basis": basis_of(queries, sostienen),
         "elements": elements,
         "relations": relations,
+        "boundary_gaps": boundary_gaps,
         "holes": huecos,
         "counts": {"elements": len(elements), "relations": len(relations),
                    "holes": len(huecos)},
@@ -448,6 +467,12 @@ def main(argv: list[str] | None = None) -> int:
         if not workspace_dir.exists():
             raise ViewError(f"no hay material derivado para {root}")
         vista = derive(workspace_dir, args.view)
+        gaps = vista.get("boundary_gaps") or []
+        if gaps:
+            labels = ", ".join(g["label"] for g in gaps)
+            print(f"warning: boundary_gaps: {len(gaps)} container(s) with no "
+                  f"relations: {labels}",
+                  file=sys.stderr)
         if args.emit:
             views = workspace_dir / "lenses" / "c4" / "views"
             if views.is_symlink():
