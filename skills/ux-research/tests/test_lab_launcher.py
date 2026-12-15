@@ -101,3 +101,17 @@ esac""",
         ready = self.invoke("dexter", "demo", UX_WAIT_GPU="1", DEXTER_GPU="1")
         self.assertIn("--device nvidia.com/gpu=1", ready)
         self.assertIn("ux_lab.py dexter", ready)
+
+    def test_campaign_privacy_and_budget(self):
+        out = self.root / "private run"
+        calls = self.invoke("dexter", "combined", UX_RUN_DIR=str(out), UX_LAB_STEPS="14")
+        self.assertIn("--steps 14", calls)
+        self.assertIn("lab-combined.json", calls)
+        self.assertEqual((out / "exit-code.txt").read_text().strip(), "0")
+        self.invoke("dexter", "demo", UX_RUN_DIR=str(out), code=1)
+        self.assertEqual((out / "exit-code.txt").read_text().strip(), "0")
+        calls = self.invoke("proof", "site", self.site)
+        self.assertIn("ux_proof.py", calls)
+        self.assertNotIn("ollama", calls)
+        self.assertNotIn("job.json", calls)
+        self.assertNotIn("pod create", self.invoke("compare", UX_WAIT_GPU="1", SAMPLE="N/A", code=2))

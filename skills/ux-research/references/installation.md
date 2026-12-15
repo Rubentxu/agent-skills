@@ -7,6 +7,7 @@
 | Quiero… | Instalo | Primera comprobación |
 |---|---|---|
 | Pedir una evaluación al agente que ya controla el navegador | Solo la skill | El agente puede describir la pantalla inicial |
+| Preparar y evaluar NextDraw en segundo plano | [Campaña local](lenses/campaign.md) con Python 3.10+, Podman rootless y systemd de usuario | `python3 scripts/campaign.py doctor` |
 | Probar una web estática en segundo plano | [Laboratorio en Linux](#laboratorio-en-linux) con Podman, planificador en CPU y Dexter opcional | `bash lab/lab.sh smoke` |
 | Explorar una web local o repetir un gesto conocido | Cliente Playwright, Chromium y Pillow | El ejemplo devuelve `MATCHED` |
 | Delegar la siguiente acción visual | Lo anterior y Holo 3.1 servido por vLLM | `ADVERTISED` y luego prueba del círculo |
@@ -30,6 +31,16 @@ Los apartados siguientes son opcionales. Ejecuta los comandos de cliente desde l
 ## Laboratorio en Linux
 
 Esta ruta opcional incluye su propio Chromium. No necesitas seguir los apartados de instalación manual del cliente o de los servidores. Para un recorrido dirigido por el agente anfitrión sin contenedores, vuelve al [cliente](#3-cliente-y-chromium).
+
+### Preparar y probar NextDraw
+
+Con la skill actualizada basta pedir **«Prepara y prueba NextDraw en segundo plano»**. El agente usa la [campaña](lenses/campaign.md) y vuelve con resultados. Para comprobar primero qué hay instalado usa `python3 scripts/campaign.py doctor` desde la carpeta de la skill. El diagnóstico no instala nada. Comprueba sobre todo `rootless_cgroups`, `user_systemd`, `gpu` y el espacio disponible. Los valores ausentes se indican con `null`.
+
+- Prefiere un ZIP local generado por NextDraw con `MANIFEST.json` o su carpeta extraída. El lanzador verifica rutas, tamaños y SHA-256 y sirve solo lo enumerado. Comprueba aparte la procedencia. Un manifiesto autocontenido no garantiza el origen.
+- Desde un repositorio de confianza usa el HEAD confirmado. En `dist/` solo reutiliza un ZIP de esa revisión y limpio. Si hace falta compilar, comprueba los requisitos de esa revisión en `.tool-versions`, `rust-toolchain.toml`, `Cargo.lock` y las instrucciones de compilación. Necesitas Git, Node y npm, el destino Rust `wasm32-unknown-unknown`, `wasm-bindgen-cli` compatible con el paquete `wasm-bindgen` y el `wasm-opt` fijado por Binaryen. Evita mezclar versiones.
+- Si faltan herramientas y se pidió preparar, usa el entorno local del proyecto, Devbox o el gestor ya disponible para obtener las versiones fijadas dentro de un entorno de usuario desechable. Para un CLI de Rust faltante sirve `cargo install --locked --root "$TOOLS" --version "$VERSION" wasm-bindgen-cli` en un directorio privado, con la versión leída de Cargo.lock. Añade su binario solo al PATH de la ejecución. Comprueba las versiones dentro de la sesión que lanza el trabajo. No cambies la configuración global de Rust ni la imagen de Bazzite.
+- Con `--prepare`, la fase de compilación ejecuta scripts del proyecto en el anfitrión en un clon temporal independiente, con hasta cuatro trabajos de Cargo. Ejecuta `npm ci --ignore-scripts`, `npm run build` y el empaquetador de la revisión. Usa solo código de confianza. El aislamiento del navegador empieza después. Podman construye el cliente y prepara los modelos por separado. Sin `--prepare` usa solo una distribución e imágenes y pesos ya locales.
+- Para un fallo consulta primero el registro de la fase concreta. Corrige dentro del entorno permitido y vuelve a lanzar en una carpeta nueva. Si hace falta un cambio de driver, CDI o sistema, describe el bloqueo y conserva lo que sí funciona. Para limpiar, deja que acabe la unidad o detenla por su nombre exacto. Los volúmenes de pesos y las imágenes se reutilizan. No borres recursos compartidos.
 
 ### Comprobar el anfitrión
 

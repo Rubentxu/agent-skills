@@ -5,7 +5,7 @@ Si conoces el siguiente paso, sigue la [entrada](../SKILL.md). Para una integrac
 | Campo | Valores |
 |---|---|
 | schema_version | 1 |
-| intent | explore, sessions, handoff, adapters, background o catalog |
+| intent | explore, sessions, handoff, adapters, background, campaign o catalog |
 | surface | unknown por defecto, interactive, recording, static o unavailable |
 | stage | first por defecto, attempted o checked |
 | medium | general por defecto o canvas |
@@ -20,6 +20,8 @@ Para el [primer intento](../examples/first-use.json) la salida propone journey. 
 Para elegir o instalar un conector, pasa `{"schema_version":1,"intent":"adapters"}`. El router devuelve [adaptadores locales](lenses/adapters.md) sin abrir navegador, consultar servicios ni leer la solución de la tarea. La ejecución es explícita y opcional.
 
 Para una prueba autónoma sin ocupar el escritorio, pasa `{"schema_version":1,"intent":"background"}`. En el primer paso con superficie desconocida o interactiva, sigue [laboratorio](lenses/background.md). Un lanzamiento no cuenta como intento. Tras observar acciones usa `stage: attempted` con `surface: interactive` y, para gestos en lienzo, `medium: canvas`. Las grabaciones y las capturas conservan su ruta de evidencia. Con el presupuesto agotado solo se ofrece el informe. El descubrimiento nunca arranca el laboratorio.
+
+Para una prueba integral de NextDraw usa `{"schema_version":1,"intent":"campaign"}`. Sigue solo [campaña](lenses/campaign.md). Al terminar la ejecución, incluso si queda bloqueada, `stage: attempted` dirige a [revisión](lenses/campaign-review.md). Solo tras contrastar y documentar, `checked` dirige al informe. La cola, el diagnóstico y la demo no prueban el producto. Las restricciones de superficie y presupuesto prevalecen.
 
 ## Resumir un recorrido
 

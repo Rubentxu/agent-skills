@@ -159,3 +159,42 @@ class Protocol(unittest.TestCase):
                 self.assertNotIn("expect", content)
                 self.assertNotIn("synthetic-input", content)
                 self.assertTrue(data["messages"][1]["images"][0].startswith("iVBOR"))
+
+
+@unittest.skipUnless(os.environ.get("UX_BROWSER_TESTS") == "1", "opt-in Chromium integration")
+class CombinedDemo(unittest.TestCase):
+    def test_code_and_pointer_share_one_page(self):
+        with tempfile.TemporaryDirectory() as temp, ux_browser.chromium(os.getenv("UX_CHROMIUM")) as browser, \
+                ux_browser.surface(browser, None) as page:
+            field = page.get_by_label("Código de prueba").bounding_box()
+            planner = Mock(side_effect=[
+                dict(action="click", x=int(field["x"]) + 10, y=int(field["y"]) + 10),
+                dict(action="type", text="UX"), dict(action="click", x=168, y=180)])
+            result = ux_lab.journey(page, job("combined"), "vision", Path(temp), planner=planner, report=report())
+            self.assertEqual(result["status"], "MATCHED", result)
+            self.assertEqual(len(result["events"]), 3)
+
+
+@unittest.skipUnless(os.environ.get("UX_LAB_TESTS") == "1", "opt-in image check")
+class CanvasCheck(unittest.TestCase):
+    def test_reversible_region_and_independent_reload(self):
+        from PIL import Image, ImageDraw
+        import ux_proof
+
+        def png(draw):
+            out = io.BytesIO()
+            image = Image.new("RGB", (1280, 800), "white")
+            if draw:
+                ImageDraw.Draw(image).rectangle((510, 330, 770, 470), outline="navy", width=3)
+            image.save(out, format="PNG")
+            return out.getvalue()
+
+        page = Mock()
+        initial, drawn = png(False), png(True)
+        with tempfile.TemporaryDirectory() as temp:
+            page.screenshot.side_effect = [initial, drawn, initial, drawn, initial]
+            result = ux_proof.check(page, Path(temp))
+            self.assertEqual(result["status"], "MATCHED")
+            self.assertGreater(result["reload_delta"], 0)
+            page.screenshot.side_effect = [initial, drawn, drawn, drawn, drawn]
+            self.assertEqual(ux_proof.check(page, Path(temp))["status"], "INCONCLUSIVE")

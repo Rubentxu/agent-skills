@@ -9,7 +9,7 @@ RUN useradd -m -u 10001 tester && install -d -o tester -g tester /results /site 
 COPY scripts/*.py ./scripts/
 COPY examples/demo.html ./examples/
 COPY tests/test_adapters.py tests/test_lab.py ./tests/
-COPY examples/compare.json examples/lab-demo.json examples/lab-nextdraw.json ./examples/
+COPY examples/compare.json examples/lab-combined.json examples/lab-demo.json examples/lab-nextdraw.json ./examples/
 RUN chmod -R a+rX /opt/ux
 ENV HOME=/home/tester
 USER tester

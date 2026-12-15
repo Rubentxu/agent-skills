@@ -1,0 +1,4 @@
+{
+  "task": "Escribe UX en el campo Código de prueba y después pulsa con el ratón el botón Mover círculo.",
+  "expect": {"text": "Código aceptado"}
+}

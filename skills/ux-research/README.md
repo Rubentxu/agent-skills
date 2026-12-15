@@ -10,7 +10,13 @@ En un agente que tenga acceso a NextDraw y pueda actuar sobre la interfaz, basta
 
 > Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario.
 
-También se puede invocar explícitamente como `$ux-research` en los hosts que admitan esa sintaxis. La descripción orienta la selección del host. El texto exacto no es un comando especial. La skill no instala navegadores ni modelos. Utiliza las herramientas y permisos que ya tenga el agente.
+También se puede invocar explícitamente como `$ux-research` en los hosts que admitan esa sintaxis. La descripción orienta la selección del host. El texto exacto no es un comando especial. La exploración normal aprovecha las herramientas ya disponibles.
+
+## Prueba integral en Linux o Bazzite
+
+> $ux-research Prepara y prueba NextDraw en segundo plano.
+
+El agente se encarga de localizar el proyecto, preparar el laboratorio local, ejecutar los recorridos y revisar los resultados. La primera preparación puede descargar varios GB. Necesita un paquete fiable o el repositorio y las herramientas de compilación, Python 3.10+, Podman sin privilegios y systemd de usuario. Para omitir NVIDIA añade «solo CPU». Para trabajar con lo instalado añade «sin descargas». [Guía de campaña](references/lenses/campaign.md) · [Instalación](references/installation.md).
 
 Se espera un resultado que puedas ver, el camino que funcionó y mejoras priorizadas con evidencia. Si no puede guardar, debe distinguir la vista en pantalla del archivo entregado. Los datos sobre una sesión humana siempre se presentan por separado.
 

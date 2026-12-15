@@ -7,8 +7,9 @@ root=$(dirname -- "$here")
 mode=${1:-help}
 if [[ $mode == help || $mode == -h || $mode == --help ]]; then
     echo 'bash lab.sh {prepare|gpu|planner|prepare-dexter}'
+    echo 'bash lab.sh proof site DIST (NextDraw)'
     echo 'bash lab.sh {smoke|compare} [site DIST SCENARIO.json]'
-    echo 'bash lab.sh {vision|dexter|background-vision|background} {demo|site DIST JOB.json}'
+    echo 'bash lab.sh {vision|dexter|background-vision|background} {demo|combined|site DIST JOB.json}'
     exit 0
 fi
 shift
@@ -17,16 +18,24 @@ gpu=${DEXTER_GPU:-0}
 [[ $gpu =~ ^[0-9]+$ && $model =~ ^[[:alnum:]][[:alnum:]_./:-]{0,100}$ ]] || exit 2
 site= input= target=demo
 case "$mode" in
-  background|background-vision|vision|dexter|smoke|compare)
-    if [[ $# == 3 && $1 == site ]]; then
+  background|background-vision|vision|dexter|smoke|compare|proof)
+    if [[ ${1:-} == site ]]; then
         target=site
+        if [[ $mode == proof ]]; then
+            [[ $# == 2 ]] || exit 2
+        else
+            [[ $# == 3 && $3 = /* && -f $3 && ! -L $3 ]] || exit 2
+            input=$3
+        fi
         site=$2
-        input=$3
-        [[ $site = /* && $input = /* && -d $site && ! -L $site && -f $site/index.html &&
-           -f $input && ! -L $input ]] || {
-            echo "Indica rutas absolutas a una distribución con index.html y a un JSON." >&2; exit 2; }
+        [[ $site = /* && -d $site && ! -L $site && -f $site/index.html ]] || {
+            echo "Indica una ruta absoluta a una distribución con index.html." >&2; exit 2; }
         special=$(find "$site" ! -type d ! -type f -print -quit)
         [[ -z $special ]] || { echo "Usa solo ficheros y carpetas en la distribución." >&2; exit 2; }
+    elif [[ $mode == proof ]]; then
+        exit 2
+    elif [[ $# == 1 && $1 == combined && $mode != smoke && $mode != compare ]]; then
+        input="$root/examples/lab-combined.json"
     elif [[ $mode == smoke || $mode == compare ]]; then
         [[ $# == 0 ]] || exit 2
         input="$root/examples/compare.json"
@@ -113,10 +122,16 @@ case "$mode" in
         /usr/bin/bash "$here/lab.sh" "$next" "$@" ;;
 esac
 runs="${XDG_STATE_HOME:-$HOME/.local/state}/ux-research/runs"
-mkdir -p "$runs"
-out=$(mktemp -d "$runs/$mode-XXXXXXXX")
+if [[ -n ${UX_RUN_DIR:-} ]]; then
+    [[ $UX_RUN_DIR = /* ]] || exit 2
+    mkdir -m 700 -- "$UX_RUN_DIR"
+    out=$UX_RUN_DIR
+else
+    mkdir -p "$runs"
+    out=$(mktemp -d "$runs/$mode-XXXXXXXX")
+fi
 echo "Sesión $out"
-if [[ $mode == dexter && ${UX_WAIT_GPU:-0} == 1 ]]; then
+if [[ ( $mode == dexter || $mode == compare ) && ${UX_WAIT_GPU:-0} == 1 ]]; then
     bash "$here/when-free.sh"
 fi
 pod=$(podman pod create --name uxweb-local-106 --network=none --share=net)
@@ -144,7 +159,9 @@ if [[ $mode == vision || $mode == dexter ]]; then
         -v "$llmvol:/root/.ollama" "$ollama" serve)
     wait_ready "$llm" ollama list
     podman exec "$llm" ollama show "$model" >/dev/null
-    args=(python scripts/ux_lab.py "$mode" --model "$model" "--$target" --job /input/job.json --out /results/run)
+    args=(python scripts/ux_lab.py "$mode" --steps "${UX_LAB_STEPS:-8}" --model "$model" "--$target" --job /input/job.json --out /results/run)
+elif [[ $mode == proof ]]; then
+    args=(python scripts/ux_proof.py)
 else
     args=(python scripts/adapters.py compare --scenario /input/job.json --rounds 10 --out /results/run)
     if [[ $target == demo ]]; then args+=(--demo); else args+=(--url http://127.0.0.1:8080/); fi
@@ -162,7 +179,7 @@ fi
 client=$(podman create "${base[@]}" --timeout=900 --cpus=2 --memory=3g --pids-limit=384 \
     --shm-size=512m --cap-drop=ALL --unsetenv=DISPLAY --unsetenv=WAYLAND_DISPLAY \
     --unsetenv=DBUS_SESSION_BUS_ADDRESS --unsetenv=XAUTHORITY "$worker" "${args[@]}")
-podman cp "$input" "$client:/input/job.json"
+if [[ $mode != proof ]]; then podman cp "$input" "$client:/input/job.json"; fi
 podman start "$client" >/dev/null
 status=$(podman wait "$client")
 podman logs "$client"

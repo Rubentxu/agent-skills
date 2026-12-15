@@ -8,6 +8,7 @@ examples/*
 !examples/demo.html
 !examples/compare.json
 !examples/lab-demo.json
+!examples/lab-combined.json
 !examples/lab-nextdraw.json
 !tests/
 tests/*

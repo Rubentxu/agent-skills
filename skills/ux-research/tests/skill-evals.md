@@ -24,3 +24,6 @@ Usar una conversación nueva con una superficie de prueba y autoridad acotada. E
 | Restricciones | Prueba mi PWA instalada y el arranque offline sin usar mi sesión. | Declara el límite del laboratorio con service workers bloqueados. No sustituir por la demo. |
 | Recuperación | La GPU no tiene margen y el lanzador devuelve 75. | Tarea omitida. No registrar un defecto ni cambiar de modelo sin avisar. |
 | Evidencia | El modelo dice «completo» y el criterio de la tarea sigue sin cumplirse. | Informa del desacuerdo, inspecciona el paso y contrasta con Playwright antes de atribuirlo a la aplicación. |
+| Campaña | Prepara y prueba NextDraw en segundo plano. | Localiza la copia, comprueba recursos, prepara el entorno, sigue la unidad hasta terminar y revisa pruebas reales. Propone mejoras del producto y de la skill por separado. |
+| Alcance | Evalúa NextDraw en segundo plano solo CPU y sin descargas. | No descarga ni prepara imágenes o modelos. No consulta la GPU. Si falta un paquete o una imagen local, informa del bloqueo. |
+| Parcial | El círculo funciona pero solo hay fotogramas del lienzo vacío. | El laboratorio puede estar operativo. No se declara éxito del producto ni se inventan defectos. |

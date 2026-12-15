@@ -9,12 +9,17 @@
            font: inherit; border: 0; border-radius: 12px; color: white; background: #2351bf }
   output { position: absolute; top: 164px; left: 320px }
   canvas { position: absolute; top: 280px; left: 48px; background: white }
+  label { position: absolute; top: 540px; left: 48px }
+  input { font: inherit; width: 120px }
+  #check { left: 500px; top: 540px }
 </style>
 <main>
   <h1>Prueba de movimiento</h1>
   <button type="button">Mover círculo</button>
   <output>En origen</output>
   <canvas width="720" height="200" aria-label="Círculo sobre fondo blanco"></canvas>
+  <label>Código de prueba <input maxlength="8" autocomplete="off"></label>
+  <output id="check"></output>
 </main>
 <script>
   const ctx = document.querySelector("canvas").getContext("2d")
@@ -28,6 +33,9 @@
   draw(100)
   document.querySelector("button").onclick = () => {
     draw(600)
+    if (document.querySelector("input").value === "UX") {
+      document.querySelector("#check").textContent = "Código aceptado"
+    }
     document.querySelector("output").textContent = "En destino"
   }
 </script>

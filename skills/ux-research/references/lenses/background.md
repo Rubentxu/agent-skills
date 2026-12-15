@@ -1,5 +1,7 @@
 # Pruebas web en segundo plano
 
+Para preparar, validar y evaluar NextDraw de principio a fin entra en [campaña local](campaign.md).
+
 Usa esta ruta cuando se pida una sesión autónoma o sin ocupar el escritorio. Selecciona solo el apartado necesario. Si ya hay un agente que controla la web y el usuario solo pide explorar, continúa con [primer uso](journey.md). Para manejar manualmente una página local o comparar con Holo, usa [adaptadores](adapters.md).
 
 ## Elegir el alcance
