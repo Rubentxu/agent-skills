@@ -14,7 +14,18 @@ También se puede invocar explícitamente como `$ux-research` en los hosts que a
 
 Se espera un resultado que puedas ver, el camino que funcionó y mejoras priorizadas con evidencia. Si no puede guardar, debe distinguir la vista en pantalla del archivo entregado. Los datos sobre una sesión humana siempre se presentan por separado.
 
-## Utilidades opcionales
+## Herramientas y modelos locales
+
+Consulta la [guía de instalación para Linux y Bazzite](references/installation.md) y el [uso de los adaptadores](references/lenses/adapters.md). Elige solo lo que necesites. Playwright puede actuar por sí solo, Holo propone una acción por captura y Dexter ejecuta gestos cortos de ratón. Los modelos requieren servidores locales independientes. Ninguno es obligatorio para activar la skill.
+
+Con Chromium y el entorno de la guía preparados, comprueba el círculo de prueba sin descargar pesos.
+
+```bash
+python scripts/adapters.py probe
+python scripts/adapters.py compare --demo --scenario examples/compare.json
+```
+
+## Utilidades sin conexión
 
 Desde esta carpeta, Python 3.10+ y biblioteca estándar. Leen solo la entrada indicada y recursos propios. Escriben en stdout. No operan la aplicación, no llaman a servicios ni crean tareas.
 

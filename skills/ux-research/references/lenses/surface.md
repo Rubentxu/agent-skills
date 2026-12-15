@@ -12,4 +12,6 @@ Usa el host y las herramientas que ya estén disponibles. Comprueba la capacidad
 
 Descubre capacidades por nombre y comportamiento. Playwright, CDP o Midscene pueden actuar como transporte si el host lo permite. Holo o UI-TARS pueden proponer acciones visuales. Dexter puede servir para gestos breves si cliente y servidor son operativos. Verifica por separado teclado, arrastre y plataforma. Ningún modelo confirma por sí mismo el éxito. Evita crear una infraestructura paralela o enviar imágenes a un proveedor externo sin permiso.
 
+Si necesitas ayuda de instalación o un conector ejecutable en una web local, consulta [adaptadores](adapters.md). No conviertas una sesión de primer uso en una repetición dirigida.
+
 Haz el primer recorrido en una sesión limpia o documento nuevo protegido del autoguardado del documento anterior. Si esto no es posible, observa sin editar y expón el límite. Antes de guardar comprueba destino, propiedad y posibilidad de crear una copia. Conserva los archivos pedidos y libera solo los recursos temporales propios. Continúa por [recorrido](journey.md).

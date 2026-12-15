@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "steps": [
+    {
+      "goal": "Click the button labelled Mover círculo once.",
+      "reference": [{"action": "click", "x": 168, "y": 180}],
+      "expect": {"pixel": [648, 380], "rgb": [0, 121, 99]}
+    }
+  ]
+}

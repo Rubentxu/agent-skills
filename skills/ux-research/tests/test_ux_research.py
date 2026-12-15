@@ -45,6 +45,12 @@ class Discovery(unittest.TestCase):
             self.assertEqual([x["id"] for x in out["_links"]], [lens])
             self.assertNotIn("nextdraw", json.dumps(out).lower())
 
+    def test_adapters_are_optional_and_do_not_leak_into_first_use(self):
+        state = dict(schema_version=1, intent="adapters")
+        self.assertEqual(route(state)["_links"][0]["id"], "adapters")
+        self.assertEqual(route(dict(state, budget="exhausted"))["decision"], "checkpoint")
+        self.assertNotIn("adapters", json.dumps(route(example("first-use"))))
+
     def test_missing_surface_is_not_a_live_pass(self):
         for surface, decision in (("unknown", "discover"), ("unavailable", "interaction-not-run"),
                                   ("recording", "review-evidence"), ("static", "static-only")):

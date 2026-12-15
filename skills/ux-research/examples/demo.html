@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Prueba local de gestos</title>
+<style>
+  body { margin: 0; font: 24px system-ui; color: #16344a; background: #f0f5fb }
+  main { margin: 48px; }
+  button { position: absolute; top: 144px; left: 48px; width: 240px; height: 72px;
+           font: inherit; border: 0; border-radius: 12px; color: white; background: #2351bf }
+  output { position: absolute; top: 164px; left: 320px }
+  canvas { position: absolute; top: 280px; left: 48px; background: white }
+</style>
+<main>
+  <h1>Prueba de movimiento</h1>
+  <button type="button">Mover círculo</button>
+  <output>En origen</output>
+  <canvas width="720" height="200" aria-label="Círculo sobre fondo blanco"></canvas>
+</main>
+<script>
+  const ctx = document.querySelector("canvas").getContext("2d")
+  function draw(x) {
+    ctx.clearRect(0, 0, 720, 200)
+    ctx.fillStyle = "#007963"
+    ctx.beginPath()
+    ctx.arc(x, 100, 44, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  draw(100)
+  document.querySelector("button").onclick = () => {
+    draw(600)
+    document.querySelector("output").textContent = "En destino"
+  }
+</script>
+</html>

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "lenses": [
     {"id":"surface","href":"references/lenses/surface.md","purpose":"Comprobar el medio disponible y sus límites"},
+    {"id":"adapters","href":"references/lenses/adapters.md","purpose":"Elegir, instalar o comprobar Playwright, Holo o Dexter en un entorno local autorizado"},
     {"id":"journey","href":"references/lenses/journey.md","purpose":"Explorar el objetivo sin revelar la solución"},
     {"id":"canvas","href":"references/lenses/canvas.md","purpose":"Contrastar un gesto o un cambio temporal después del intento"},
     {"id":"sessions","href":"references/lenses/sessions.md","purpose":"Interpretar sesiones minimizadas sin atribuirles un origen ficticio"},

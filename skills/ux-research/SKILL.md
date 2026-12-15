@@ -22,6 +22,7 @@ Si el siguiente paso está claro, hazlo. Para una duda concreta abre solo la ref
 | Decisión pendiente | Recurso |
 |---|---|
 | ¿Qué puedo operar y con qué límites? | [Capacidades](references/lenses/surface.md) |
+| ¿Cómo instalar, comprobar o comparar Playwright, Holo y Dexter? | [Adaptadores locales](references/lenses/adapters.md) |
 | ¿Cómo observar el primer uso sin dirigirlo? | [Recorrido](references/lenses/journey.md) |
 | ¿Falló la aplicación o mi interacción? | [Contraste](references/lenses/verify.md) |
 | ¿Qué recomendar y con qué certeza? | [Informe](references/lenses/report.md) |

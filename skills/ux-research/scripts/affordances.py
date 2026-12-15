@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = {
-    "intent": ("explore", "sessions", "handoff", "catalog"),
+    "intent": ("explore", "sessions", "handoff", "adapters", "catalog"),
     "surface": ("unknown", "interactive", "recording", "static", "unavailable"),
     "stage": ("first", "attempted", "checked"),
     "medium": ("general", "canvas"),
@@ -57,6 +57,8 @@ def route(state):
         return result("catalog", *links)
     if state.get("budget") == "exhausted":
         return result("checkpoint", "report")
+    if intent == "adapters":
+        return result("inspect-adapters", "adapters")
     if intent == "handoff":
         out = result("consider-handoff", "handoff")
         out["_links"].extend(dict(rel="consider-skill", id=name)
