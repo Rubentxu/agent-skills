@@ -205,21 +205,54 @@ class EditorialTests(unittest.TestCase):
         self.assertLess(len("v2/application/Main.kt · main"), len(long_a))
 
     def test_canvas_hugs_content_with_margin(self):
-        # CGH-281 AC2: 2 nodes + 1 edge -> width ends one margin past the
-        # single rail (472 + 56); without edges it ends past the boxes.
+        # CGH-281 AC2 as amended by CGH-285: 2 nodes + 1 edge -> width ends
+        # one margin past the widest drawn content. For this short title the
+        # widest content is now the fixed meta hint extent
+        # (56 + ceil(71 * 12 * 0.60) + 56 = 624), wider than the single rail
+        # (472 + 56); without edges it stays at that same fitted header
+        # extent instead of the old fixed 940px page.
         out = editorial.render(self.repo, "context", home=self.home)
         svg = Path(out["svg"]).read_text(encoding="utf-8")
         html = Path(out["html"]).read_text(encoding="utf-8")
-        self.assertIn('viewBox="0 0 528 386"', svg)
-        self.assertIn('width="528" height="386"', svg)
-        self.assertIn("min-width:528px", html)
+        self.assertIn('viewBox="0 0 624 386"', svg)
+        self.assertIn('width="624" height="386"', svg)
+        self.assertIn("min-width:624px", html)
         self.assertNotIn("940", svg)
         report = json.loads(self.report.read_text(encoding="utf-8"))
         report["claim_ids"] = ["C-1", "C-2"]
         self.report.write_text(json.dumps(report), encoding="utf-8")
         out = editorial.render(self.repo, "context", home=self.home)
         svg = Path(out["svg"]).read_text(encoding="utf-8")
-        self.assertIn('viewBox="0 0 472 386"', svg)
+        self.assertIn('viewBox="0 0 624 386"', svg)
+
+    def test_canvas_includes_title_wider_than_boxes(self):
+        # CGH-285 AC1/AC3: the NextDraw serve-chain title (44 chars at the
+        # 600 23px headline size) is wider than the fitted boxes canvas, so
+        # the width must reserve its estimated extent plus the NODE_X margin
+        # on both sides instead of clipping the last word.
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["label"] = "NextDraw serve: cadena main -> serve_forever"
+        self.report.write_text(json.dumps(report), encoding="utf-8")
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        self.assertIn("NextDraw serve: cadena main -&gt; serve_forever", svg)
+        import math
+        import re
+        width = int(re.search(r'viewBox="0 0 (\d+) ', svg).group(1))
+        title_extent = editorial.NODE_X + math.ceil(len(report["label"]) * 23 * 0.65) + editorial.NODE_X
+        self.assertEqual(width, title_extent)
+        self.assertGreater(width, 528)
+
+    def test_canvas_hugs_small_view_without_fixed_page_width(self):
+        # CGH-285 AC2: a short title keeps the fitted canvas (header extent
+        # or boxes/rails, whichever is wider); the old fixed 940px page
+        # does not return.
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        import re
+        width = int(re.search(r'viewBox="0 0 (\d+) ', svg).group(1))
+        self.assertLess(width, 940)
+        self.assertNotIn('width="940"', svg)
 
     def test_query_id_alone_does_not_prove_a_structural_edge(self):
         claims = json.loads(self.claims.read_text(encoding="utf-8"))
