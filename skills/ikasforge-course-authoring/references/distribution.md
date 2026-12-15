@@ -1,4 +1,8 @@
-# Empaquetado y distribución
+# Lente Distribución: empaquetado, perfiles y catálogo
+
+**Intención que la activa:** entregar el curso o la exposición a otros usuarios en el canal adecuado, sin publicar nada sin aprobación. **Hechos que la habilitan en ejecución:** los comandos del canal enumerados en el binario efectivo y el destino autorizado. **Salida esperada:** un candidato verificado por importación limpia, con su promesa de perfil comprobada o rechazada.
+
+Los perfiles de distribución se prometen solo con el inventario que genera el Core al empaquetar o exportar, nunca con una declaración manual en el contenido: el perfil de solo lectura grabada promete únicamente narrativa, recursos y evidencia aprobada incluidos y verificados por hash, jamás runtime, imagen ni laboratorio; el conectado añade referencias externas fijadas por digest con origen identificable y rechaza lo no fijado; el completo exige además los artefactos redistribuibles incluidos en el paquete. Lo que un perfil no puede cumplir se rechaza en la generación, no se promete en falso al consumidor. La exportación HTML desconectada y su inventario pertenecen a la lente [Replay](replay.md).
 
 Elige el canal según el destinatario, no por defecto: fuente o ZIP para compartir, catálogo HTTPS estático para una academia, bundle offline para entorno desconectado, OCI solo cuando el registro y contrato de la versión lo soporten. Ningún curso necesita un catálogo central de IkasForge.
 

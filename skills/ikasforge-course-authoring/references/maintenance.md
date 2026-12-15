@@ -1,4 +1,6 @@
-# Mantenimiento y mejora continua
+# Lente Evolución: mantenimiento y mejora continua
+
+**Intención que la activa:** adaptar el contenido a una revisión nueva de la tecnología o a un feedback repetido, tocando solo lo afectado. **Hechos que la habilitan:** el cambio o el feedback identificables y las lecciones concretas que enumeran. **Salida esperada:** una mejora mínima propuesta con evidencia, sin publicar sin aprobación y conservando intactas las piezas no afectadas.
 
 Ancla el curso a una versión/revisión de la tecnología, dependencias y Core compatibles, usando metadatos soportados o notas de mantenimiento del proyecto. No inventes campos YAML. Cuando cambie el software, compara contratos y ejemplos; identifica objetivos, lecciones y exámenes afectados, mantén los demás intactos.
 

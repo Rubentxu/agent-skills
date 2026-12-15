@@ -1,27 +1,64 @@
-# Descubrimiento y navegación
+# Descubrimiento: hechos antes que palabras
 
-Comienza sin efectos: identifica el directorio de trabajo, reglas aplicables, acceso a las fuentes y versión efectiva. Con CLI disponible:
+Esta lente es la puerta de entrada. Observa sin efectos y deja por escrito los hechos sobre los que el resto de lentes deciden su modo: ejecución, diseño o NOT_RUN. Ninguna otra lente debe cargar antes de tener estos hechos o declarar su ausencia.
+
+## Autoridad de descubrimiento, en orden
+
+1. Si el binario efectivo anuncia el subcomando, `ikasforge discover --json` es la autoridad: proyección versionada y de solo lectura de capacidades y operaciones reales, derivada de los registros del propio proceso. Consultarla no instala ni arranca proveedores.
+2. La herramienta MCP `discover`, cuando el servidor MCP efectivo la ofrece, y `GET /api/status` del Studio cuando hay un servidor vivo, proyectan la misma autoridad. Un transporte no enumerado en ese proceso se declara not-run explícito, nunca como ausencia del producto.
+3. Si el binario no anuncia `discover` — ocurre en builds anteriores a su incorporación —, la autoridad pasa a ser `ikasforge --version --json` más las ayudas observadas (`--help`, `author help` y la ayuda de cada subcomando que se vaya a usar). En ese caso `discover` queda NOT_RUN y ninguna capacidad se da por anunciada sin haberla visto en una ayuda o en una ejecución real.
+
+Sin binario en el `PATH`, no hay hechos de Core: la salida es el diseño o el borrador y NOT_RUN para todo lo dependiente, más el comando público de instalación para que el propietario decida. No instales nada sin consentimiento y no leas rutas privadas del host para suplir la observación.
 
 ```bash
 ikasforge --version --json
+ikasforge discover --json
 ikasforge author help
-ikasforge --help
+ikasforge doctor --json
 ```
 
-Para empaquetar o consumir catálogos, consulta `ikasforge package help` y `ikasforge catalog help` cuando sea relevante; no presupongas que una versión antigua admite todos los campos. Usa `ikasforge doctor --json` cuando necesites diagnosticar un runtime; no vuelques credenciales ni datos de perfil.
+Confirma antes de usar cada subcomando: la salida de `discover` y las ayudas son la lista blanca. Un comando presente en otra versión o en la documentación de desarrollo no está habilitado en este binario hasta observarlo aquí.
 
-Si MCP está disponible, utiliza el listado real de herramientas y sus esquemas; no confundas una herramienta de escritura con una de propuesta. En el Core observado existen `course_create`, `lesson_create`, `lesson_validate` y `preview_open` por stdio; los permisos, raíz y lista de herramientas se configuran al iniciar el servidor. No amplíes alcance por inferencia. Para configuración nueva, consulta `ikasforge mcp --help` y el mecanismo de tu cliente; pide autorización antes de iniciar o configurar. CLI y MCP son dos accesos al mismo producto, no dos fuentes de verdad.
+## Cómo leer una capacidad
 
-Si puedes leer el código de la revisión compatible de IkasForge, consulta sus esquemas Course/Module/Lesson/Action y los ejemplos actuales; si no, utiliza los scaffolds y diagnósticos del binario. No presupongas acceso al repositorio de desarrollo ni dependas de él: el canal de instalación es público.
+Cada capacidad declara su estado efectivo por capas, y las capas no se sustituyen entre sí:
 
-## Relaciones bajo demanda
+- `estado`: `available`, `missing`, `unsupported` o `not-run`.
+- `declared`: existe en un registro del producto.
+- `installed`: está presente en este host.
+- `available`: es resoluble sin ejecutar el proveedor.
+- `verified`: una sonda ejecutada en esta invocación lo confirmó.
 
-| Observación | Siguiente referencia | Motivo |
-|---|---|---|
-| Nuevo curso o público distinto | [Diseño](pedagogy.md) | Definir progresión y evidencia |
-| Crear/modificar una lección | [Autoría](authoring.md) | Conservar contratos y revisión |
-| Duda de ejecución o calidad | [Validación](validation.md) | Obtener evidencia suficiente |
-| Destino de distribución solicitado | [Distribución](distribution.md) | Paquete, catálogo y publicación |
-| Nueva revisión o feedback | [Mantenimiento](maintenance.md) | Impacto y mejora acotada |
+Solo `verified` permite afirmar que algo funciona. Un `available` sin `verified` permite diseñar contra esa capacidad y ejecutar el consumidor que la necesite, pero el resultado se reporta como observado en esa ejecución, no como certificado por el descubrimiento. Un `not-run` significa «esto no se ha comprobado aquí», jamás «esto funciona» ni «esto no existe».
 
-Si el Core no está disponible, la [instalación pública](https://rubentxu.github.io/pipelinek-academy/ikasforge/) permite obtenerlo sin compilar. Devuelve NOT_RUN para pruebas dependientes de él; no instales ni solicites acceso a repositorios privados automáticamente.
+Las operaciones se leen por transporte registrado: una operación CLI, MCP o HTTP solo existe para esta skill si aparece enumerada en el transporte efectivo. Los valores concretos — tipos de acción ejecutables, tipos conocidos, versiones fijadas de navegador — se toman de la salida de esta sesión, no de memoria de otra versión.
+
+## Relaciones: del hecho a la lente
+
+La intención de la petición propone una ruta; los hechos deciden el modo. Ejemplos de relaciones, no de palabras clave:
+
+| Hecho observado | Lente habilitada y modo |
+|---|---|
+| Operaciones `author` enumeradas y validador sin errores | [Curso: autoría](authoring.md) en ejecución; antes, [diseño](pedagogy.md) |
+| Carpeta cuyo raíz contiene `showcase.md` y superficie que lo carga en la versión efectiva | [Showcase](showcase.md) en ejecución; sin superficie, solo autoría del documento y NOT_RUN de apertura |
+| Capacidad de renderizador `available` y fences que la validación acepta | [Visual](visual.md) en ejecución; sin renderizador, fuente visible y NOT_RUN de renderizado |
+| Servicio de laboratorio declarado en el curso y cadena de vista previa sin errores | [Journey](journey.md) en vivo; sin navegador o sin servicio, guion en rehearsal y NOT_RUN en vivo |
+| Paquete de evidencia local cuyos hashes concuerdan y exportación enumerada | [Replay](replay.md) en ejecución; sin paquete o sin exportación, diseño y NOT_RUN |
+| Runtime de contenedores sin errores en `doctor` | [Entorno y laboratorio](environment.md) para práctica; el plan sin efectos vale también sin runtime |
+| Validador del binario efectivo sobre el artefacto real | [Ensayo](validation.md) estructural; la práctica exige además sandbox autorizado |
+| Comandos de paquete, catálogo o bundle enumerados | [Distribución](distribution.md); la publicación sigue exigiendo aprobación explícita |
+| Revisión nueva o feedback enumerable contra lecciones concretas | [Evolución](maintenance.md) |
+
+Si un hecho falta, la lente correspondiente no desaparece: cambia de modo. Diseña, prepara el borrador o la propuesta y devuelve NOT_RUN con el remedio concreto — qué instalar, qué autorizar o qué arrancar — sin ejecutarlo por cuenta propia. La ausencia de Core, de Nix, de Playwright o de clúster nunca se rellena inventando flags, servicios, puertos ni API de terceros.
+
+## MCP, sin confusión de autoridades
+
+Si MCP está disponible, utiliza el listado real de herramientas y sus esquemas de esta sesión; la lista cambia entre versiones, así que no la des por fija. `discover` por MCP, cuando existe, es la misma autoridad que la CLI. Una herramienta de propuesta no es una de escritura: la propuesta del agente nunca aplica cambios, y las herramientas que sí escriben no se invocan para aplicar propuestas ni para retirar borradores. Los permisos, la raíz y la lista de herramientas se configuran al iniciar el servidor; no amplíes el alcance por inferencia y pide autorización antes de iniciar o configurar un servidor nuevo para el propietario.
+
+CLI, MCP y API son tres accesos al mismo producto, no tres fuentes de verdad. Si discrepan, manda la salida observada en esta sesión y se declara la discrepancia.
+
+## Qué no hacer desde esta lente
+
+- No presupongas acceso al repositorio de desarrollo: el canal de instalación es público y la skill debe funcionar sin él.
+- No vuelques credenciales, rutas personales ni datos de perfil al informe; el descubrimiento sano ya los omite o los sanitiza.
+- No conviertas una capacidad `declared` en una promesa al alumno. Lo declarado pero ausente es un remedio o un NOT_RUN, nunca una funcionalidad.

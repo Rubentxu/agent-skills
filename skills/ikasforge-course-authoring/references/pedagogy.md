@@ -1,4 +1,8 @@
-# Diseño pedagógico
+# Lente Curso: diseño pedagógico
+
+**Intención que la activa:** fijar qué debe saber hacer el alumno al terminar y en qué orden enseñarle, antes de escribir lección alguna. **Hechos que la habilitan:** objetivo, audiencia, revisión de la tecnología y fuentes legibles; sin revisión fijada, el diseño declara sus incertidumbres en vez de inventar una API. **Salida esperada:** un mapa reducido de objetivos → lecciones → prácticas → evidencia, listo para autoría incremental.
+
+El diseño de una exposición no reutiliza este mapa tal cual: una escena de [Showcase](showcase.md) solo pasa a curso mediante el rediseño explícito que describe aquella lente.
 
 Trabaja desde resultados observables, no desde un índice de funcionalidades. Identifica destinatario, conocimientos previos, idioma, duración y proyecto de práctica; separa requisitos de resultados. Examina API, código, documentación y ejemplos de una revisión real, y explicita las incertidumbres.
 
