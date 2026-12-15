@@ -182,6 +182,15 @@ def _note_text(entry) -> str | None:
             if text:
                 extra = _text(entry.get("note")) if field != "note" else None
                 return f"{text}: {extra}" if extra and extra != text else text
+        reading = _text(entry.get("reading")) or _text(entry.get("role"))
+        if reading:
+            return reading
+        name = _text(entry.get("name"))
+        reason = _text(entry.get("reason"))
+        if name and reason:
+            return f"{name}: {reason}"
+        if name or reason:
+            return name or reason
     return None
 
 
@@ -269,6 +278,16 @@ def _element_label(element: dict) -> str:
     return _text(element.get("label")) or symbol
 
 
+def _short_ref(ref) -> str:
+    """Ledger reference shortened for reading; the full id stays in the ledger."""
+    text = ref if isinstance(ref, str) else ""
+    if "/" in text:
+        short = short_symbol_label(text)
+        if short and short != text:
+            return short
+    return text
+
+
 def container_rows(workspace: Path, views: dict[str, dict], claims: list,
                    notes: dict) -> list[dict]:
     """Container rows: from the containers view when derived, else from
@@ -277,7 +296,7 @@ def container_rows(workspace: Path, views: dict[str, dict], claims: list,
 
     def role_for(symbol: str, label: str, claim_ids: list) -> str | None:
         for key in (symbol, label, *claim_ids):
-            role = _text(roles.get(key)) if isinstance(roles.get(key), str) else None
+            role = _note_text(roles.get(key))
             if role:
                 return role
         return None
@@ -430,9 +449,13 @@ def unknown_rows(views: dict[str, dict], notes: dict) -> dict:
                 elif isinstance(gap, str) and gap.strip():
                     gaps.append({"view": name, "label": gap.strip(), "claim_ids": []})
     pending = notes.get("pending_counts") if isinstance(notes.get("pending_counts"), dict) else None
+    unknowns_list = _note_list(notes, "unknowns")
+    pending_note_text = _note_text(notes.get("pending_note"))
+    if pending_note_text and pending_note_text not in unknowns_list:
+        unknowns_list.append(pending_note_text)
     return {"holes": holes, "gaps": gaps,
             "unknown_boundaries": _note_list(notes, "unknown_boundaries"),
-            "unknowns": _note_list(notes, "unknowns"),
+            "unknowns": unknowns_list,
             "pending": pending}
 
 
@@ -485,7 +508,13 @@ def lens_guide_rows(workspace: Path, views: dict[str, dict], containers: list,
             raw = element.get("claim_ids")
             if isinstance(raw, list):
                 ids.extend(c for c in raw if isinstance(c, str))
-        return ", ".join(ids)
+        seen: set[str] = set()
+        unique = []
+        for cid in ids:
+            if cid not in seen:
+                seen.add(cid)
+                unique.append(cid)
+        return ", ".join(unique)
 
     editorial_files = sorted(
         p.name for p in (workspace / "lenses" / "c4" / "renders").glob("*.editorial.html")) \
@@ -563,11 +592,11 @@ def render(project: str, guide: list[dict], containers: list[dict],
                 parts.append(f"<h3>{esc(chain['label'])}</h3>")
             steps = "".join(
                 f"<tr><td>{i + 1}</td>"
-                f"<td>{esc(st['from'])} {esc(st['kind'])} {esc(st['to'])}</td>"
+                f"<td>{esc(_short_ref(st['from']))} {esc(st['kind'])} {esc(_short_ref(st['to']))}</td>"
                 f"<td>{esc(st['claim_id'] or '—')}</td></tr>"
                 for i, st in enumerate(chain["steps"]))
             parts.append(
-                f"<table><thead><tr><th>{esc(s['step'])}</th>"
+                f"<table class=\"steps\"><thead><tr><th>{esc(s['step'])}</th>"
                 f"<th>{esc(s['relation'])}</th><th>{esc(s['claims'])}</th></tr></thead>"
                 f"<tbody>{steps}</tbody></table>")
         chains_html = "".join(parts)
@@ -633,6 +662,7 @@ table{{border-collapse:collapse;width:100%}}
 td,th{{border-bottom:1px solid #d5d5d0;padding:9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}}
 th{{border-bottom:2px solid #293241}}
 small{{color:#516173}}a{{color:#1d4e89}}
+.steps td:first-child,.steps th:first-child{{width:2.8em;white-space:nowrap}}
 </style></head><body><main>
 <h1>{esc(project)}</h1>
 <p>{esc(s['subtitle'])}</p>

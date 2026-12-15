@@ -198,6 +198,18 @@ class ExplanationTests(unittest.TestCase):
         self.assertIn("evidence/claims.json", page)
         self.assertIn("lenses/c4/views/containers.json", page)
 
+    def test_roles_como_objetos_se_muestran_como_lectura(self):
+        symbol = "App::Api"
+        self.escribir_notas({"roles": {symbol: {"name": "N", "claim_id": "C-1",
+                                                "role": "Papel potente"}}})
+        self.generar()
+        self.assertIn("Papel potente", self.pagina())
+
+    def test_pending_note_aparece_en_desconocidos(self):
+        self.escribir_notas({"pending_note": {"text": "60.034 pendientes (Q-26)"}})
+        self.generar()
+        self.assertIn("60.034 pendientes (Q-26)", self.pagina())
+
     def test_sin_ledger_la_generacion_se_bloquea(self):
         (self.ws / "evidence" / "claims.json").unlink()
         code = explanation.main(["--workspace", str(self.ws),
