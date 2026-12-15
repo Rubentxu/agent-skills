@@ -23,8 +23,20 @@ when present) carries the human readings the ledger cannot assert:
           {"from": "A", "to": "B", "claim_id": "R-1"}]}],
       "c1_candidates": ["reading", {"label": "...", "basis": "..."}],
       "unknown_boundaries": ["text", {"symbol": "X", "note": "..."}],
-      "unknowns": ["text"]
+      "unknowns": ["text"],
+      "project_sections": [{"title": "...",
+          "source": {"file": "README.md", "section": "Modules"},
+          "paragraphs": ["..."], "bullets": ["..."]}],
+      "diagrams": [{"title": "...", "svg": "<svg ...>...</svg>"}]
     }
+
+``project_sections`` are the analysed project's own declarations (purpose,
+context, module responsibilities), harvested read-only from its docs. Each
+carries a PROYECTO marker and a citation (file, and section when present);
+a section without ``source.file`` is skipped, never rendered unattributed,
+and a project declaration never becomes a GRAFO claim. ``diagrams`` svg
+strings are researcher-authored trusted local input and render verbatim
+under their titles; any <script> tag is stripped as belt-and-braces.
 
 Reads only the derived workspace. Never reads the checkout.
 """
@@ -34,6 +46,7 @@ import argparse
 from html import escape
 import json
 import os
+import re
 from pathlib import Path
 import sys
 from urllib.parse import quote
@@ -51,6 +64,10 @@ STRINGS = {
         "title": "Página de explicación guiada",
         "subtitle": "Generada desde el ledger CogniCode del workspace. Los hechos citan sus afirmaciones; las lecturas van marcadas como tales.",
         "lens_guide": "Qué responde cada lente y qué muestra este workspace",
+        "project_sections": "Lo que el proyecto declara",
+        "project_marker": "PROYECTO",
+        "project_source": "Fuente del proyecto",
+        "diagrams": "Diagramas",
         "lens": "Lente",
         "question": "La pregunta llana que responde",
         "shows": "Qué muestra este workspace",
@@ -87,6 +104,10 @@ STRINGS = {
         "title": "Guided explanation page",
         "subtitle": "Generated from the workspace CogniCode ledger. Facts cite their claims; readings are labelled as such.",
         "lens_guide": "What each lens answers and what this workspace shows",
+        "project_sections": "What the project declares",
+        "project_marker": "PROJECT",
+        "project_source": "Project source",
+        "diagrams": "Diagrams",
         "lens": "Lens",
         "question": "The plain question it answers",
         "shows": "What this workspace shows",
@@ -422,6 +443,66 @@ def c1_section(views: dict[str, dict], notes: dict) -> dict:
     return {"corroborated": corroborated, "candidates": candidates}
 
 
+def _text_list(value) -> list[str]:
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if not isinstance(value, list):
+        return []
+    return [t for t in (_text(v) for v in value) if t]
+
+
+def project_section_rows(notes: dict) -> list[dict]:
+    """Project-declared sections (PROYECTO, never GRAFO): kept only with a
+    source file citation; anything else is skipped, never unattributed."""
+    raw = notes.get("project_sections")
+    if not isinstance(raw, list):
+        return []
+    rows = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        source = entry.get("source")
+        if not isinstance(source, dict):
+            continue
+        file = _text(source.get("file"))
+        if not file:
+            continue
+        rows.append({"title": _text(entry.get("title")),
+                     "file": file,
+                     "section": _text(source.get("section")),
+                     "paragraphs": _text_list(entry.get("paragraphs")),
+                     "bullets": _text_list(entry.get("bullets"))})
+    return rows
+
+
+_SCRIPT_BLOCK = re.compile(r"<script\b[^>]*>.*?</script\s*>",
+                           re.IGNORECASE | re.DOTALL)
+_SCRIPT_TAG = re.compile(r"</?script\b[^>]*>", re.IGNORECASE)
+
+
+def _strip_scripts(svg: str) -> str:
+    """Belt-and-braces: drop <script> blocks and stray script tags."""
+    return _SCRIPT_TAG.sub("", _SCRIPT_BLOCK.sub("", svg))
+
+
+def diagram_rows(notes: dict) -> list[dict]:
+    """Researcher-authored diagrams: entries lacking title or svg are
+    ignored; the svg renders verbatim (trusted local input) minus scripts."""
+    raw = notes.get("diagrams")
+    if not isinstance(raw, list):
+        return []
+    rows = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            continue
+        title = _text(entry.get("title"))
+        svg = entry.get("svg")
+        if not title or not isinstance(svg, str) or not svg.strip():
+            continue
+        rows.append({"title": title, "svg": _strip_scripts(svg)})
+    return rows
+
+
 def unknown_rows(views: dict[str, dict], notes: dict) -> dict:
     """View holes, boundary gaps and declared unknowns. Numbers shown are
     list lengths of material actually read, never invented counts."""
@@ -556,7 +637,8 @@ def lens_guide_rows(workspace: Path, views: dict[str, dict], containers: list,
 
 def render(project: str, guide: list[dict], containers: list[dict],
            chains: list[dict], c1: dict, unknowns: dict,
-           artifacts: list[str], lang: str) -> str:
+           artifacts: list[str], lang: str, project_sections=None,
+           diagrams=None) -> str:
     s = STRINGS[lang]
     esc = lambda v: escape(str(v), quote=True)  # noqa: E731
 
@@ -644,6 +726,32 @@ def render(project: str, guide: list[dict], containers: list[dict],
         unknown_parts.append(f"<p>{esc(s['nothing_unknown'])}</p>")
     unknowns_html = "".join(unknown_parts)
 
+    marker = esc(s["project_marker"])
+    project_blocks = []
+    for row in project_sections or []:
+        block = []
+        if row["title"]:
+            block.append(f"<h3>{esc(row['title'])} "
+                         f'<span class="tag project">{marker}</span></h3>')
+        block.extend(f"<p>{esc(p)}</p>" for p in row["paragraphs"])
+        if row["bullets"]:
+            items = "".join(f"<li>{esc(b)}</li>" for b in row["bullets"])
+            block.append(f"<ul>{items}</ul>")
+        citation = f"{esc(s['project_source'])}: {esc(row['file'])}"
+        if row["section"]:
+            citation += f" §{esc(row['section'])}"
+        block.append(f"<p><small>"
+                     f'<span class="tag project">{marker}</span> '
+                     f"{citation}</small></p>")
+        project_blocks.append("".join(block))
+    project_html = (f"<h2>{esc(s['project_sections'])}</h2>"
+                    + "".join(project_blocks)) if project_blocks else ""
+
+    diagram_blocks = [
+        f"<h3>{esc(row['title'])}</h3>{row['svg']}" for row in diagrams or []]
+    diagrams_html = (f"<h2>{esc(s['diagrams'])}</h2>"
+                     + "".join(diagram_blocks)) if diagram_blocks else ""
+
     artifact_items = "".join(
         f'<li><a href="{esc(href)}">{esc(label)}</a></li>'
         for label, href in artifacts)
@@ -663,12 +771,17 @@ td,th{{border-bottom:1px solid #d5d5d0;padding:9px;text-align:left;vertical-alig
 th{{border-bottom:2px solid #293241}}
 small{{color:#516173}}a{{color:#1d4e89}}
 .steps td:first-child,.steps th:first-child{{width:2.8em;white-space:nowrap}}
+.tag{{font-size:11px;font-weight:700;padding:1px 6px;border-radius:8px;background:#293241;color:#fff;vertical-align:middle}}
+.tag.project{{background:#7a4a12}}
+svg{{max-width:100%;height:auto}}
 </style></head><body><main>
 <h1>{esc(project)}</h1>
 <p>{esc(s['subtitle'])}</p>
 <h2>{esc(s['lens_guide'])}</h2>
 <table><thead><tr><th>{esc(s['lens'])}</th><th>{esc(s['question'])}</th><th>{esc(s['shows'])}</th></tr></thead>
 <tbody>{guide_rows}</tbody></table>
+{project_html}
+{diagrams_html}
 <h2>{esc(s['containers'])}</h2>
 {containers_html}
 <h2>{esc(s['chains'])}</h2>
@@ -697,6 +810,8 @@ def generate(workspace: Path, out: Path, notes_path: Path | None = None,
     views = load_views(workspace)
     containers = container_rows(workspace, views, claims, notes)
     chains = chain_rows(claims, notes)
+    project_sections = project_section_rows(notes)
+    diagrams = diagram_rows(notes)
     c1 = c1_section(views, notes)
     unknowns = unknown_rows(views, notes)
     guide = lens_guide_rows(workspace, views, containers, c1, lang)
@@ -709,7 +824,8 @@ def generate(workspace: Path, out: Path, notes_path: Path | None = None,
                           if path.is_relative_to(workspace) else path.name,
                           quote(relative, safe="/.-_~")))
     page = render(project_name(workspace), guide, containers, chains, c1,
-                  unknowns, artifacts, lang)
+                  unknowns, artifacts, lang,
+                  project_sections=project_sections, diagrams=diagrams)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(page, encoding="utf-8")
     return {"status": "EXPLANATION_GENERATED", "generator": GENERATOR,
@@ -717,6 +833,8 @@ def generate(workspace: Path, out: Path, notes_path: Path | None = None,
             "containers": len(containers),
             "chains": sum(len(c["steps"]) for c in chains),
             "c1_candidates": len(c1["candidates"]),
+            "project_sections": len(project_sections),
+            "diagrams": len(diagrams),
             "holes": len(unknowns["holes"]),
             "boundary_gaps": len(unknowns["gaps"])}
 

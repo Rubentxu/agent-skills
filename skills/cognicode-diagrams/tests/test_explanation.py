@@ -210,6 +210,69 @@ class ExplanationTests(unittest.TestCase):
         self.generar()
         self.assertIn("60.034 pendientes (Q-26)", self.pagina())
 
+    # -- project sections (PROYECTO) and diagrams (CGH-289) --------------------
+
+    def test_project_sections_render_with_marker_and_citation(self):
+        self.escribir_notas({"project_sections": [{
+            "title": "Propósito",
+            "source": {"file": "README.md", "section": "Modules"},
+            "paragraphs": ["Una plataforma de ejemplo.",
+                           "<script>alert(2)</script>"],
+            "bullets": ["Nunca ejecuta en el controlador"]}]})
+        result = self.generar()
+        page = self.pagina()
+        self.assertEqual(result["project_sections"], 1)
+        self.assertIn("Lo que el proyecto declara", page)
+        self.assertIn("PROYECTO", page)
+        self.assertIn("Propósito", page)
+        self.assertIn("Una plataforma de ejemplo.", page)
+        self.assertIn("Nunca ejecuta en el controlador", page)
+        self.assertIn("Fuente del proyecto: README.md §Modules", page)
+        self.assertIn("&lt;script&gt;alert(2)&lt;/script&gt;", page)
+        self.assertNotIn("<script>alert(2)", page)
+        # After the lens guide, before the containers table.
+        self.assertLess(page.index("Fuente del proyecto"),
+                        page.index("Contenedores demostrados"))
+        self.generar(lang="en")
+        page_en = self.pagina()
+        self.assertIn("What the project declares", page_en)
+        self.assertIn(">PROJECT<", page_en)
+        self.assertIn("Project source: README.md §Modules", page_en)
+
+    def test_project_section_without_source_file_is_skipped(self):
+        self.escribir_notas({"project_sections": [
+            {"title": "Sin cita", "paragraphs": ["texto sin fuente"]},
+            {"title": "Con cita", "source": {"file": "docs/guia.md"},
+             "paragraphs": ["texto citado"]}]})
+        result = self.generar()
+        page = self.pagina()
+        self.assertEqual(result["project_sections"], 1)
+        self.assertNotIn("texto sin fuente", page)
+        self.assertIn("texto citado", page)
+        self.assertIn("Fuente del proyecto: docs/guia.md</small>", page)
+
+    def test_diagrams_render_svg_and_strip_scripts(self):
+        svg = ('<svg viewBox="0 0 10 10"><rect width="10" height="10"/>'
+               '<script>alert(1)</script>'
+               '<SCRIPT src="x.js"></SCRIPT></svg>')
+        self.escribir_notas({"diagrams": [{"title": "Contexto C1", "svg": svg}]})
+        result = self.generar()
+        page = self.pagina()
+        self.assertEqual(result["diagrams"], 1)
+        self.assertIn("Contexto C1", page)
+        self.assertIn('<svg viewBox="0 0 10 10">', page)
+        self.assertNotIn("<script", page.lower())
+        self.assertNotIn("alert(1)", page)
+
+    def test_diagram_without_title_or_svg_is_ignored(self):
+        self.escribir_notas({"diagrams": [
+            {"svg": "<svg></svg>"},
+            {"title": "Sin svg"},
+            {"title": "Válido", "svg": "<svg><rect/></svg>"}]})
+        result = self.generar()
+        self.assertEqual(result["diagrams"], 1)
+        self.assertIn("Válido", self.pagina())
+
     def test_sin_ledger_la_generacion_se_bloquea(self):
         (self.ws / "evidence" / "claims.json").unlink()
         code = explanation.main(["--workspace", str(self.ws),
