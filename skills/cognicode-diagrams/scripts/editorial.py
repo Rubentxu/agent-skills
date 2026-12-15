@@ -11,6 +11,7 @@ import argparse
 from collections import defaultdict
 from html import escape
 import json
+from math import ceil
 import os
 from pathlib import Path
 import re
@@ -27,6 +28,11 @@ VIEW_ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z")
 LIMIT = 2 * 1024 * 1024
 NODE_X, NODE_W, NODE_H = 56, 360, 80
 RAIL_X = 472
+HEADLINE_FONT_PX = 23
+META_FONT_PX = 12
+HEADLINE_CHAR_EM = 0.65
+META_CHAR_EM = 0.60
+META_HINT = "Layout is not execution order; open the atlas for sources and coverage."
 DEFAULT_COLORS = {
     "paper": "#f8f7f3", "surface": "#ffffff", "ink": "#202b39",
     "stroke": "#293241", "muted": "#516173", "connector": "#64748b",
@@ -100,6 +106,20 @@ def title_lines(value: str) -> list[str]:
     if len(lines) > 2:
         raise EditorialError("symbol label too long for editorial view; make a narrower view")
     return lines or [value]
+
+
+def _text_extent(text: str, font_px: int, char_em: float) -> int:
+    return NODE_X + ceil(len(text) * font_px * char_em) + NODE_X
+
+
+def _header_width(label: str, meta_line: str) -> int:
+    # CGH-285: reserve the header text extent with a conservative per-char
+    # estimate derived from the drawn font sizes, so long titles fit.
+    return max(
+        _text_extent(label, HEADLINE_FONT_PX, HEADLINE_CHAR_EM),
+        _text_extent(meta_line, META_FONT_PX, META_CHAR_EM),
+        _text_extent(META_HINT, META_FONT_PX, META_CHAR_EM),
+    )
 
 
 def _derived_labels(nodes: list, query_by_id: dict) -> None:
@@ -357,10 +377,13 @@ def draw(label: str, nodes: list, edges: list, status: str,
     # CGH-281: the canvas hugs the drawn content plus one NODE_X margin on
     # the right and below, instead of a fixed-width page that left most of
     # small views empty. The rightmost content is the last connector rail.
+    # CGH-285: the header is drawn content too; the width also reserves the
+    # title/subtitle text extent so a long title is not clipped.
     rightmost = NODE_X + NODE_W
     if edges:
         rightmost = max(rightmost, RAIL_X + (len(edges) - 1) * 23)
-    width = rightmost + NODE_X
+    meta_line = f"C4 · {pattern} · static evidence · {status}"
+    width = max(rightmost + NODE_X, _header_width(label, meta_line))
     height = (max(positions.values()) + NODE_H + NODE_X) if positions else 190
     paths, boxes = [], []
     incident = defaultdict(list)
@@ -435,14 +458,14 @@ def draw(label: str, nodes: list, edges: list, status: str,
   .connector {{fill:none;stroke:{colors["connector"]};stroke-width:1.5}}
   .node-name {{fill:{colors["ink"]};font:600 14px system-ui,sans-serif}}
   .node-tag {{fill:{colors["muted"]};font:11px ui-monospace,monospace}}
-  .meta {{fill:{colors["muted"]};font:12px system-ui,sans-serif}}
-  .headline {{fill:{colors["ink"]};font:600 23px system-ui,sans-serif}}
+  .meta {{fill:{colors["muted"]};font:{META_FONT_PX}px system-ui,sans-serif}}
+  .headline {{fill:{colors["ink"]};font:600 {HEADLINE_FONT_PX}px system-ui,sans-serif}}
 </style>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M 0 0 L 8 4 L 0 8 Z" fill="{colors["connector"]}"/></marker></defs>
 <rect width="{width}" height="{height}" fill="{colors["paper"]}"/>
-<text x="56" y="60" class="headline">{esc(label)}</text>
-<text x="56" y="86" class="meta">C4 · {esc(pattern)} · static evidence · {esc(status)}</text>
-<text x="56" y="110" class="meta">Layout is not execution order; open the atlas for sources and coverage.</text>
+<text x="{NODE_X}" y="60" class="headline">{esc(label)}</text>
+<text x="{NODE_X}" y="86" class="meta">{esc(meta_line)}</text>
+<text x="{NODE_X}" y="110" class="meta">{esc(META_HINT)}</text>
 {''.join(paths)}
 {''.join(boxes)}
 </svg>"""
