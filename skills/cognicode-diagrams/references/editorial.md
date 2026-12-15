@@ -118,6 +118,8 @@ Hasta **9 nodos**, **12 aristas** y **5 conectores incidentes por nodo**. Con me
 
 El diseño usa tarjetas sobrias, texto legible, rutas ortogonales en carriles externos, sin sombras ni fuentes externas. La tabla de relaciones evita etiquetas flotantes y líneas superpuestas. SVG accesible (title + desc), HTML estático con scroll horizontal, CSS local y CSP sin JavaScript.
 
+**CGH-281 — tabla de relaciones y lienzo**: las celdas Origen/Destino muestran la misma etiqueta corta visible en las cajas (término compartido, etiqueta derivada o el propio `symbol_id` si ya es corto); la identidad técnica completa permanece en el atributo `title` de la celda y, literal, en la tabla de evidencias. El lienzo SVG se dimensiona al contenido dibujado más un margen, sin ancho fijo de página. Cuando ninguna consulta registró `symbol_locations`, la etiqueta corta se deriva del propio `symbol_id` con forma `ruta:nombre:línea` (la misma derivación que el `short_label` de la vista C4, CGH-274); un token único demasiado largo sin derivación posible sigue rechazándose en cerrado.
+
 Se deja fuera de alcance deliberadamente: copiar los 45 tipos, incorporar plantillas externas, sistemas de perfiles adicionales, servicio persistente, PNG automático, comparaciones de versiones sin dos observaciones reales. Las reglas visuales pueden ampliarse sólo por necesidades demostradas.
 
 ## Perfiles de colores (sin dependencias)

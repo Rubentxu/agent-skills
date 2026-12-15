@@ -146,10 +146,80 @@ class EditorialTests(unittest.TestCase):
         self.assertIn(long_a, html)
         self.assertIn(long_b, html)
 
-    def test_long_symbol_id_without_location_still_fails_closed(self):
-        self._long_id_fixture(with_locations=False)
+    def test_long_symbol_id_without_location_derives_label_from_id(self):
+        # CGH-281: no symbol_locations recorded, but the id itself has the
+        # path:name:line form, so the short label derives from its own tail.
+        long_a, long_b = self._long_id_fixture(with_locations=False)
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        html = Path(out["html"]).read_text(encoding="utf-8")
+        self.assertIn("v2/application/Main.kt · main", svg)
+        self.assertIn("worker/process/WorkerMain.kt · main", svg)
+        self.assertIn(long_a, html)
+        self.assertIn(long_b, html)
+
+    def test_overlong_symbol_without_any_derivation_still_fails_closed(self):
+        # A separator-free overlong token has no honest short label.
+        blob = "VeryLongSymbolName" * 6
+        self.assertGreater(len(blob), 94)
+        self.queries.write_text(json.dumps([{
+            "query_id": "Q-1", "mode": "structured", "status": "ok",
+            "observation_plane": "static", "symbol_ids": [blob, "App::Store"],
+        }]), encoding="utf-8")
+        self.claims.write_text(json.dumps([
+            {"claim_id": "C-1", "kind": "entity", "provenance": "OBSERVED_CODE",
+             "symbol_id": blob, "category": "surface", "coverage": "complete",
+             "query_ids": ["Q-1"], "plane": "static"},
+            {"claim_id": "C-2", "kind": "entity", "provenance": "OBSERVED_CODE",
+             "symbol_id": "App::Store", "category": "store", "coverage": "partial",
+             "query_ids": ["Q-1"], "plane": "static"},
+        ]), encoding="utf-8")
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["claim_ids"] = ["C-1", "C-2"]
+        self.report.write_text(json.dumps(report), encoding="utf-8")
         with self.assertRaisesRegex(editorial.EditorialError, "symbol label too long"):
             editorial.render(self.repo, "context", home=self.home)
+
+    def test_relations_table_shows_short_labels_with_full_identity_in_title(self):
+        # CGH-281 AC1: Origen/Destino cells show the box short labels while
+        # the full symbol_id stays reachable in the title attribute.
+        long_a, long_b = self._long_id_fixture(with_locations=True)
+        queries = json.loads(self.queries.read_text(encoding="utf-8"))
+        queries[0]["relation_ids"] = ["rel-1"]
+        self.queries.write_text(json.dumps(queries), encoding="utf-8")
+        claims = json.loads(self.claims.read_text(encoding="utf-8"))
+        claims.append(
+            {"claim_id": "R-1", "kind": "relation", "provenance": "OBSERVED_CODE",
+             "from_symbol": long_a, "to_symbol": long_b,
+             "relation_source": "graph_edge", "relation_id": "rel-1",
+             "attributes": {"kind": "calls"}, "coverage": "complete",
+             "plane": "static", "query_ids": ["Q-1"]})
+        self.claims.write_text(json.dumps(claims), encoding="utf-8")
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["claim_ids"] = ["C-1", "C-2", "R-1"]
+        self.report.write_text(json.dumps(report), encoding="utf-8")
+        out = editorial.render(self.repo, "context", home=self.home)
+        html = Path(out["html"]).read_text(encoding="utf-8")
+        self.assertIn(f'<span title="{long_a}">v2/application/Main.kt · main</span>', html)
+        self.assertIn(f'<span title="{long_b}">worker/process/WorkerMain.kt · main</span>', html)
+        self.assertLess(len("v2/application/Main.kt · main"), len(long_a))
+
+    def test_canvas_hugs_content_with_margin(self):
+        # CGH-281 AC2: 2 nodes + 1 edge -> width ends one margin past the
+        # single rail (472 + 56); without edges it ends past the boxes.
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        html = Path(out["html"]).read_text(encoding="utf-8")
+        self.assertIn('viewBox="0 0 528 386"', svg)
+        self.assertIn('width="528" height="386"', svg)
+        self.assertIn("min-width:528px", html)
+        self.assertNotIn("940", svg)
+        report = json.loads(self.report.read_text(encoding="utf-8"))
+        report["claim_ids"] = ["C-1", "C-2"]
+        self.report.write_text(json.dumps(report), encoding="utf-8")
+        out = editorial.render(self.repo, "context", home=self.home)
+        svg = Path(out["svg"]).read_text(encoding="utf-8")
+        self.assertIn('viewBox="0 0 472 386"', svg)
 
     def test_query_id_alone_does_not_prove_a_structural_edge(self):
         claims = json.loads(self.claims.read_text(encoding="utf-8"))
