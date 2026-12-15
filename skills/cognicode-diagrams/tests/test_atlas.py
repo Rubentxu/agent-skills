@@ -327,8 +327,10 @@ class AtlasTests(unittest.TestCase):
         self.assertIn("referencia", Path(result["markdown"]).read_text())
 
     def test_el_encabezado_conserva_la_identidad_tecnica_del_simbolo(self):
-        # CGH-260.09 AC3: el sanitizador generico convierte '_' en
-        # espacios y el encabezado deja de nombrar al simbolo real.
+        # CGH-260.09 AC3 + CGH-282: el sanitizador generico convierte '_'
+        # en espacios y el encabezado deja de nombrar al simbolo real.
+        # CGH-282 mueve la identidad completa a un hijo `id:` y el titulo
+        # pasa a la etiqueta corta derivada (name@path:line incluido).
         (self.w / "evidence" / "claims.json").write_text(json.dumps([
             {"id": "C-9", "kind": "entity", "status": "OBSERVED_CODE",
              "symbol_id": "clap_command@crates/cli/src/goals_clap.rs:22",
@@ -338,7 +340,9 @@ class AtlasTests(unittest.TestCase):
              "symbol_ids": ["clap_command@crates/cli/src/goals_clap.rs:22"]}]))
         result = atlas.build(self.repo, home=self.home)
         content = Path(result["markdown"]).read_text()
-        self.assertIn("#### clap_command@crates/cli/src/goals_clap.rs:22", content)
+        self.assertIn("#### cli/src/goals_clap.rs · clap_command", content)
+        self.assertNotIn("#### clap_command@crates/cli/src/goals_clap.rs:22", content)
+        self.assertIn("- id: clap_command@crates/cli/src/goals_clap.rs:22", content)
 
     def test_router_supports_atlas_from_claims_before_diagrams(self):
         import affordances
@@ -405,6 +409,88 @@ class AtlasTests(unittest.TestCase):
         (self.w/'navigation'/'atlas.html').write_text('existing user data')
         with self.assertRaises(render_markmap.RenderError):
             render_markmap.render(self.repo,home=self.home,engine='native')
+
+    LONG_A = ("/home/labs/proj/worker/process/src/main/kotlin/io/jenkins/fabric/"
+              "worker/process/WorkerMain.kt:trustAnchorFrom:736")
+    LONG_B = ("/home/labs/proj/adapters/tls/src/main/kotlin/io/jenkins/fabric/"
+              "adapters/tls/TrustAnchor.kt:pemFile:90")
+
+    def test_cgh282_symbol_heading_is_short_and_identity_travels_as_child(self):
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "C-282", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": self.LONG_A, "query_ids": ["Q-282"]}]))
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([
+            {"id": "Q-282", "mode": "structured", "status": "ok", "source": "cognicode",
+             "symbol_ids": [self.LONG_A]}]))
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        self.assertIn("#### worker/process/WorkerMain.kt · trustAnchorFrom", content)
+        for line in content.splitlines():
+            if line.startswith("####"):
+                self.assertNotIn("/home/labs/proj", line)
+        self.assertIn("- id: " + self.LONG_A, content)
+        self.assertEqual(atlas.check(self.repo, home=self.home)["status"], "CURRENT")
+
+    def test_cgh282_relation_destination_is_short_with_full_identity_child(self):
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([{"id": "Q-1"}]))
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "R-282", "kind": "relation", "status": "OBSERVED_CODE",
+             "from_symbol": self.LONG_A, "to_symbol": self.LONG_B,
+             "query_ids": ["Q-1"]}]))
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        self.assertIn("#### worker/process/WorkerMain.kt · trustAnchorFrom", content)
+        claim_line = next(l for l in content.splitlines() if "R-282" in l)
+        self.assertIn("→ adapters/tls/TrustAnchor.kt · pemFile", claim_line)
+        self.assertNotIn("/home/labs/proj", claim_line)
+        self.assertIn("  - destino: " + self.LONG_B, content)
+
+    def test_cgh282_location_path_derives_label_for_plain_symbol(self):
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([
+            {"id": "Q-1", "mode": "structured", "status": "ok", "source": "cognicode",
+             "symbol_ids": ["TrustAnchor"],
+             "symbol_locations": {"TrustAnchor": {
+                 "path": "adapters/tls/src/TrustAnchor.kt", "line": 90}}}]))
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "C-LOC", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": "TrustAnchor", "query_ids": ["Q-1"]}]))
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        # Plain short ids keep their name; no invented tail without evidence
+        # longer than the id itself.
+        self.assertIn("#### TrustAnchor", content)
+
+    def test_cgh282_colliding_short_headings_widen_the_tail(self):
+        a = "/alpha/x/y/File.kt:main:1"
+        b = "/beta/x/y/File.kt:main:2"
+        (self.w / "evidence" / "claims.json").write_text(json.dumps([
+            {"id": "C-A", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": a, "query_ids": ["Q-1"]},
+            {"id": "C-B", "kind": "entity", "status": "OBSERVED_CODE",
+             "symbol_id": b, "query_ids": ["Q-1"]}]))
+        (self.w / "evidence" / "queries.json").write_text(json.dumps([{"id": "Q-1"}]))
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        headings = [l for l in content.splitlines() if l.startswith("####")]
+        self.assertEqual(len(headings), 2)
+        self.assertEqual(len(set(headings)), 2)
+        self.assertIn("#### x/y/File.kt · main", headings)
+        self.assertIn("#### beta/x/y/File.kt · main", headings)
+        self.assertIn("- id: " + a, content)
+        self.assertIn("- id: " + b, content)
+
+    def test_cgh282_atlas_opens_with_markmap_fold_frontmatter(self):
+        result = atlas.build(self.repo, home=self.home)
+        content = Path(result["markdown"]).read_text()
+        self.assertTrue(content.startswith(
+            "---\nmarkmap:\n  foldLevel: 3\n---\n" + atlas.MARKER), content[:120])
+        # An atlas written by the previous generator (marker first, no
+        # frontmatter) is still owned and rebuilds to CURRENT.
+        md = Path(result["markdown"])
+        md.write_text(atlas.MARKER + "\nold body\n")
+        atlas.build(self.repo, home=self.home)
+        self.assertEqual(atlas.check(self.repo, home=self.home)["status"], "CURRENT")
+        self.assertTrue(md.read_text().startswith("---\nmarkmap:"))
 
 
 if __name__ == '__main__':
