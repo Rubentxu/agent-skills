@@ -49,6 +49,7 @@ import evidence as validator
 import selection
 import workspace as ws
 from report_thinking import basis_of
+from symbol_labels import short_symbol_label
 
 GENERATOR = selection.VIEW_GENERATOR
 VIEW_SCHEMA = 1
@@ -288,15 +289,12 @@ def derive(workspace_dir: Path, view: str) -> dict:
             elemento["location"] = sitio
         # CGH-274: additive short label for visual sources (directory tail +
         # symbol name); "label"/"id" keep the full technical identity.
+        # CGH-282: the derivation is shared via symbol_labels.
         if "short_label" not in elemento:
-            segs = symbol.rsplit(":", 2)
-            name = segs[-2] if len(segs) == 3 and segs[-1].lstrip("-").isdigit() else None
-            origin = sitio.get("path") if sitio else (segs[0] if name else None)
-            if name and origin:
-                tail = "/".join([p for p in str(origin).split("/") if p][-3:])
-                short = f"{tail} · {name}" if tail else name
-                if short != symbol:
-                    elemento["short_label"] = short
+            short = short_symbol_label(
+                symbol, str(sitio["path"]) if sitio and sitio.get("path") else None)
+            if short and len(short) < len(symbol):
+                elemento["short_label"] = short
 
     # Segunda pasada: las relaciones. Solo aristas corroboradas del grafo;
     # una referencia localizada nunca lo es.

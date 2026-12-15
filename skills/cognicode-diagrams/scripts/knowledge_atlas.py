@@ -17,6 +17,7 @@ from evidence_contract import (
     provenance_of,
     verdict,
 )
+from symbol_labels import short_symbol_label
 
 MAX_INPUT = 8 * 1024 * 1024
 MAX_CLAIMS = 250
@@ -151,6 +152,40 @@ def _symbol_heading(symbol: str) -> str:
     return re.sub(r"[\[\]()<>|\\`\r\n]", " ", symbol).strip()[:200] or "Sin simbolo"
 
 
+def _symbol_identity(symbol: str) -> str:
+    """Full technical identity for a child node, uncapped (CGH-282)."""
+    return re.sub(r"[\[\]()<>|\\`\r\n]", " ", symbol).strip() or "Sin simbolo"
+
+
+def _short_label(symbol: str, locations: dict) -> str | None:
+    """Derived short label when it is honestly shorter than the full id."""
+    short = short_symbol_label(symbol, locations.get(symbol))
+    if short and len(short) < len(symbol):
+        return _symbol_heading(short)
+    return None
+
+
+def _headings(symbols: list[str], locations: dict) -> dict[str, str]:
+    """Short heading per symbol; collisions widen the path tail (CGH-282)."""
+    tails = {s: 3 for s in symbols}
+    headings = {}
+    for s in symbols:
+        headings[s] = _short_label(s, locations) or _symbol_heading(s)
+    seen: dict[str, str] = {}
+    for s in symbols:
+        label = headings[s]
+        if label in seen and seen[label] != s:
+            while label in seen and tails[s] < 12:
+                tails[s] += 1
+                widened = short_symbol_label(s, locations.get(s), tail=tails[s])
+                if not widened:
+                    break
+                label = _symbol_heading(widened)
+            headings[s] = label
+        seen[headings[s]] = s
+    return headings
+
+
 def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dict, int, int, list[dict]]:
     """Produce Markmap branches linking claims to *existing* source/render assets."""
     discovered = inputs(workspace)
@@ -203,6 +238,16 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
             raise KnowledgeError("invalid queries: " + str(exc)) from exc
         if any(qid not in queries for c in claims.values() for qid in c.get("query_ids", [])):
             raise KnowledgeError("claim references nonexistent query")
+
+    # Recorded positions feed the short atlas labels (CGH-282); the first
+    # query that recorded a symbol wins, exactly like the editorial view.
+    locations: dict[str, str] = {}
+    for q in queries.values():
+        recorded = q.get("symbol_locations") if isinstance(q, dict) else None
+        if isinstance(recorded, dict):
+            for sym, loc in recorded.items():
+                if isinstance(loc, dict) and loc.get("path") and sym not in locations:
+                    locations[sym] = str(loc["path"])
 
     by_claim = {}
     bound = 0
@@ -271,12 +316,20 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
         groups.setdefault(c.get("category", "symbol"), {}).setdefault(symbol, []).append((cid, c))
     for category, by_symbol in sorted(groups.items(), key=lambda item: list(CATEGORY_LABELS).index(item[0])):
         lines.extend(["### " + CATEGORY_LABELS[category], ""])
+        # CGH-282: the heading is the short derived label; the full
+        # technical identity travels as the first child node.
+        headings = _headings(sorted(by_symbol), locations)
         for symbol, members in sorted(by_symbol.items()):
-            lines.extend(["#### " + _symbol_heading(symbol), ""])
+            heading = headings[symbol]
+            lines.extend(["#### " + heading, ""])
+            if heading != _symbol_heading(symbol):
+                lines.append(f"- id: {_symbol_identity(symbol)}")
             for cid, c in members:
                 relation = c.get("to_symbol") if c.get("kind") == "relation" else None
                 source = "referencia" if c.get("relation_source") == "reference_link" else c.get("kind", "entity")
-                name = f"{cid} · {source}" + (f" → {relation}" if isinstance(relation, str) else "")
+                dest_short = _short_label(relation, locations) if isinstance(relation, str) else None
+                dest = dest_short or (_symbol_heading(relation) if isinstance(relation, str) else None)
+                name = label(f"{cid} · {source}") + (f" → {dest}" if isinstance(relation, str) else "")
                 provenance = c.get("provenance", c.get("status", "UNKNOWN"))
                 ids = c.get("query_ids", [])
                 # What the writer said and what the queries prove are two
@@ -294,7 +347,9 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
                     effective = provenance
                 plane = "intent" if category == "intent" else c.get("plane", "static")
                 coverage = c.get("coverage", "unknown")
-                lines.append(f"- {label(name)} [{label(effective)} · {label(plane)} · cobertura:{label(coverage)}]")
+                lines.append(f"- {name} [{label(effective)} · {label(plane)} · cobertura:{label(coverage)}]")
+                if dest_short is not None:
+                    lines.append(f"  - destino: {_symbol_identity(relation)}")
                 lines.append(f"  - [Claim]({href(ledger, workspace / 'navigation')})")
                 if qfile.is_file() and ids:
                     lines.append(f"  - [Consultas: {label(', '.join(ids))}]({href(qfile, workspace / 'navigation')})")
@@ -399,8 +454,12 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
             ids = current["evidence"]["claim_ids"]
             if any(cid not in claims for cid in ids):
                 raise KnowledgeError("handoff references missing claims")
-            lines.append("- [" + label(target["symbol_id"]) + ": " +
+            cap_short = _short_label(target["symbol_id"], locations)
+            cap_label = cap_short or label(target["symbol_id"])
+            lines.append("- [" + cap_label + ": " +
                          label(task["goal"]) + "](" + href(md, workspace / "navigation") + ")")
+            if cap_short is not None:
+                lines.append(f"  - id: {_symbol_identity(target['symbol_id'])}")
             lines.append("  - PARTIAL_HANDOFF · código no revalidado · " +
                          label(current["language"]["status"]))
             lines.append("  - [Cápsula JSON para agentes](" + href(jp, workspace / "navigation") + ")")
@@ -430,9 +489,13 @@ def project(workspace: Path, catalog: dict, href, label) -> tuple[list[str], dic
             lang = page.get("language", {})
             if not isinstance(lang, dict) or not isinstance(lang.get("label"), str):
                 raise KnowledgeError("moldable label missing")
+            mold_short = _short_label(target["symbol_id"], locations)
+            mold_label = mold_short or label(target["symbol_id"])
             lines.append("- [" + label(lang["label"]) + "](" + href(hp, workspace / "navigation") + ")" +
-                         " · " + label(target["symbol_id"]) + " · " +
+                         " · " + mold_label + " · " +
                          label(lang.get("status", "unmapped")))
+            if mold_short is not None:
+                lines.append(f"  - id: {_symbol_identity(target['symbol_id'])}")
             lines.append("  - [JSON de navegación para agentes](" + href(p, workspace / "navigation") + ")")
         lines.append("")
     if view_errors:
