@@ -123,6 +123,13 @@
       "signals": [
         "educational-html-game"
       ]
+    },
+    {
+      "id": "ux-research",
+      "purpose": "Investigar dificultades de uso mediante recorridos observados",
+      "signals": [
+        "usability-research"
+      ]
     }
   ]
 }

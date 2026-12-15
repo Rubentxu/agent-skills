@@ -6,4 +6,6 @@ Entrada schema_version 1: intent (feature, bug, refactor, contract, design, revi
 
 Prioridad: resolver autoridad → checkpoint si presupuesto agotado → adoptar/reconciliar operaciones → aclarar presupuesto → resolver contexto → recuperar candidato → verificar/entregar si candidato → lente focal si hay pregunta → ruta directa. Review/design no autorizan edición. Se devuelve una decisión advisory, _links con una referencia local read-lens y cero o más consider-skill pertinentes. Los enlaces no son comandos ni se siguen automáticamente. Seleccionar solo el proveedor que resuelve la duda; reobservar después, no ejecutar todos ni leer el catálogo entero. Una skill opcional ausente no implica bloqueo. Si need deja de ser material, retirarla de la observación.
 
+Usa la señal `usability-research` solo cuando el objetivo incluye evaluar cómo se utiliza una interfaz. Con `need: quality-intelligence` o al verificar un candidato, el router puede sugerir `ux-research` si figura en `available_skills`. Un cambio de CSS por sí solo no activa un estudio.
+
 [Catálogo de lentes](lens-registry.json) · [catálogo de skills](skill-registry.json) · [ejemplo rápido](../examples/fast-path.json) · [pregunta arquitectónica](../examples/architectural-question.json).

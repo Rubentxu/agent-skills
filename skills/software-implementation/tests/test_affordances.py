@@ -51,6 +51,15 @@ class RouterTests(unittest.TestCase):
         self.assertEqual([x['id'] for x in route(state)['_links']],
                          ['verification-delivery', 'delivery-first-testing', 'pipelinek-local-ci'])
 
+    def test_ux_requires_an_explicit_need_and_an_available_provider(self):
+        for state in (session(need='quality-intelligence'), session(change='candidate')):
+            self.assertEqual(len(route(dict(state, signals=['usability-research']))['_links']), 1)
+            state['available_skills'] = ['ux-research']
+            self.assertEqual(len(route(state)['_links']), 1)
+            state['signals'] = ['usability-research']
+            self.assertEqual(route(state)['_links'][-1]['id'], 'ux-research')
+        self.assertEqual(route(dict(state, verification='sufficient'))['_links'], [])
+
     def test_candidate_and_acceptance(self):
         for status in ('pending', 'unknown', 'insufficient'):
             self.assertEqual(route(session(change='candidate', verification=status))['decision'], 'verify-candidate')

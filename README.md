@@ -8,6 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
+| [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible (piloto interactivo pendiente) |
 | [`ikasforge-course-authoring`](skills/ikasforge-course-authoring/SKILL.md) | Autoría, validación, empaquetado, distribución y evolución de cursos interactivos IkasForge mediante CLI/MCP y descubrimiento progresivo. | Disponible (piloto de agente pendiente) |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
 | [`cognicode`](skills/cognicode/SKILL.md) | Contexto estructurado e impacto bajo demanda mediante capacidades CLI/MCP observadas. | Disponible (integración; UAT de agente pendiente) |
@@ -60,6 +61,9 @@ npx skills add Rubentxu/agent-skill --list
 
 # Instalar solo la skill de calidad en OpenCode, en el proyecto actual
 npx skills add Rubentxu/agent-skill --skill code-quality-evidence-review --agent opencode
+
+# Evaluación de uso y recorridos en aplicaciones reales
+npx skills add Rubentxu/agent-skills --skill ux-research
 
 # Guía del implementador (instalación independiente)
 npx skills add Rubentxu/agent-skills --skill software-implementation --agent opencode
@@ -181,6 +185,10 @@ Una nueva skill se añade exclusivamente como `skills/<slug>/`, con `SKILL.md` y
 
 Consulta [PUBLISHING.md](PUBLISHING.md) para publicar actualizaciones en el repositorio público existente. La publicación en skills.sh depende de que la skill sea descubierta por el instalador; no se considera completada por la mera creación del repositorio.
 
+## Prueba de experiencia de usuario
+
+Con [ux-research](skills/ux-research/README.md) instalada y acceso interactivo al producto, prueba a pedirle al agente «Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario». El primer intento usa las señales visibles de la aplicación. La comprobación posterior distingue la reproducción, el archivo recuperable y las mejoras propuestas.
+
 ## Verificaciones locales
 
 ```bash
@@ -190,6 +198,7 @@ python3 -m unittest discover -s skills/goldfish-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/code-quality-evidence-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/cognicode-diagrams/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/guard-engineering/tests -p 'test_*.py'
+python3 -m unittest discover -s skills/ux-research/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/software-implementation/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/delivery-first-testing/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/pure-functional-design/tests -p 'test_*.py'

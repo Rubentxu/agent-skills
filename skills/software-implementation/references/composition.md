@@ -10,6 +10,7 @@ Descubrir por nombre/descripción en el host, no importar módulos ni enlazar ru
 | Contratos, decisiones y memoria | software-knowledge |
 | Diseño funcional y abstracciones | pure-functional-design |
 | Drift, calidad, duplicación y responsabilidades | guard-engineering / code-quality-evidence-review |
+| Usabilidad observada, descubrimiento y fricción en una tarea de interfaz | ux-research si el host la ofrece y la pregunta exige evaluar el recorrido |
 | Verificación y ejecución | delivery-first-testing / pipelinek-local-ci si es el runner |
 | Revisión independiente / diff | goldfish-review / agentchanges-review según autoridad |
 | Falsos éxitos y recuperación | retrospective-cycle-audit |

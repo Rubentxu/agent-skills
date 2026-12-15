@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "lenses": [
+    {"id":"surface","href":"references/lenses/surface.md","purpose":"Comprobar el medio disponible y sus límites"},
+    {"id":"journey","href":"references/lenses/journey.md","purpose":"Explorar el objetivo sin revelar la solución"},
+    {"id":"canvas","href":"references/lenses/canvas.md","purpose":"Contrastar un gesto o un cambio temporal después del intento"},
+    {"id":"sessions","href":"references/lenses/sessions.md","purpose":"Interpretar sesiones minimizadas sin atribuirles un origen ficticio"},
+    {"id":"verify","href":"references/lenses/verify.md","purpose":"Distinguir un defecto de un error del agente"},
+    {"id":"report","href":"references/lenses/report.md","purpose":"Entregar el resultado, alcance y mejoras reproducibles"},
+    {"id":"handoff","href":"references/lenses/handoff.md","purpose":"Transferir evidencia solo cuando se solicita"}
+  ],
+  "specialists": {
+    "regression":["delivery-first-testing"],
+    "diagnosis":["code-quality-evidence-review","cognicode"],
+    "implementation":["software-implementation"],
+    "planning":["backlog-agile-workflow"],
+    "fresh-context":["delegated-task-loop"],
+    "review":["goldfish-review"],
+    "decision":["software-knowledge"]
+  }
+}

@@ -70,7 +70,8 @@
       "providers": [
         "guard-engineering",
         "code-quality-evidence-review",
-        "agentchanges-review"
+        "agentchanges-review",
+        "ux-research"
       ]
     },
     {
@@ -81,7 +82,8 @@
         "delivery-first-testing",
         "pipelinek-local-ci",
         "distribution-first-release",
-        "agent-secretless"
+        "agent-secretless",
+        "ux-research"
       ]
     },
     {

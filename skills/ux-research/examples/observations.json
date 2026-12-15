@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "source": "fixture",
+  "assisted": false,
+  "events": [
+    {"id":"E1","action":"open","target":"panel","before":"home","after":"panel","ms":0},
+    {"id":"E2","action":"close","target":"panel","before":"panel","after":"home","ms":800},
+    {"id":"E3","action":"click","target":"play","before":"home","after":"home","ms":1500},
+    {"id":"E4","action":"click","target":"play","before":"home","after":"home","ms":2700},
+    {"id":"E5","action":"drag","target":"object","before":"home","after":"preview","ms":4200}
+  ]
+}
