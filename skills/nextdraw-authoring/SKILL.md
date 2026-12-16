@@ -1,6 +1,6 @@
 ---
 name: nextdraw-authoring
-description: "Crea y modifica dibujos vectoriales, ilustraciones, mapas, diagramas de flujo y arquitectura, gráficos de datos, tarjetas, presentaciones y recorridos en NextDraw. Úsala ante «dibújalo en NextDraw», «haz un diagrama editable», «prepara diapositivas en el lienzo», editar un .nextdraw o exportarlo a SVG. También para NextDraw drawings, diagrams and slide decks. Para investigar código, evaluar la UX o crear un PowerPoint sin NextDraw, delega en la especialidad correspondiente."
+description: "Crea y modifica dibujos vectoriales, ilustraciones, mapas, diagramas de flujo y arquitectura, gráficos de datos, tarjetas, presentaciones y recorridos en NextDraw. Extrae marcos editables y publica diapositivas y figuras de informe en SVG, PNG o PDF. Úsala ante «dibújalo en NextDraw», «haz un diagrama editable», «prepara diapositivas en el lienzo», editar un .nextdraw o exportarlo a SVG. También para NextDraw drawings, diagrams and slide decks. Para investigar código, evaluar la UX o crear un PowerPoint sin NextDraw, delega en la especialidad correspondiente."
 ---
 
 # Autoría en NextDraw
@@ -20,13 +20,15 @@ Entrega algo que la persona pueda abrir y seguir editando. Trabaja en su idioma.
 | Diagrama con medidas fijas, títulos y cuerpos o texto extenso | [Maquetación](references/lenses/precision.md) | [Cajas y textos](examples/entrega.nextdraw) + [enlaces](examples/enlaces.json) |
 | Flujo, mapa o arquitectura con etiquetas breves | [Diagrama](references/lenses/diagram.md) | [Flujo con decisión](examples/flujo.json) |
 | Presentación o explicación visual | [Presentación](references/lenses/deck.md) | [Comparativas](examples/decision.json) o [marcos libres](examples/relato.nextdraw) |
+| Diapositivas con tarjetas, tablas o filas repetidas | [Guion](references/lenses/layout.md) | [Cuatro plantillas](examples/presentacion.json) |
+| Extraer un marco o reutilizar una presentación en un informe | [Publicación](references/lenses/publish.md) | Editable por marco, figuras sin cabecera, SVG, PNG o PDF |
 | Mermaid, CSV, funciones o StoryLab | [Inserción](references/lenses/insert.md) | Fuente original y conversor del editor |
 | Revisar cruces, tinta o un marco concreto | [Revisión por ID](references/lenses/review.md) | Resumen primero, detalle e imagen bajo demanda |
 | Pieza reutilizable o tarjeta | [Componente](references/lenses/component.md) | Índice y un único detalle |
 | Historia, cámara o animación | [Movimiento](references/lenses/motion.md) | Escena y objetos identificados |
 | Cambiar una parte concreta | [Edición](references/lenses/edit.md) | Selección, IDs y revisión observados |
 
-Con `compose` limita cada etiqueta a 200 caracteres Unicode y usa texto plano. Si necesitas jerarquía tipográfica elige `scene --connect` desde el inicio. Para retocar una copia prueba `edit` por ID. Empieza por el resumen, sigue con `--inspect-id` y reserva `--inspect` para la escena completa.
+Con `compose` limita cada etiqueta a 200 caracteres Unicode y usa texto plano. Para separar títulos y cuerpos elige `publish` con plantillas o `scene --connect` con posiciones libres. Para retocar una copia prueba `edit` por ID. Empieza por el resumen, sigue con `--inspect-id` y reserva `--inspect` para la escena completa.
 
 Para una sesión MCP, SDK o WebMCP abre [operaciones del host](references/mcp.md). Para arquitectura investigada, cursos o pruebas UX, consulta [composición entre skills](references/handoff.md). El [router opcional](references/navigation.md) devuelve los siguientes enlaces según lo observado.
 

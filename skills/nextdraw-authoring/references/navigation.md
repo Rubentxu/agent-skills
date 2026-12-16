@@ -4,6 +4,7 @@ Desde el directorio de la skill, `python3 scripts/affordances.py -` lee JSON de 
 
 ```sh
 node scripts/nextdraw.mjs probe | python3 scripts/affordances.py - --intent deck --layout free
+node scripts/nextdraw.mjs probe | python3 scripts/affordances.py - --intent deck --layout components
 node scripts/nextdraw.mjs probe | python3 scripts/affordances.py - --intent diagram --layout free
 echo '{"schema_version":1,"intent":"diagram","target":"live","available":["compose_diagram"],"anchor":true}' | python3 scripts/affordances.py -
 ```
@@ -15,12 +16,14 @@ echo '{"schema_version":1,"intent":"diagram","target":"live","available":["compo
 | `target` | `new` por defecto, `file` para un original existente o `live` para la sesión abierta |
 | `available` | Si se omite, descubrir. Lista vacía si se comprobó la ausencia. Usar la salida de `probe`, nombres reales de herramientas y URI presentes, `cli.compose` si figura en la ayuda, `ui.canvas` o `ui.library` si se observaron. `build` es informativo |
 | `anchor` | `true` solo si se inspeccionó un elemento apto en esa escena |
-| `layout` | `free` para medidas fijas y textos independientes. En una presentación enlaza [marcos](lenses/deck.md) y [maquetación](lenses/precision.md). Por defecto `auto` |
+| `layout` | `free` para medidas fijas y textos independientes. En una presentación enlaza [marcos](lenses/deck.md) y [maquetación](lenses/precision.md). `components` con `deck` nuevo propone [plantillas](lenses/layout.md). Por defecto `auto` |
 | `stage` | `start` por defecto. Tras observar el resultado, enviar `previewed`, `stale`, `refused`, `produced`, `verified` o `blocked` |
 | `review` | Señal opcional de una comprobación pendiente. Elige una de las tres que se describen abajo |
 | `need` y `available_skills` | Para [transferencia](handoff.md), necesidad concreta `architecture`, `course` o `ux` y lista de nombres instalados |
 
 Lee `decision` y sigue solo el `href` relativo a la raíz de la skill de cada enlace `read-lens` pertinente. `consider-skill` usa el nombre descubierto. La recomendación es consultiva. Un enlace jamás concede permiso, acredita una ejecución o significa que haya que consumir el catálogo entero.
+
+Con `intent=export` y `target=file`, `inspect-frames` abre [publicación](lenses/publish.md) si el motor ofrece las operaciones comunes. Comprueba después si hay marcos y las dependencias de los formatos pedidos. La sonda no comprueba Pillow, Inkscape ni Poppler. Un original abierto sigue en el host, incluso con `layout=components`.
 
 ## Elegir una comprobación pequeña
 

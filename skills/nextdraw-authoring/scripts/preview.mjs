@@ -19,16 +19,19 @@ export function preview(svg, elements, stats = {}) {
     const y = Number(tag.match(/ y="([^"]+)"/)?.[1]);
     const size = Number(tag.match(/ font-size="([^"]+)"/)?.[1]);
     // En el exportador 0.21, y puede ser el borde superior en vez de la línea base.
-    // Aproximación observada para Liberation Sans, una sola fila libre y ancla inicial.
+    // Aproximación observada para Liberation Sans, una sola fila libre y ancla en el borde izquierdo.
+    const anchor = tag.match(/ text-anchor="(start|middle|end)"/)?.[1];
     const ratio = box.height / size;
     if (size > 0 && item.kind === 'text' && rows.get(id) === 1 && !linked.has(id) &&
         typeof item.label?.text === 'string' && !/[\r\n]/.test(item.label.text) &&
-        tag.includes(' text-anchor="start"') && tag.includes(' direction="ltr"') &&
+        anchor && box.width > 0 && Number.isFinite(box.width) && tag.includes(' direction="ltr"') &&
         (!tag.includes(' transform=') || / transform="rotate\(0[,)]/.test(tag)) &&
         tag.includes(' font-family="Liberation Sans, sans-serif"') &&
         ratio >= 1.1999 && ratio <= 1.3601 && Math.abs(y - box.y) < .001) {
       stats.freeBaselines++;
-      return tag.replace(/ y="[^"]+"/, ' y="' + (y + .92 * size) + '"');
+      const left = box.x + box.width * {start:0,middle:.5,end:1}[anchor];
+      return tag.replace(/ x="[^"]+"/, ' x="' + left + '"')
+        .replace(/ y="[^"]+"/, ' y="' + (y + .92 * size) + '"');
     }
     if (!tag.includes(' text-anchor="middle"')) return tag;
     // Algunas versiones emiten el borde izquierdo junto con el ancla central.

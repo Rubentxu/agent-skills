@@ -1,0 +1,45 @@
+{
+  "slides": [
+    {
+      "id": "portada",
+      "kind": "cover",
+      "section": "GUÍA DE SOPORTE",
+      "title": "Cómo se tramita una consulta",
+      "lead": "Del primer mensaje al cierre del caso.",
+      "footer": "Atención al cliente"
+    },
+    {
+      "id": "recorrido",
+      "kind": "cards",
+      "title": "Tres pasos para resolver una consulta",
+      "lead": "Cada paso deja un resultado que facilita el siguiente.",
+      "cards": [
+        {"id": "entrada", "title": "Registrar", "body": "Guardar la pregunta y asignar un número de caso."},
+        {"id": "revision", "title": "Investigar", "body": "Reunir los datos y confirmar la causa."},
+        {"id": "respuesta", "title": "Responder", "body": "Explicar la solución y comprobar que funciona."}
+      ],
+      "connections": [["entrada", "revision"], ["revision", "respuesta"]],
+      "footer": "El número de caso permite consultar el historial."
+    },
+    {
+      "id": "canales",
+      "kind": "table",
+      "title": "Qué canal conviene en cada caso",
+      "headers": ["Canal", "Cuándo usarlo", "Qué incluir"],
+      "rows": [
+        ["Chat", "Duda breve", "Una pregunta concreta"],
+        ["Formulario", "Error repetible", "Pasos y resultado esperado"],
+        ["Teléfono", "Interrupción urgente", "Impacto y contacto de retorno"]
+      ]
+    },
+    {
+      "id": "cierre",
+      "kind": "rows",
+      "title": "Antes de cerrar el caso",
+      "rows": [
+        ["Resultado", "Explicar qué se resolvió y cómo reconocer el resultado."],
+        ["Seguimiento", "Indicar a quién avisar si la incidencia vuelve a aparecer."]
+      ]
+    }
+  ]
+}

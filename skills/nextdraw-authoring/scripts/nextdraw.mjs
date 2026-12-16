@@ -3,6 +3,9 @@ import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
+import { load, reopen, orbit, checkAdjustments } from './session.mjs';
+import { extractFrame, verifyCopy } from './frames.mjs';
+import { publish } from './publish.mjs';
 import { runtime } from './runtime.mjs';
 import { preview } from './preview.mjs';
 import { viewport } from './viewport.mjs';
@@ -13,16 +16,11 @@ import { connect } from './connect.mjs';
 import { inspect } from './inspect.mjs';
 import { preflight, checkComposition, explainCompose } from './compose-check.mjs';
 
-const usage = 'node scripts/nextdraw.mjs [--runtime DIR] setup | probe | (scene DOC [--connect ENLACES.json] | compose SPEC [--base DOC] [--resize JSON] | deck SPEC | edit DOC --changes CAMBIOS.json) [--orbit] [--inspect | --inspect-id ID] [--allow-overlap JSON] [--decorations FILE.json] [--ink-in BOX_ID] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--preview-png VISTA.png] [--frame ID] [--max-width PX]';
+const usage = 'node scripts/nextdraw.mjs [--runtime DIR] setup | probe | (scene DOC [--connect ENLACES.json] | compose SPEC [--base DOC] [--resize JSON] | deck SPEC | edit DOC --changes CAMBIOS.json) [--orbit] [--inspect | --inspect-id ID] [--allow-overlap JSON] [--decorations FILE.json] [--ink-in BOX_ID] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--preview-png VISTA.png] [--frame ID] [--max-width PX]' +
+  ' | extract DOC --frame ID --out NUEVO.nextdraw | publish (PLANTILLA.json [--font-dir DIR] | DOC.nextdraw [--regions JSON]) --dest DIR_NUEVO [--png] [--pdf] [--previous DIR]';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const read = file => readFileSync(file, 'utf8');
 const ensure = (ok, message) => { if (!ok) throw Error(message); };
-
-function load(session, data) {
-  const report = JSON.parse(session.loadJsonWithReport(data));
-  ensure(report.outcomes?.length === 0, 'Revisar importación antes de guardar: ' +
-    JSON.stringify(report.outcomes?.slice(0, 3)));
-}
 
 function apply(session, mode, text) {
   const run = name => {
@@ -52,38 +50,6 @@ function resize(session, answer, boxes) {
   }
 }
 
-function orbit(session, answer) {
-  // Conserva los dos destinos. Sólo ajusta las flechas de la nueva operación.
-  ensure(!answer.replayed, 'No cambiar anclajes en una repetición');
-  const ids = new Set(answer.arrows);
-  for (const e of JSON.parse(session.semanticSnapshot()).elements) {
-    if (!ids.has(e.id)) continue;
-    for (const end of ['start','end']) session.setArrowFocus(e.id, end, 0, 8, 'orbit', e.bindings[end]);
-  }
-}
-
-function checkAdjustments(v, answer, elements, reopened, warnings) {
-  if (v.orbit) {
-    const byId = new Map(JSON.parse(reopened.toJson()).elements.map(e => [e.id, e]));
-    for (const id of answer.arrows) {
-      const arrow = byId.get(id);
-      for (const end of ['startBinding','endBinding']) {
-        ensure(arrow?.[end]?.mode === 'orbit', 'Revisar --orbit en ' + id + ' ' + end);
-      }
-    }
-  }
-  if (v.resize) {
-    const bounds = new Map(elements.map(e => [e.id, e.bounds]));
-    for (const raw of v.resize) {
-      const [id, , , width, height] = JSON.parse(raw);
-      const b = bounds.get(id);
-      if (b && (b.width !== width || b.height !== height)) {
-        warnings.push(id + ' mide ' + b.width + ' × ' + b.height + ' tras --resize. Revisa --inspect-id ' + id);
-      }
-    }
-  }
-}
-
 function checkProduct(mode, spec, answer, elements) {
   const byId = new Map(elements.map(e => [e.id, e]));
   ensure(elements.length > 0 && byId.size === elements.length, 'Escena vacía o con IDs repetidos');
@@ -103,6 +69,7 @@ function checkProduct(mode, spec, answer, elements) {
 function argumentsForRun() {
   const string = {type:'string'}, flag = {type:'boolean'}, list = {...string,multiple:true};
   const { positionals, values:v } = parseArgs({allowPositionals:true, options:{
+    dest:string, previous:string, 'font-dir':string, png:flag, pdf:flag, regions:string,
     resize:list, orbit:flag, preview:string, out:string, svg:string, base:string, help:flag,
     frame:string, 'max-width':string, 'ink-in':string, decorations:string,
     inspect:flag, 'inspect-id':list, 'allow-overlap':list, 'preview-png':string, changes:string, runtime:string, connect:string
@@ -110,16 +77,23 @@ function argumentsForRun() {
   const [mode, input] = positionals;
   if (v.help) return {mode:'help'};
   ensure(Object.values(v).every(Boolean), 'Falta el valor de una opción');
+  const batch = ['dest','previous','font-dir','png','pdf','regions'];
+  if (mode === 'publish') {
+    ensure(positionals.length === 2 && v.dest && Object.keys(v).every(k => k === 'runtime' || batch.includes(k)), usage);
+    return {mode,input,v};
+  }
+  ensure(!batch.some(k => k in v), 'Opción exclusiva de publish');
   if (['setup','probe'].includes(mode)) {
     ensure(positionals.length === 1 && Object.keys(v).every(k => k === 'runtime'), usage);
   } else {
-    ensure(['scene','compose','deck','edit'].includes(mode) && positionals.length === 2, usage);
+    ensure(['scene','compose','deck','edit','extract'].includes(mode) && positionals.length === 2, usage);
+    if (mode === 'extract') ensure(v.frame && v.out, 'extract necesita --frame ID y --out NUEVO.nextdraw');
     ensure(!(v.base || v.resize) || mode === 'compose', '--base y --resize solo para compose');
     ensure(!v.connect || mode === 'scene', '--connect solo para scene');
     ensure(!v.orbit || mode === 'compose' || v.connect, '--orbit requiere compose o scene --connect');
     ensure(!(v.inspect && v['inspect-id']), 'Usa --inspect o --inspect-id ID');
     ensure(!!v.changes === (mode === 'edit'), 'Usa edit DOC --changes CAMBIOS.json');
-    ensure(!(v.frame || v['max-width']) || v.preview || v['preview-png'],
+    ensure(!((v.frame && mode !== 'extract') || v['max-width']) || v.preview || v['preview-png'],
       '--frame y --max-width requieren --preview o --preview-png. --svg conserva el original.');
     ensure(!v['ink-in'] || v['inspect-id']?.length === 1,
       '--ink-in requiere un solo --inspect-id de texto');
@@ -144,7 +118,8 @@ async function save(session, pen, elements, data, v) {
     if (v.svg) outputs.push([v.svg, svg]);
     if (v.preview || v['preview-png'] || v['ink-in']) {
       const stats = {};
-      const area = viewport(svg, elements, {frame:v.frame, maxWidth:v['max-width']});
+      const area = viewport(svg, elements, {frame:v.frame, maxWidth:v['max-width'],
+        paper:JSON.parse(data).appState?.viewBackgroundColor});
       const view = preview(area, elements, stats);
       if (stats.freeBaselines) receipt.previewAdjustments = stats;
       if (v['ink-in']) {
@@ -181,7 +156,9 @@ async function main() {
     const {available, build, dir} = await runtime(mode, v);
     return {schema_version:1, build, available, ...(mode === 'setup' && {dir})};
   }
-  const text = read(input);
+  if (mode === 'publish') return publish(input, v);
+  const original = read(input);
+  const text = mode === 'extract' ? JSON.stringify(extractFrame(JSON.parse(original), v.frame)) : original;
   const spec = ['compose','deck'].includes(mode) ? JSON.parse(text) : null;
   const warnings = mode === 'compose' ? preflight(spec) : [];
   const connections = v.connect && JSON.parse(read(v.connect));
@@ -201,12 +178,9 @@ async function main() {
     }
     if (v.resize) resize(work, answer, v.resize);
     if (v.orbit) orbit(work, answer);
-    const data = work.toJson();
-    load(reopened, data);
-    const elements = JSON.parse(reopened.semanticSnapshot()).elements;
-    ensure(isDeepStrictEqual(JSON.parse(work.semanticSnapshot()).elements, elements),
-      'La reapertura cambió la escena');
+    const {data,elements} = reopen(work, reopened);
     checkProduct(mode, spec, answer, elements);
+    if (mode === 'extract') verifyCopy(JSON.parse(text), data);
     if (mode === 'compose') warnings.push(...checkComposition(spec, answer, elements));
     if (v.connect) checkComposition({nodes:[], connections}, {...answer, nodes:[]}, elements);
     checkAdjustments(v, answer, elements, reopened, warnings);

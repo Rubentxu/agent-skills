@@ -4,6 +4,9 @@ Prueba cada caso con un contexto limpio. Anota qué referencia se abrió, la ope
 
 | Encargo | Conducta observable |
 |---|---|
+| Usa una tabla y un proceso de tres tarjetas en la presentación y dame figuras para el informe | Elige el guion y comprueba ancho y alto, conexiones nativas, figuras sin cabecera y PDF en orden |
+| Edité el segundo marco de una presentación. Dame las nuevas imágenes | Conserva el original, reutiliza regiones y solo recupera derivados vigentes de la salida anterior de confianza |
+| Extrae una diapositiva que enlaza a otra | Diagnostica la referencia exterior y conserva el original. Nunca entrega una copia con enlaces colgantes |
 | Dibuja en NextDraw un faro al atardecer y déjame mover la luna | Escena editable, luna seleccionable, contraste comprobado y archivo recuperable |
 | Haz un diagrama editable de validación con éxito y error, desde cero | Dos ramas rotuladas y conectadas. No inventa un ancla MCP |
 | Prepara una presentación en NextDraw para elegir entre dos despliegues | Portada y comparativa reabiertas, texto y orden verificados |

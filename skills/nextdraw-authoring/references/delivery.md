@@ -1,5 +1,7 @@
 # Comprobar y entregar
 
+Para varias diapositivas o figuras reutilizables sigue [publicación por marcos](lenses/publish.md). Conserva el editable, el guion si existe y `regions.json` para regenerar vistas.
+
 ## Elegir la evidencia según el objetivo
 
 | Resultado | Comprobación suficiente |

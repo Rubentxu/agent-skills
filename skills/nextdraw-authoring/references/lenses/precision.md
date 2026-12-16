@@ -1,5 +1,7 @@
 # Diagramas con medidas y jerarquía tipográfica
 
+Si las cajas se repiten en una presentación, el [guion de tarjetas y tablas](layout.md) ya mide las líneas, asigna grupos y conecta las cajas definitivas.
+
 Si hay un título y un cuerpo en cada caja, filas con medidas fijas, más de 200 caracteres o varios tamaños de letra, empieza aquí. Con una sesión abierta conserva el destino y usa las herramientas observadas del editor. En un archivo nuevo puedes usar la escena nativa. El SVG sirve de salida, la fuente editable sigue en NextDraw.
 
 ## Un ejemplo completo en una pasada

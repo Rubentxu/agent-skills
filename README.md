@@ -8,7 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
-| [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con descubrimiento por capacidades, ejemplos y verificación local. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
+| [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con plantillas, figuras de informe y publicación por marcos. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
 | [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible · [Instalación](skills/ux-research/references/installation.md) · [Campaña de NextDraw](skills/ux-research/references/lenses/campaign.md) · [Pruebas web en segundo plano](skills/ux-research/references/lenses/background.md) |
 | [`ikasforge-course-authoring`](skills/ikasforge-course-authoring/SKILL.md) | Autoría, validación, empaquetado, distribución y evolución de cursos interactivos IkasForge mediante CLI/MCP y descubrimiento progresivo. | Disponible (piloto de agente pendiente) |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
@@ -192,6 +192,8 @@ Consulta [PUBLISHING.md](PUBLISHING.md) para publicar actualizaciones en el repo
 ## Autoría en NextDraw
 
 Pide «Dibuja en NextDraw el proceso de entrega con una rama de error y dame el editable» o «Explica en tres diapositivas de NextDraw por qué necesitamos una cola». Para diagramas con títulos, cuerpos y medidas exactas usa [maquetación y conexiones por ID](skills/nextdraw-authoring/references/lenses/precision.md). Para localizar cruces, medir tinta o generar miniaturas consulta la [revisión por ID y marco](skills/nextdraw-authoring/references/lenses/review.md). La [guía del motor local](skills/nextdraw-authoring/references/runtime.md) cubre el ajuste puntual de copias y las vistas SVG o PNG sin servidor MCP. Instalar la skill no descarga NextDraw. Para evaluar la experiencia de la aplicación usa el recorrido de UX.
+
+Para reutilizar el mismo diagrama en la presentación y el informe, adapta el [guion de tarjetas, filas y tablas](skills/nextdraw-authoring/references/lenses/layout.md). La [publicación por marcos](skills/nextdraw-authoring/references/lenses/publish.md) conserva editables y produce figuras, PNG y un PDF por lotes.
 
 ## Prueba de experiencia de usuario
 

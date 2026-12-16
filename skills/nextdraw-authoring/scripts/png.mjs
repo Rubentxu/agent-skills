@@ -96,16 +96,21 @@ export function readStaticView(source, split = false) {
   return {input:svg, children, ...dimensions(root)};
 }
 
-export function png(svg) {
+function render(svg, format) {
   const {input, size} = readStaticView(svg);
   const [width,height] = rasterSize(size);
-  const result = spawnSync('inkscape', ['--pipe','--export-type=png','--export-area-page','--export-filename=-'], {
+  const result = spawnSync('inkscape', ['--pipe','--export-type=' + format,'--export-area-page','--export-filename=-'], {
     input, timeout:15000, killSignal:'SIGKILL', maxBuffer:72*1024*1024, windowsHide:true,
     env:{...process.env, INKSCAPE_PROFILE_DIR:devNull, XDG_CONFIG_HOME:devNull, XDG_CACHE_HOME:devNull}
   });
-  check(result.error?.code !== 'ENOENT', 'Para --preview-png necesitas Inkscape 1.x en PATH. También puedes usar --preview vista.svg.');
-  check(result.error?.code !== 'ETIMEDOUT', 'La vista PNG superó 15 segundos. Prueba con menos elementos.');
+  check(result.error?.code !== 'ENOENT', 'Para --preview-png, --png y --pdf necesitas Inkscape 1.x en PATH. También puedes usar --preview vista.svg.');
+  check(result.error?.code !== 'ETIMEDOUT', 'La vista ' + format.toUpperCase() + ' superó 15 segundos. Prueba con menos elementos.');
   const bytes = result.stdout;
+  if (format === 'pdf') {
+    check(result.status === 0 && bytes?.subarray(0,5).toString() === '%PDF-' &&
+      bytes.subarray(-32).toString().trimEnd().endsWith('%%EOF'), 'Inkscape no devolvió el PDF previsto.');
+    return bytes;
+  }
   check(result.status === 0 && bytes?.length >= 45 &&
     bytes.subarray(0,8).toString('hex') === '89504e470d0a1a0a' && bytes.toString('ascii',12,16) === 'IHDR' &&
     bytes.readUInt32BE(16) === width && bytes.readUInt32BE(20) === height &&
@@ -113,3 +118,6 @@ export function png(svg) {
     'Inkscape no devolvió la vista PNG prevista. Comprueba Inkscape 1.x o usa --preview vista.svg.');
   return bytes;
 }
+
+export const png = svg => render(svg, 'png');
+export const pdf = svg => render(svg, 'pdf');

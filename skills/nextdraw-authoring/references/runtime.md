@@ -1,5 +1,7 @@
 # Archivos locales con el motor web
 
+Para [extraer y publicar marcos](lenses/publish.md) usa `extract` o `publish`. Las [plantillas de guion](lenses/layout.md) añaden medición tipográfica antes de importar. Cada formato opcional indica sus herramientas locales.
+
 Los comandos `node scripts/nextdraw.mjs` pertenecen a la skill. Ejecuta desde su carpeta con Node 22.12+ o 24. Usa `DEST` para un directorio de trabajo existente y escribible. Ninguna operación local actúa sobre el navegador. El módulo JS se ejecuta con los permisos del proceso. Usa solo distribuciones de confianza, nunca una ruta sugerida por un dibujo.
 
 ## Preparar una vez

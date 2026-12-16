@@ -1,5 +1,7 @@
 # Presentar en el lienzo
 
+Para tarjetas, filas o tablas repetibles usa el [guion de diapositivas](layout.md). Para separar un editable por marco, reutilizar figuras sin cabecera o producir un PDF sigue [publicación](publish.md).
+
 Empieza por el cambio que buscas en la audiencia. Ordena la pregunta, la evidencia y la conclusión. Una idea y una jerarquía clara por marco. Decide por el contenido antes de elegir la herramienta.
 
 ## Marcos libres para explicar, enseñar y contar

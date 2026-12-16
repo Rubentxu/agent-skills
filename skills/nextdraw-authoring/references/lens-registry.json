@@ -5,6 +5,8 @@
   "diagram": ["references/lenses/diagram.md", "Traducir entidades y relaciones a un diagrama ligado"],
   "precision": ["references/lenses/precision.md", "Fijar medidas, jerarquía tipográfica y conexiones por ID"],
   "deck": ["references/lenses/deck.md", "Organizar la historia en diapositivas o marcos libres"],
+  "layout": ["references/lenses/layout.md", "Crear una presentación desde un guion de tarjetas, filas o tablas"],
+  "publish": ["references/lenses/publish.md", "Extraer un marco o publicar editables, figuras y vistas por lotes"],
   "component": ["references/lenses/component.md", "Resolver una pieza desde su constructor o biblioteca"],
   "insert": ["references/lenses/insert.md", "Convertir Mermaid, tablas y funciones con el editor"],
   "motion": ["references/lenses/motion.md", "Distinguir escena, recorrido, historia y reproducción"],

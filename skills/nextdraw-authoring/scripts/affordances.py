@@ -40,8 +40,10 @@ def route(state):
     target = state.get("target", "new")
     if intent not in INTENTS or stage not in STAGES or target not in ("new", "file", "live"):
         raise ValueError("Invalid intent, stage or target")
-    if type(state.get("anchor", False)) is not bool or state.get("layout", "auto") not in ("auto", "free"):
+    if type(state.get("anchor", False)) is not bool or state.get("layout", "auto") not in ("auto", "free", "components"):
         raise ValueError("Invalid anchor or layout")
+    if state.get("layout") == "components" and intent != "deck":
+        raise ValueError("components requiere intent deck")
     if "review" in state and (not isinstance(state["review"], str) or state["review"] not in REVIEW):
         raise ValueError("Invalid review signal")
     for key in ("available", "available_skills"):
@@ -107,6 +109,15 @@ def route(state):
         if "ui.canvas" in caps:
             return next_step("inspect-editor", lens)
         return next_step("missing-live-operation", "discover", lens)
+    batch = WASM | {"wasm.exportSvg", "wasm.reviewGeometry", "client.pen"}
+    if intent == "deck" and target == "new" and state.get("layout") == "components":
+        if batch <= caps:
+            return next_step("plan-layout", "layout", "publish")
+        return next_step("draft-only", "layout", "runtime")
+    if intent == "export" and target == "file":
+        if batch <= caps:
+            return next_step("inspect-frames", "publish", "delivery")
+        return next_step("inspect-output-options", "delivery", "runtime")
     if intent == "edit":
         return next_step("inspect-original", "edit")
     if target == "file" and intent in ("deck", "diagram"):
@@ -138,7 +149,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="JSON file or - for stdin")
     parser.add_argument("--intent", choices=INTENTS)
-    parser.add_argument("--layout", choices=("auto", "free"))
+    parser.add_argument("--layout", choices=("auto", "free", "components"))
     args = parser.parse_args()
     try:
         data = json.loads(sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8"))
