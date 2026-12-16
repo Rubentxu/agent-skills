@@ -1,0 +1,243 @@
+{
+  "schema": "agent-skills/behavioral-porting-tutorial-receipt@1",
+  "authority": {
+    "backlog_task": "HDB-4",
+    "acceptance": [
+      "AC1",
+      "AC2",
+      "AC4",
+      "AC7"
+    ],
+    "upstream_skill_repo": "Rubentxu/agent-skills",
+    "branch": "feat/behavioral-porting"
+  },
+  "baseline_oracle": {
+    "upstream": "https://github.com/MrLesk/Backlog.md",
+    "commit": "236629be15381f6c3694026854d6e53441b2280c",
+    "source_digest": "90aded65de7f48a820a8e004b7331cadf5101721ab661dc3890d3810527e054c",
+    "package_version": "1.57.4",
+    "executable_sha256": "16d9b07ee5fded4827002ba065d2638b85377c96bedfde58e3ed52bc02f7b62b",
+    "runner_sha256": "23fff81f9755ac69123b67fb327219c1b9b59a0fbd105f9cb6340a89117b3b12",
+    "oracle_lock_sha256": "9b51ce3b5d46abf4e8d5a6aff4a1883104181a84cb24504fbf625c12bf3ed363",
+    "scenario_sha256": "37da82c36be1e6b04af7680ca1cf817f3da5ffee8dc1e59e2b8f5c3c7f87fcf7",
+    "fixture_config_sha256": "3f8038bf03cb622418e193353519a2485ed4d8dfad1107cf1846f0f1a81f4610",
+    "runtime": {
+      "bun": "1.3.13",
+      "node": "v25.9.0",
+      "oracle_artifact": "official scripts/build.ts compiled executable"
+    },
+    "rust_anything": {
+      "version": "5.2.0",
+      "commit": "c77173a8d7ab8f6f4a7d6ea6ce8ea1abfae3ede9",
+      "binary_sha256": "3d62137065957db20f13c664786060d1c3332f29dc0fa43d91cd68c24330d237"
+    }
+  },
+  "comparator": {
+    "runner": "compat/runner/run_compat.py",
+    "normalizations": [
+      {
+        "name": "workdir",
+        "kind": "literal-prefix",
+        "replacement": "<WORKDIR>",
+        "contract": "Sustituye solo la ruta absoluta raiz de la copia de trabajo por <WORKDIR>; no toca nombres de fichero ni contenido relativo."
+      },
+      {
+        "name": "timestamps",
+        "kind": "regex",
+        "pattern": "\\b\\d{4}-\\d{2}-\\d{2}(?:[T ]\\d{2}:\\d{2}(?::\\d{2}(?:[.,]\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?\\b",
+        "replacement": "<TIMESTAMP>",
+        "contract": "Sustituye solo valores fecha/hora (frontmatter created_date/updated_date y lineas Created/Updated) conservando el nombre del campo, el orden de lineas y el resto del texto."
+      }
+    ],
+    "channels": [
+      "exit_code",
+      "stdout",
+      "stderr",
+      "files",
+      "git_status"
+    ],
+    "states": [
+      "PASS",
+      "FAIL",
+      "BLOCKED",
+      "NOT_RUN",
+      "STALE"
+    ]
+  },
+  "distinction": {
+    "SOURCE_INSPECTED": [
+      "compat/oracle.lock pins commit/digest/executable",
+      "compat/scenarios/create-view-edit.json declares steps, channels and normalizations",
+      "compat/pilot/pilot-receipt.json records the real app record and candidate/mutant replays",
+      "rust-anything skill pinned at commit c77173a8d7ab8f6f4a7d6ea6ce8ea1abfae3ede9"
+    ],
+    "EXECUTED": [
+      "oracle-selfcheck baseline (original vs original)",
+      "self-test (PASS/FAIL mutants/STALE/BLOCKED/NOT_RUN)",
+      "oracle-selfcheck with mutant_status.sh candidate",
+      "rust-anything app replay --build with product mutant_id.sh"
+    ]
+  },
+  "steps": [
+    {
+      "name": "baseline-oracle-selfcheck",
+      "command": "cd $BOARDS && python3 compat/runner/run_compat.py oracle-selfcheck --output $OUT/baseline",
+      "exit_code": 0,
+      "outcome": "PASS",
+      "differences": 0,
+      "evidence": "$OUT/baseline/create-view-edit/receipt.json"
+    },
+    {
+      "name": "self-test-states",
+      "command": "cd $BOARDS && python3 compat/runner/run_compat.py self-test --output $OUT/selftest",
+      "exit_code": 0,
+      "all_pass": true,
+      "checks": [
+        {
+          "name": "oracle-vs-oracle",
+          "outcome": "PASS",
+          "pass": true,
+          "locations": []
+        },
+        {
+          "name": "mutant-output-id",
+          "outcome": "FAIL",
+          "pass": true,
+          "locations": [
+            "step[0:create].stdout:L3"
+          ]
+        },
+        {
+          "name": "mutant-order",
+          "outcome": "FAIL",
+          "pass": true,
+          "locations": [
+            "step[0:create].stdout:L1"
+          ]
+        },
+        {
+          "name": "mutant-file-field",
+          "outcome": "FAIL",
+          "pass": true,
+          "locations": [
+            "step[2:edit].files[backlog/tasks/task-1 - Compat-scenario-task.md]:L4"
+          ]
+        },
+        {
+          "name": "mutant-stderr",
+          "outcome": "FAIL",
+          "pass": true,
+          "locations": [
+            "step[0:create].stderr:L1"
+          ]
+        },
+        {
+          "name": "mutant-exit",
+          "outcome": "FAIL",
+          "pass": true,
+          "locations": [
+            "step[0:create].exit_code"
+          ]
+        },
+        {
+          "name": "reference-mismatch",
+          "outcome": "STALE",
+          "pass": true,
+          "locations": []
+        },
+        {
+          "name": "missing-executable",
+          "outcome": "BLOCKED",
+          "pass": true,
+          "locations": []
+        },
+        {
+          "name": "skip-execution",
+          "outcome": "NOT_RUN",
+          "pass": true,
+          "locations": []
+        }
+      ],
+      "evidence": "$OUT/selftest/summary.json"
+    },
+    {
+      "name": "mutant-status-runner",
+      "command": "ORACLE_BIN=$ORACLE_BIN python3 compat/runner/run_compat.py oracle-selfcheck --candidate-bin $OUT/mutant_status.sh --output $OUT/mutant",
+      "exit_code": 1,
+      "outcome": "FAIL",
+      "candidate_sha256": "453f240a794ea8965c3c81be8d4f6336e8ba113ca6cab0a37920d46f38e04f40",
+      "mutant_script": "changes only 'Status: ○ To Do' to 'Status: ● Done' in stdout",
+      "differences": [
+        {
+          "location": "step[0:create].stdout:L6",
+          "expected": "Status: ○ To Do",
+          "actual": "Status: ● Done"
+        },
+        {
+          "location": "step[1:view].stdout:L6",
+          "expected": "Status: ○ To Do",
+          "actual": "Status: ● Done"
+        }
+      ],
+      "evidence": "$OUT/mutant/create-view-edit/receipt.json"
+    },
+    {
+      "name": "rust-anything-app-replay-mutant",
+      "command": "$RA_BIN app replay $WORKSPACE/lab/ra-pilot --build \"bash $BOARDS/compat/pilot/mutants/mutant_id.sh $ORACLE_BIN\" --case task-create --json",
+      "exit_code": 1,
+      "passed": 0,
+      "total": 1,
+      "failures": [
+        {
+          "case": "task-create",
+          "field": "stdout",
+          "at": {
+            "channel": "stdout",
+            "kind": "text",
+            "line": 3,
+            "column": 11,
+            "offset": {
+              "char": 60,
+              "byte": 60
+            },
+            "expected_len": 464,
+            "actual_len": 464,
+            "context": {
+              "expected": "Task TASK-⟨1⟩ - Pilot task",
+              "actual": "Task TASK-⟨9⟩ - Pilot task"
+            }
+          },
+          "detail_excerpt": [
+            "  File: [CWD]/backlog/tasks/task-1 - Pilot-task.md",
+            "  ",
+            "- Task TASK-1 - Pilot task",
+            "+ Task TASK-9 - Pilot task",
+            "  ==================================================",
+            "  "
+          ]
+        }
+      ],
+      "mutant_id_sha256": "0d5d4b9c3ed53810985e6439b742135cde28054d75cc788f9f10e864cc978f32",
+      "report": "lab/ra-pilot/rust/app-cases/replay-report.md"
+    }
+  ],
+  "pending_guarantees": [
+    {
+      "guarantee": "Rust candidate parity beyond the pinned scenarios",
+      "status": "NOT_RUN"
+    },
+    {
+      "guarantee": "Full parity of Backlog.md surfaces",
+      "status": "NOT_RUN"
+    },
+    {
+      "guarantee": "Host session reloads skill catalog in-flight",
+      "status": "NOT_RUN"
+    }
+  ],
+  "host": {
+    "os": "Linux 7.3.6-ogc4.1.fc45.x86_64 x86_64 (Bazzite 45)",
+    "python": "3.15.2"
+  },
+  "paths_policy": "Host absolute paths are normalized to $WORKSPACE/$BOARDS/$OUT/$ORACLE_BIN/$RA_BIN; digests identify exact artifacts."
+}

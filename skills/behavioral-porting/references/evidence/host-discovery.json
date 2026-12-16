@@ -1,0 +1,50 @@
+{
+  "schema": "agent-skills/behavioral-porting-host-discovery@1",
+  "target_catalog": "~/.agents/skills/behavioral-porting/SKILL.md",
+  "manager": "npx skills (skills.sh CLI 1.11.0 observed)",
+  "install_command": "npx skills add <local-agent-skills-clone> --skill behavioral-porting --global --agent universal --copy --yes --no-telemetry --bypass-audit",
+  "observed": {
+    "before": {
+      "skills_dirs": 33,
+      "lock_entries": 33,
+      "behavioral_present": false
+    },
+    "after": {
+      "skills_dirs": 34,
+      "lock_entries": 34,
+      "behavioral_present": true
+    },
+    "installed_files": [
+      "SKILL.md",
+      "references/contract.md",
+      "references/evidence/tutorial-receipt.json",
+      "references/evidence/host-discovery.json",
+      "references/hodei-boards-runner.md",
+      "references/rust-anything-composition.md",
+      "references/tutorial.md",
+      "tests/skill-evals.md"
+    ],
+    "frontmatter": {
+      "name": "behavioral-porting",
+      "name_matches_slug": true,
+      "description_non_empty": true
+    },
+    "installed_skill_sha256_matches_clone": true,
+    "lock_entry_source_type": "local",
+    "lock_entry_install_mode": "copy",
+    "list_command": "npx skills list -g",
+    "list_observation": "behavioral-porting ~/.agents/skills/behavioral-porting (Source: local clone; listed agents: Codex, Gemini CLI, GitHub Copilot, Goose, OpenCode +2 more)",
+    "existing_skills_untouched": true,
+    "product_without_skill": "HOME=/tmp/empty-home python3 compat/runner/run_compat.py oracle-selfcheck -> PASS (exit 0, 0 differences)"
+  },
+  "mechanism_observed": [
+    "skills add --agent minimax-code writes to ~/.minimax/skills/<name>, not to ~/.agents/skills; it was removed with npx skills remove before the universal install.",
+    "skills add --agent universal writes the canonical copy to ~/.agents/skills/<name> and records it in ~/.agents/.skill-lock.json.",
+    "Existing ~/.minimax/skills entries are symlinks to ~/.agents/skills; the universal install was verified by npx skills list -g and by file/frontmatter checks."
+  ],
+  "not_observed": [
+    "Reload of the skill catalog inside the current agent session (NOT_RUN; requires a new session).",
+    "Activation of the skill by an LLM in a new session (NOT_RUN; activation cases live in tests/skill-evals.md)."
+  ],
+  "paths_policy": "HOME paths are written as ~; local clone path is normalized."
+}
