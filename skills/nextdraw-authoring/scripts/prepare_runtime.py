@@ -41,12 +41,24 @@ def prepare(directory, download=fetch):
             stream.write(data)
 
 
+def verify(directory):
+    if directory.is_symlink() or not directory.is_dir():
+        raise ValueError("Falta la distribución. Ejecuta setup o usa NEXTDRAW_DIR.")
+    for path, digest in FILES.items():
+        file = directory / path
+        if file.parent.is_symlink() or file.is_symlink() or not file.is_file():
+            raise ValueError("Falta el recurso local regular " + path)
+        if hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+            raise ValueError("SHA-256 inesperado para " + path + ". Usa una carpeta nueva.")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--check", action="store_true", help="Verifica una copia existente sin red")
     args = parser.parse_args()
     try:
-        prepare(args.directory)
+        (verify if args.check else prepare)(args.directory)
         print(args.directory.resolve())
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(str(exc))

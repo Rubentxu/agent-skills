@@ -4,7 +4,7 @@ Parte del destino. Si el usuario está trabajando sobre una escena abierta, veri
 
 | Señal comprobable | Siguiente paso |
 |---|---|
-| Hay una [distribución web local de confianza](runtime.md) | `node scripts/nextdraw.mjs probe`. Para un archivo nuevo elige `scene`, `compose` o `deck` según los métodos presentes |
+| Hay una [distribución web local de confianza](runtime.md) | `node scripts/nextdraw.mjs probe`. Para un archivo nuevo elige `scene`, `compose` o `deck` según los métodos presentes. En una copia usa `edit` para ajustes puntuales |
 | Hay CLI local | Consulta `nextdraw-cli --version` y `nextdraw-cli --help`. Usa los subcomandos anunciados para [composición](lenses/diagram.md) o [archivos](delivery.md) |
 | El host ya ofrece MCP, Code Mode o WebMCP | Inspecciona la herramienta o recurso pertinente según [el contrato del host](mcp.md). Verifica destino y revisión incluso si la herramienta está registrada |
 | Solo hay editor | En una sesión autorizada de [NextDraw](https://nextdraw.rubentxu.dev/) localiza Abrir, Guardar, Exportar y el menú superior izquierdo. Comprueba las recetas presentes. Descarta los atajos que no anuncie esa versión |

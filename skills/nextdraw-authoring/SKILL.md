@@ -17,17 +17,20 @@ Entrega algo que la persona pueda abrir y seguir editando. Trabaja en su idioma.
 | Resultado buscado | Lente | Entrada que ahorra trabajo |
 |---|---|---|
 | Ilustración, esquema visual o icono | [Dibujo](references/lenses/drawing.md) | [Faro por capas](examples/faro.nextdraw) |
-| Flujo, mapa o arquitectura | [Diagrama](references/lenses/diagram.md) | [Flujo con decisión](examples/flujo.json) |
+| Diagrama con medidas fijas, títulos y cuerpos o texto extenso | [Maquetación](references/lenses/precision.md) | [Cajas y textos](examples/entrega.nextdraw) + [enlaces](examples/enlaces.json) |
+| Flujo, mapa o arquitectura con etiquetas breves | [Diagrama](references/lenses/diagram.md) | [Flujo con decisión](examples/flujo.json) |
 | Presentación o explicación visual | [Presentación](references/lenses/deck.md) | [Comparativas](examples/decision.json) o [marcos libres](examples/relato.nextdraw) |
 | Mermaid, CSV, funciones o StoryLab | [Inserción](references/lenses/insert.md) | Fuente original y conversor del editor |
 | Pieza reutilizable o tarjeta | [Componente](references/lenses/component.md) | Índice y un único detalle |
 | Historia, cámara o animación | [Movimiento](references/lenses/motion.md) | Escena y objetos identificados |
 | Cambiar una parte concreta | [Edición](references/lenses/edit.md) | Selección, IDs y revisión observados |
 
+Con `compose` limita cada etiqueta a 200 caracteres Unicode y usa texto plano. Si necesitas jerarquía tipográfica elige `scene --connect` desde el inicio. Para retocar una copia prueba `edit` por ID. Pide `--inspect` solo si necesitas medidas y `--preview-png` si hay Inkscape.
+
 Para una sesión MCP, SDK o WebMCP abre [operaciones del host](references/mcp.md). Para arquitectura investigada, cursos o pruebas UX, consulta [composición entre skills](references/handoff.md). El [router opcional](references/navigation.md) devuelve los siguientes enlaces según lo observado.
 
 ```sh
-# Desde la carpeta de la skill con NEXTDRAW_DIR configurado y un destino nuevo
+# Desde la carpeta de la skill con el motor preparado y destinos nuevos
 node scripts/nextdraw.mjs compose examples/flujo.json --orbit --out flujo.nextdraw --preview vista.svg
 ```
 

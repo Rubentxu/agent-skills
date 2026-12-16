@@ -1,0 +1,6 @@
+[
+  {"id":"build-unit","sourceId":"build","targetId":"unit","seed":201,"style":{"strokeColor":"#244CB4","strokeWidth":3,"roughness":0}},
+  {"id":"build-integration","sourceId":"build","targetId":"integration","seed":202,"style":{"strokeColor":"#00685F","strokeWidth":3,"roughness":0}},
+  {"id":"unit-release","sourceId":"unit","targetId":"release","seed":203,"style":{"strokeColor":"#244CB4","strokeWidth":3,"roughness":0}},
+  {"id":"integration-release","sourceId":"integration","targetId":"release","seed":204,"style":{"strokeColor":"#00685F","strokeWidth":3,"roughness":0}}
+]

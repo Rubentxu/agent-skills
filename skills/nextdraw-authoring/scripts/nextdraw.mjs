@@ -1,30 +1,20 @@
-// Adaptador local del paquete web de NextDraw. Sin navegador, descargas ni dependencias.
-// Sólo abre sesiones privadas en memoria. Cada destino explícito ha de ser nuevo.
-import { preview } from './preview.mjs';
-import { readFileSync, writeFileSync, lstatSync, existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// Adaptador local de NextDraw. Sesiones privadas y destinos nuevos.
+import { readFileSync, writeFileSync, lstatSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
+import { runtime } from './runtime.mjs';
+import { preview } from './preview.mjs';
+import { png } from './png.mjs';
+import { edit } from './edit.mjs';
+import { connect } from './connect.mjs';
+import { inspect } from './inspect.mjs';
+import { preflight, checkComposition, explainCompose } from './compose-check.mjs';
 
-const usage = 'NEXTDRAW_DIR=/ruta/web node scripts/nextdraw.mjs probe | (scene|compose|deck) ENTRADA [--base DOC] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--orbit] [--resize JSON]';
+const usage = 'node scripts/nextdraw.mjs [--runtime DIR] setup | probe | (scene DOC [--connect ENLACES.json] | compose SPEC [--base DOC] [--resize JSON] | deck SPEC | edit DOC --changes CAMBIOS.json) [--orbit] [--inspect | --inspect-id ID] [--allow-overlap JSON] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--preview-png VISTA.png]';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const read = file => readFileSync(file, 'utf8');
 const ensure = (ok, message) => { if (!ok) throw Error(message); };
-
-async function runtime(dir) {
-  ensure(dir, 'Falta NEXTDRAW_DIR. Consulta references/runtime.md.');
-  const url = file => pathToFileURL(join(dir, file)).href;
-  const wasm = await import(url('pkg/nextdraw_wasm.js'));
-  wasm.initSync({module: readFileSync(join(dir, 'pkg/nextdraw_wasm_bg.wasm'))});
-  const pen = join(dir, 'client/pen.mjs');
-  const methods = ['loadJsonWithReport', 'toJson', 'semanticSnapshot', 'composePreview',
-    'compose', 'setArrowFocus', 'resize', 'documentRevision', 'deckPreview', 'deck', 'reviewGeometry', 'exportSvg', 'exportPlan'];
-  const available = methods.filter(m => typeof wasm.Session.prototype[m] === 'function')
-    .map(m => 'wasm.' + m);
-  if (existsSync(pen) && existsSync(join(dir, 'client/vocabulary.mjs'))) available.push('client.pen');
-  return {Session: wasm.Session, pen: url('client/pen.mjs'), available, build: wasm.build_id?.()};
-}
 
 function load(session, data) {
   const report = JSON.parse(session.loadJsonWithReport(data));
@@ -70,93 +60,137 @@ function orbit(session, answer) {
   }
 }
 
-function checkProduct(mode, spec, answer, elements) {
-  const byId = new Map(elements.map(e => [e.id, e]));
-  ensure(elements.length > 0 && byId.size === elements.length, 'Escena vacía o con IDs repetidos');
-  if (mode === 'scene') return;
-  if (mode === 'deck') {
-    ensure(answer.schema === 'nd/deck/v1' &&
-      isDeepStrictEqual(answer.slides.map(s => s.key), spec.slides.map(s => s.key)),
-      'El orden de diapositivas ha cambiado');
-    const order = elements.filter(e => e.kind === 'frame').map(e => e.id);
-    ensure(isDeepStrictEqual(order, answer.slides.map(s => s.frameId)), 'Revisar el orden de los marcos');
-    for (const slide of answer.slides) {
-      const ids = [slide.titleId, slide.subtitleId, slide.figureId,
-        ...slide.options.flatMap(o => [o.cardId, o.labelId])].filter(Boolean);
-      ensure(ids.every(id => byId.get(id)?.frame === slide.frameId), 'Marco incompleto: ' + slide.key);
+function checkAdjustments(v, answer, elements, reopened, warnings) {
+  if (v.orbit) {
+    const byId = new Map(JSON.parse(reopened.toJson()).elements.map(e => [e.id, e]));
+    for (const id of answer.arrows) {
+      const arrow = byId.get(id);
+      for (const end of ['startBinding','endBinding']) {
+        ensure(arrow?.[end]?.mode === 'orbit', 'Revisar --orbit en ' + id + ' ' + end);
+      }
     }
-    return;
   }
-  const sameText = (element, label) => !label ||
-    element?.label?.text?.replace(/\s/g, '') === label.replace(/\s/g, '');
-  const ids = new Map(answer.nodes.map(n => [n.key, n.id]));
-  for (const node of spec.nodes) {
-    const element = byId.get(ids.get(node.key));
-    ensure(element?.kind === (node.kind ?? 'rectangle') && sameText(element, node.label),
-      'Revisar nodo o etiqueta: ' + node.key);
-  }
-  for (const [i, edge] of (spec.connections ?? []).entries()) {
-    const arrow = byId.get(answer.arrows[i]);
-    ensure(arrow?.kind === 'arrow' && sameText(arrow, edge.label) && arrow.bindings.start === (edge.sourceId ?? ids.get(edge.sourceKey))
-      && arrow.bindings.end === (edge.targetId ?? ids.get(edge.targetKey)), 'Revisar conexión ' + i);
+  if (v.resize) {
+    const bounds = new Map(elements.map(e => [e.id, e.bounds]));
+    for (const raw of v.resize) {
+      const [id, , , width, height] = JSON.parse(raw);
+      const b = bounds.get(id);
+      if (b && (b.width !== width || b.height !== height)) {
+        warnings.push(id + ' mide ' + b.width + ' × ' + b.height + ' tras --resize. Revisa --inspect-id ' + id);
+      }
+    }
   }
 }
 
-async function main() {
-  const { positionals, values } = parseArgs({allowPositionals:true, options:{
-    resize:{type:'string',multiple:true}, orbit:{type:'boolean'}, preview:{type:'string'}, out:{type:'string'}, svg:{type:'string'}, base:{type:'string'}, help:{type:'boolean'}
+function checkProduct(mode, spec, answer, elements) {
+  const byId = new Map(elements.map(e => [e.id, e]));
+  ensure(elements.length > 0 && byId.size === elements.length, 'Escena vacía o con IDs repetidos');
+  if (mode !== 'deck') return;
+  ensure(answer.schema === 'nd/deck/v1' &&
+    isDeepStrictEqual(answer.slides.map(s => s.key), spec.slides.map(s => s.key)),
+    'El orden de diapositivas ha cambiado');
+  const order = elements.filter(e => e.kind === 'frame').map(e => e.id);
+  ensure(isDeepStrictEqual(order, answer.slides.map(s => s.frameId)), 'Revisar el orden de los marcos');
+  for (const slide of answer.slides) {
+    const ids = [slide.titleId, slide.subtitleId, slide.figureId,
+      ...slide.options.flatMap(o => [o.cardId, o.labelId])].filter(Boolean);
+    ensure(ids.every(id => byId.get(id)?.frame === slide.frameId), 'Marco incompleto: ' + slide.key);
+  }
+}
+
+function argumentsForRun() {
+  const string = {type:'string'}, flag = {type:'boolean'}, list = {...string,multiple:true};
+  const { positionals, values:v } = parseArgs({allowPositionals:true, options:{
+    resize:list, orbit:flag, preview:string, out:string, svg:string, base:string, help:flag,
+    inspect:flag, 'inspect-id':list, 'allow-overlap':list, 'preview-png':string, changes:string, runtime:string, connect:string
   }});
-  if (values.help) return {usage};
   const [mode, input] = positionals;
-  if (mode === 'probe') {
-    ensure(positionals.length === 1 && !Object.keys(values).length, usage);
-    const {available, build} = await runtime(process.env.NEXTDRAW_DIR);
-    return {schema_version:1, build, available};
+  if (v.help) return {mode:'help'};
+  ensure(Object.values(v).every(Boolean), 'Falta el valor de una opción');
+  if (['setup','probe'].includes(mode)) {
+    ensure(positionals.length === 1 && Object.keys(v).every(k => k === 'runtime'), usage);
+  } else {
+    ensure(['scene','compose','deck','edit'].includes(mode) && positionals.length === 2, usage);
+    ensure(!(v.base || v.resize) || mode === 'compose', '--base y --resize solo para compose');
+    ensure(!v.connect || mode === 'scene', '--connect solo para scene');
+    ensure(!v.orbit || mode === 'compose' || v.connect, '--orbit requiere compose o scene --connect');
+    ensure(!(v.inspect && v['inspect-id']), 'Usa --inspect o --inspect-id ID');
+    ensure(!!v.changes === (mode === 'edit'), 'Usa edit DOC --changes CAMBIOS.json');
+    const destinations = new Set();
+    for (const [file, ext] of [[v.out,'.nextdraw'], [v.svg,'.svg'], [v.preview,'.svg'], [v['preview-png'],'.png']]) {
+      if (file === undefined) continue;
+      ensure(file.endsWith(ext) && !destinations.has(resolve(file)) && !lstatSync(file, {throwIfNoEntry:false}),
+        'Se necesita una ruta nueva y distinta con extensión ' + ext);
+      destinations.add(resolve(file));
+    }
   }
-  ensure(['scene','compose','deck'].includes(mode) && positionals.length === 2, usage);
-  ensure(values.base === undefined || (mode === 'compose' && values.base), '--base solo para compose');
-  ensure(!(values.orbit || values.resize) || mode === 'compose', '--orbit y --resize solo para compose');
-  ensure(!values.preview || !values.svg || resolve(values.svg) !== resolve(values.preview),
-    'Usa destinos distintos para el SVG original y la vista');
-  for (const [file, ext] of [[values.out,'.nextdraw'], [values.svg,'.svg'],[values.preview,'.svg']]) {
-    if (file === undefined) continue;
-    ensure(file.endsWith(ext) && !lstatSync(file, {throwIfNoEntry:false}),
-      'Se necesita una ruta nueva con extensión ' + ext);
+  return {mode, input, v};
+}
+
+async function save(session, pen, elements, data, v) {
+  const outputs = [], files = [];
+  if (v.out) outputs.push([v.out, data]);
+  if (v.svg || v.preview || v['preview-png']) {
+    const {penJson} = await import(pen);
+    const svg = session.exportSvg(penJson(), null, '#ffffff', null);
+    ensure(svg.includes('<svg') && svg.includes('</svg>'), 'SVG vacío');
+    if (v.svg) outputs.push([v.svg, svg]);
+    if (v.preview || v['preview-png']) {
+      const view = preview(svg, elements);
+      if (v.preview) outputs.push([v.preview, view]);
+      if (v['preview-png']) outputs.push([v['preview-png'], png(view)]);
+    }
   }
-  const {Session, pen, build} = await runtime(process.env.NEXTDRAW_DIR);
+  for (const [file, bytes] of outputs) {
+    writeFileSync(file, bytes, {flag:'wx'});
+    files.push({path:resolve(file), sha256:sha(bytes)});
+  }
+  return files;
+}
+
+async function main() {
+  const {mode, input, v} = argumentsForRun();
+  if (mode === 'help') return {usage};
+  if (mode === 'probe' || mode === 'setup') {
+    const {available, build, dir} = await runtime(mode, v);
+    return {schema_version:1, build, available, ...(mode === 'setup' && {dir})};
+  }
   const text = read(input);
-  const base = values.base ? read(values.base) : '{"type":"excalidraw","version":2,"elements":[]}';
+  const spec = ['compose','deck'].includes(mode) ? JSON.parse(text) : null;
+  const warnings = mode === 'compose' ? preflight(spec) : [];
+  const connections = v.connect && JSON.parse(read(v.connect));
+  const changes = v.changes && JSON.parse(read(v.changes));
+  const {Session, pen, build} = await runtime(mode, v);
+  const base = v.base ? read(v.base) : '{"type":"excalidraw","version":2,"elements":[]}';
   const work = new Session(), reopened = new Session();
   try {
-    load(work, mode === 'scene' ? text : base);
-    const answer = mode === 'scene' ? null : apply(work, mode, text);
-    if (values.resize) resize(work, answer, values.resize);
-    if (values.orbit) orbit(work, answer);
+    load(work, ['compose','deck'].includes(mode) ? base : text);
+    let answer;
+    if (mode === 'edit') answer = edit(work, changes);
+    else if (v.connect) answer = connect(work, connections);
+    else if (mode === 'deck') answer = apply(work, mode, text);
+    else if (mode === 'compose') {
+      try { answer = apply(work, mode, text); }
+      catch (error) { throw explainCompose(error, spec, work); }
+    }
+    if (v.resize) resize(work, answer, v.resize);
+    if (v.orbit) orbit(work, answer);
     const data = work.toJson();
     load(reopened, data);
     const elements = JSON.parse(reopened.semanticSnapshot()).elements;
     ensure(isDeepStrictEqual(JSON.parse(work.semanticSnapshot()).elements, elements),
       'La reapertura cambió la escena');
-    checkProduct(mode, JSON.parse(text), answer, elements);
+    checkProduct(mode, spec, answer, elements);
+    if (mode === 'compose') warnings.push(...checkComposition(spec, answer, elements));
+    if (v.connect) checkComposition({nodes:[], connections}, {...answer, nodes:[]}, elements);
+    checkAdjustments(v, answer, elements, reopened, warnings);
     const kinds = {};
     for (const e of elements) kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
     const review = reopened.reviewGeometry && JSON.parse(reopened.reviewGeometry('{}'));
-    const result = {build, mode, reopened:true, kinds, geometry:review && {
-      count:review.findings.length, capped:review.capped, sample:review.findings.slice(0,3)
-    }, files:[]};
-    const outputs = [];
-    if (values.out) outputs.push([values.out, data]);
-    if (values.svg || values.preview) {
-      const {penJson} = await import(pen);
-      const svg = reopened.exportSvg(penJson(), null, '#ffffff', null);
-      ensure(svg.includes('<svg') && svg.includes('</svg>'), 'SVG vacío');
-      if (values.svg) outputs.push([values.svg, svg]);
-      if (values.preview) outputs.push([values.preview, preview(svg, elements)]);
-    }
-    for (const [file, bytes] of outputs) {
-      writeFileSync(file, bytes, {flag:'wx'});
-      result.files.push({path:resolve(file), sha256:sha(bytes)});
-    }
+    const result = {build, mode, reopened:true, kinds, ...inspect(elements, data, review, v)};
+    if (mode === 'edit') result.edit = answer;
+    if (warnings.length) result.warnings = warnings;
+    result.files = await save(reopened, pen, elements, data, v);
     return result;
   } finally { work.free(); reopened.free(); }
 }

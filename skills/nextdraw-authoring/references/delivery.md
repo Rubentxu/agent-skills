@@ -12,6 +12,12 @@
 
 El [adaptador](runtime.md) serializa y reabre en otra sesión del motor. `reopened:true` describe esa comprobación. Revisa la vista derivada o el editor además de los datos. `geometry.count` puede incluir superposiciones intencionadas y un valor cero puede coexistir con texto cortado. Si el destino es SVG, abre el SVG original en su visor de destino. Algunas versiones desplazan rótulos centrados y algunos visores pintan de negro fondos transparentes. La vista `--preview` compensa esos casos y ajusta la fuente de respaldo. Identifícala como derivada si la entregas.
 
+## Acotar la revisión
+
+- Consulta `geometry.count`, `sample` y `capped` para los hallazgos del motor. `actionable` conserva los pendientes. `contacts` separa únicamente avisos de arista común exacta entre rectángulos sin giro. `intentional` separa las parejas explícitas `--allow-overlap '["banda","caja"]'`. Repite la opción solo para otros solapes confirmados. Conserva los avisos originales y revisa `actionableSample` si aparece. `unsupported` o `capped` implican cobertura incompleta.
+- Usa `--inspect-id cambio` para obtener solo la figura y su etiqueta vinculada en `layout`. Repite la opción para otro ID. `--inspect` lista toda la escena. La geometría sigue cubriendo el documento. `bounds` da la posición y tamaño efectivos tras reabrir. En textos compara `originalLines` y `lines` para descubrir saltos añadidos. `owner` identifica el contenedor. `boxFit` compara las cajas de una etiqueta y su rectángulo sin rotación. `outside` pide revisión, `inside` solo acredita encaje geométrico y `null` indica que no se pudo evaluar. Para texto libre revisa el resultado visualmente.
+- Usa `--preview-png "$DEST/vista.png"` para inspeccionar con Inkscape. La vista derivada también aproxima el centrado vertical de etiquetas ligadas de una línea cuando detecta la desviación de 0.21.0. No altera el editable ni acredita el resultado del navegador. Evita repetir la imagen si solo ha cambiado un dato ajeno a la presentación.
+
 ## Elegir un formato
 
 - Conserva el editable `.nextdraw`. En el editor usa Guardar y comprueba la descarga. El autoguardado del navegador no es un fichero entregado. Para PNG o SVG usa el control de exportación si está presente. Revisa si está exportando solo la selección.

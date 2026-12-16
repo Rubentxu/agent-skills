@@ -3,6 +3,7 @@
   "runtime": ["references/runtime.md", "Comprobar el motor local o preparar una copia verificada"],
   "draw": ["references/lenses/drawing.md", "Componer formas, color, texto y grupos editables"],
   "diagram": ["references/lenses/diagram.md", "Traducir entidades y relaciones a un diagrama ligado"],
+  "precision": ["references/lenses/precision.md", "Fijar medidas, jerarquía tipográfica y conexiones por ID"],
   "deck": ["references/lenses/deck.md", "Organizar la historia en diapositivas o marcos libres"],
   "component": ["references/lenses/component.md", "Resolver una pieza desde su constructor o biblioteca"],
   "insert": ["references/lenses/insert.md", "Convertir Mermaid, tablas y funciones con el editor"],

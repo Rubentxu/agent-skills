@@ -2,6 +2,15 @@
 
 Escribe primero la pregunta que resuelve el mapa. Enumera entidades, dirección y verbos. Distingue hipótesis y hechos. Para arquitectura implementada conserva [la procedencia](../handoff.md). Elige una dirección dominante. Usa un rombo solo si hay una decisión y rotula las salidas. Separa planos o subprocesos antes de encoger textos.
 
+## Elegir antes de escribir
+
+Si importan las medidas exactas, el tamaño de letra o varios niveles por caja, empieza por [maquetación con escena nativa](precision.md). Para etiquetas breves vinculadas a sus figuras usa `compose`. En la distribución 0.21.0 ten en cuenta lo siguiente.
+
+- Hasta 200 puntos de código Unicode por `label` en nodos y conexiones, descontando espacios exteriores. Los saltos interiores cuentan. Abrevia o divide por sentido sin truncar contenido en silencio. El Markdown se muestra como texto.
+- `kind` admite `rectangle`, `ellipse` y `diamond`. En `node.style` usa `strokeColor`, `backgroundColor`, `fillStyle`, `strokeStyle`, `strokeWidth`, `opacity` y `roughness`. No envíes campos tipográficos. En `connections` usa `inkOfSource` para heredar el trazo.
+- La validación y el trazado inicial ocurren **antes** de `--resize`. Si ves un rechazo no pruebes alturas arbitrarias. Ensaya la misma petición sin conexiones y con `--inspect` para leer las medidas estimadas, aumenta solo la separación que falta o usa `scene --connect`. Ningún paso necesita guardar.
+- El adaptador identifica `connections[i]` desde cero, el ID y los extremos cuando puede deducirlos. Un prefijo que reproduce un rechazo acota el problema, no establece causalidad. Si los extremos reales difieren de los pedidos revisa las cajas indicadas, también tras `--orbit`. Un solape permitido no excusa enlaces incorrectos.
+
 ## Empezar en blanco
 
 Para Node o CLI adapta [flujo.json](../../examples/flujo.json), una petición `CompositionSpec`. El motor calcula tamaños, enlaces y etiquetas. Usa `operationId` estable al repetir la misma operación. Asigna a cada nodo `key`, `id`, `seed`, `kind` y posición. Elige un único origen por nodo, ya sea `x` e `y`, `anchorKey` anterior o `anchorId` existente. Para posición relativa usa `relation` y `gap`. Cada conexión lleva sus propios `id` y `seed`, un origen `sourceKey` o `sourceId` y un destino `targetKey` o `targetId`. La etiqueta `label` se vincula al objeto.

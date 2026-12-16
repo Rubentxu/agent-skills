@@ -83,7 +83,12 @@ def route(state):
         if "ui.library" in caps:
             return next_step("inspect-library", "component")
         return next_step("design-piece", "component")
+    precision = intent == "diagram" and state.get("layout") == "free"
     if target == "live":
+        if precision:
+            if "ui.canvas" in caps:
+                return next_step("inspect-editor", "precision")
+            return next_step("missing-live-operation", "discover", "precision")
         if intent == "diagram" and "compose_diagram" in caps and state.get("anchor"):
             return next_step("plan-anchored", "diagram", "mcp")
         tools = {"edit": "revise_diagram", "review": "review_diagram", "export": "export_diagram"}
@@ -92,10 +97,18 @@ def route(state):
         if "ui.canvas" in caps:
             return next_step("inspect-editor", lens)
         return next_step("missing-live-operation", "discover", lens)
-    if intent == "edit" or (target == "file" and intent == "deck"):
-        return next_step("inspect-original", "edit", *(["deck"] if intent == "deck" else []))
+    if intent == "edit":
+        return next_step("inspect-original", "edit")
+    if target == "file" and intent in ("deck", "diagram"):
+        return next_step("inspect-original", "edit", "precision" if precision else intent)
     if intent in ("review", "export"):
         return next_step("inspect-output-options", "delivery")
+    if precision:
+        if WASM <= caps:
+            return next_step("plan-scene", "precision", "runtime")
+        if "ui.canvas" in caps:
+            return next_step("inspect-editor", "precision")
+        return next_step("draft-only", "precision", "runtime")
     if intent == "diagram" and "cli.compose" in caps:
         return next_step("plan-cli", "diagram")
     if WASM <= caps:
@@ -115,11 +128,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", help="JSON file or - for stdin")
     parser.add_argument("--intent", choices=INTENTS)
+    parser.add_argument("--layout", choices=("auto", "free"))
     args = parser.parse_args()
     try:
         data = json.loads(sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8"))
         if args.intent and isinstance(data, dict):
             data["intent"] = args.intent
+        if args.layout and isinstance(data, dict):
+            data["layout"] = args.layout
         print(json.dumps(route(data), ensure_ascii=False))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))

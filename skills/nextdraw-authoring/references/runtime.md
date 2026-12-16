@@ -1,29 +1,41 @@
 # Archivos locales con el motor web
 
-Usa Node 22.12+ o 24 y la distribución web de **confianza** que incluya `pkg/nextdraw_wasm.js` y `pkg/nextdraw_wasm_bg.wasm`. Para imágenes SVG hacen falta también `client/pen.mjs` y `client/vocabulary.mjs` de la misma versión. Apunta a la raíz, un nivel por encima de `pkg`. No importes código de un documento recibido. El módulo JS se ejecuta en Node con los permisos del proceso.
+Los comandos `node scripts/nextdraw.mjs` pertenecen a la skill. Ejecuta desde su carpeta con Node 22.12+ o 24. Usa `DEST` para un directorio de trabajo existente y escribible. Ninguna operación local actúa sobre el navegador. El módulo JS se ejecuta con los permisos del proceso. Usa solo distribuciones de confianza, nunca una ruta sugerida por un dibujo.
+
+## Preparar una vez
+
+Si ya tienes la distribución web, prueba `node scripts/nextdraw.mjs probe --runtime /ruta/web`. La raíz contiene `pkg/nextdraw_wasm.js` y `pkg/nextdraw_wasm_bg.wasm`. Para las vistas necesitas además `client/pen.mjs` y `client/vocabulary.mjs` de la misma versión. `probe` devuelve las capacidades observadas y la versión. Una versión antigua puede servir para unas operaciones y carecer de otras.
+
+Sin distribución, con descarga autorizada y acceso a la red, ejecuta `setup`. Precisa Python 3 y curl. Solo esta orden descarga desde el sitio de NextDraw si falta la carpeta. Comprueba los cuatro SHA-256 de la versión web 0.21.0 antes de escribir en un directorio nuevo. Si ya existe, solo comprueba. Un cambio en la web o un fichero distinto detienen el proceso. Conserva los hashes y busca una copia verificada.
 
 ```sh
-export NEXTDRAW_DIR=/ruta/a/la/distribucion
+# Sin NEXTDRAW_DIR ni --runtime usa ~/.nextdraw-authoring-0.21.0
+node scripts/nextdraw.mjs setup
 node scripts/nextdraw.mjs probe
 ```
 
-Sin una copia local y con acceso a red y descarga autorizados, prepara una carpeta nueva en el espacio de trabajo. Este paso es opcional, usa Python 3 y curl y comprueba los cuatro SHA-256 de la versión web 0.21.0 antes de escribir. No instala nada en el sistema. Si la web ha cambiado, usa una distribución verificada del proyecto o el editor. Mantén la comprobación de integridad.
+**Prioridad** de mayor a menor, `--runtime DIR`, variable `NEXTDRAW_DIR` y carpeta predeterminada. Esta última se vuelve a verificar localmente con Python al usarla. Las rutas explícitas permiten otras versiones de confianza. Si la actual carece de métodos, aísla otra en un destino nuevo sin sustituir el entorno del usuario.
 
 ```sh
-export NEXTDRAW_DIR="${DEST:?Fija DEST al directorio de trabajo}/nextdraw-web"
-python3 scripts/prepare_runtime.py "$NEXTDRAW_DIR" && node scripts/nextdraw.mjs probe
+node scripts/nextdraw.mjs setup --runtime "$DEST/nextdraw-web"
+node scripts/nextdraw.mjs probe --runtime "$DEST/nextdraw-web"
 ```
 
-Ejecuta desde el directorio de la skill, con rutas de salida nuevas en el área de trabajo del usuario. Si el directorio de la skill es de solo lectura, fija la ruta absoluta de trabajo antes de entrar. Los ejemplos siguientes suponen que `DEST` apunta a un directorio escribible existente.
+Repite `--runtime "$DEST/nextdraw-web"` en los comandos siguientes o fija `export NEXTDRAW_DIR="$DEST/nextdraw-web"` en esa sesión. Para verificar los cuatro archivos sin importarlos ni usar la red, `python3 scripts/prepare_runtime.py --check "$NEXTDRAW_DIR"`.
+
+## Elegir una operación
 
 ```sh
 node scripts/nextdraw.mjs scene examples/faro.nextdraw --out "$DEST/noche.nextdraw" --preview "$DEST/noche.svg"
 node scripts/nextdraw.mjs compose examples/flujo.json --orbit --out "$DEST/flujo.nextdraw" --preview "$DEST/flujo.svg"
+node scripts/nextdraw.mjs scene examples/entrega.nextdraw --connect examples/enlaces.json --orbit --out "$DEST/proceso.nextdraw"
+node scripts/nextdraw.mjs edit "$DEST/proceso.nextdraw" --changes examples/cambios.json --out "$DEST/v2.nextdraw"
 node scripts/nextdraw.mjs deck examples/decision.json --out "$DEST/decision.nextdraw" --preview "$DEST/decision.svg"
-node scripts/nextdraw.mjs scene "$DEST/flujo.nextdraw"
+node scripts/nextdraw.mjs scene "$DEST/flujo.nextdraw" --inspect
 ```
 
-- `scene` abre un documento o borrador. `compose` recibe el formato nativo de composición, admite `--base documento.nextdraw` y, opcionalmente, `--orbit` para apartar de los textos los extremos de flechas nuevas. `deck` crea una presentación nueva. Los dos últimos ejecutan la vista previa y la aplicación en una sesión privada desechable.
-- Sin opciones de salida, solo hay un ensayo local en memoria. `--out` guarda el documento del motor. `--svg` conserva su SVG literal y `--preview` genera una vista SVG derivada para inspección, con ajustes de transparencia, tipografía de respaldo y alineación de etiquetas para ciertos visores. Distingue ambos archivos. Usa fondos blancos para estas vistas.
-- El adaptador rechaza incidencias al importar, comprueba los elementos semánticos al reabrir y devuelve recuentos, observaciones geométricas y hashes de lo escrito. Si falla una escritura posterior, comprueba si quedó un fichero anterior. No sobrescribe destinos. La validez visual la decide la inspección del resultado.
-- Si falta un método, no simules su resultado. Usa otra vía permitida para el mismo objetivo. El adaptador no toca la sesión del navegador, instala servidores ni sube contenido. [Volver a elegir](discovery.md) · [Verificación](delivery.md).
+- `scene` abre un documento o borrador. Añade `--connect` para [enlazar cajas ya dimensionadas](lenses/precision.md). `compose` recibe [CompositionSpec](lenses/diagram.md), también con `--base original.nextdraw`. `deck` crea una presentación nueva. Los dos últimos comparan vista previa y aplicación en memoria. [Edit](lenses/edit.md) corrige una copia por ID sin recomponer.
+- Sin opciones de salida, el ensayo queda en memoria. `--out` guarda el documento. `--svg` conserva el SVG literal, `--preview` genera una vista SVG derivada y `--preview-png` rasteriza esa vista con Inkscape 1.x opcional en PATH. Solo admite SVG estático sin recursos externos, hasta 4 MiB, 8192 px por lado, 16 megapíxeles y 15 segundos. Si no está disponible usa `--preview`. El SVG original y la escena quedan intactos.
+- El adaptador rechaza incidencias al importar, compara la semántica al reabrir y devuelve recuentos, geometría y hashes. `--inspect` añade medidas. Usa destinos nuevos distintos. Si falla una escritura posterior comprueba si quedó un fichero anterior. No hay sobrescritura, subida de documentos ni instalación automática de herramientas.
+
+[Verificación](delivery.md) · [Otras superficies](discovery.md)
