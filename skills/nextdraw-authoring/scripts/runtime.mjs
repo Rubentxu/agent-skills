@@ -45,9 +45,9 @@ export async function runtime(mode, options) {
     if (options.connect) required.push('connectElements');
     if (options.orbit) required.push('setArrowFocus');
     if (options.resize) required.push('resize');
-    if (options['allow-overlap']) required.push('reviewGeometry');
+    if (options['allow-overlap'] || options.decorations !== undefined) required.push('reviewGeometry');
     const need = required.map(m => 'wasm.' + m);
-    if (options.preview || options.svg || options['preview-png']) need.push('wasm.exportSvg','client.pen');
+    if (options.preview || options.svg || options['preview-png'] || options['ink-in']) need.push('wasm.exportSvg','client.pen');
     const missing = need.filter(m => !available.includes(m));
     if (missing.length) throw Error(build + ' incompatible con ' + mode + '. Falta ' + missing.join(', ') +
       '. Revisa probe o usa setup --runtime DIR_NUEVO y repite con --runtime DIR_NUEVO.');

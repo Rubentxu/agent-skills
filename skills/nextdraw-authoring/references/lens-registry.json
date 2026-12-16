@@ -10,6 +10,7 @@
   "motion": ["references/lenses/motion.md", "Distinguir escena, recorrido, historia y reproducción"],
   "edit": ["references/lenses/edit.md", "Identificar el cambio mínimo y preservar el entorno"],
   "mcp": ["references/mcp.md", "Usar el esquema, permisos y revisión del anfitrión"],
+  "review": ["references/lenses/review.md", "Priorizar cruces, revisar tinta por ID y recortar una vista"],
   "delivery": ["references/delivery.md", "Comprobar el resultado, recuperar, exportar o cerrar"],
   "handoff": ["references/handoff.md", "Componer con otra especialidad disponible"]
 }

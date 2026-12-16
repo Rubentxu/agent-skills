@@ -21,3 +21,5 @@ node scripts/nextdraw.mjs scene examples/entrega.nextdraw --connect examples/enl
 - Si el énfasis necesita negrita o cursiva, verifica esa capacidad en el destino. En el motor probado usa tamaño, color y espacio. Los asteriscos de Markdown pueden verse literalmente. No conviertas texto en trazados sin pedirlo.
 - Para separar título y cuerpo usa contraste o una línea breve. Evita una sombra duplicada por tarjeta. Si una superposición es deliberada, declárala por pareja durante la [revisión](../delivery.md). La skill no añade sombras, recortes ni radios por esquina al motor.
 - Si falta `wasm.connectElements` conserva la escena y conecta en el editor. Si solo falta `wasm.setArrowFocus` omite `--orbit` e inspecciona el resultado. No sustituyas dos enlaces vivos por una línea decorativa sin advertirlo.
+
+Para cruces, solapes deliberados, medición de tinta o una vista de un solo marco, consulta [revisión por ID](review.md).

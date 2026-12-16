@@ -39,3 +39,5 @@ node scripts/nextdraw.mjs scene "$DEST/flujo.nextdraw" --inspect
 - El adaptador rechaza incidencias al importar, compara la semántica al reabrir y devuelve recuentos, geometría y hashes. `--inspect` añade medidas. Usa destinos nuevos distintos. Si falla una escritura posterior comprueba si quedó un fichero anterior. No hay sobrescritura, subida de documentos ni instalación automática de herramientas.
 
 [Verificación](delivery.md) · [Otras superficies](discovery.md)
+
+Para el análisis opcional de tinta comprueba `inkscape --version` y `python3 -I -c "from PIL import Image"`. El resto de la inspección geométrica no necesita Pillow. [Medir una etiqueta o recortar un marco](lenses/review.md).

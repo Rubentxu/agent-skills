@@ -22,3 +22,5 @@ alcance=comparison|Qué comprobar|local=En local=Una regla aislada|cola=En integ
 Previsualiza. Si hay desbordamiento, revisa la división que propone el editor o simplifica el texto sin perder datos. Aplica la versión revisada. Fuera del campo de texto avanza y retrocede con las flechas. En esa receta `Esc` durante la presentación conserva el deck, mientras que Cancelar puede deshacerlo. Guarda y reabre.
 
 El contrato MCP v1 de referencia carece de herramienta de deck. Si solo tienes MCP, conserva el guion y comprueba si puedes trabajar sobre otra superficie autorizada. Mantén también la petición de autoría si va a regenerarse. Exportar marcos no garantiza conservar la estructura del deck ni genera un PPTX. [Verificar y entregar](../delivery.md).
+
+Para cruces, solapes deliberados, medición de tinta o una vista de un solo marco, consulta [revisión por ID](review.md).

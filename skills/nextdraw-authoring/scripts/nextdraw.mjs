@@ -5,13 +5,15 @@ import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { runtime } from './runtime.mjs';
 import { preview } from './preview.mjs';
+import { viewport } from './viewport.mjs';
+import { measureInk } from './ink.mjs';
 import { png } from './png.mjs';
 import { edit } from './edit.mjs';
 import { connect } from './connect.mjs';
 import { inspect } from './inspect.mjs';
 import { preflight, checkComposition, explainCompose } from './compose-check.mjs';
 
-const usage = 'node scripts/nextdraw.mjs [--runtime DIR] setup | probe | (scene DOC [--connect ENLACES.json] | compose SPEC [--base DOC] [--resize JSON] | deck SPEC | edit DOC --changes CAMBIOS.json) [--orbit] [--inspect | --inspect-id ID] [--allow-overlap JSON] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--preview-png VISTA.png]';
+const usage = 'node scripts/nextdraw.mjs [--runtime DIR] setup | probe | (scene DOC [--connect ENLACES.json] | compose SPEC [--base DOC] [--resize JSON] | deck SPEC | edit DOC --changes CAMBIOS.json) [--orbit] [--inspect | --inspect-id ID] [--allow-overlap JSON] [--decorations FILE.json] [--ink-in BOX_ID] [--out NUEVO.nextdraw] [--svg ORIGINAL.svg] [--preview VISTA.svg] [--preview-png VISTA.png] [--frame ID] [--max-width PX]';
 const sha = data => createHash('sha256').update(data).digest('hex');
 const read = file => readFileSync(file, 'utf8');
 const ensure = (ok, message) => { if (!ok) throw Error(message); };
@@ -102,6 +104,7 @@ function argumentsForRun() {
   const string = {type:'string'}, flag = {type:'boolean'}, list = {...string,multiple:true};
   const { positionals, values:v } = parseArgs({allowPositionals:true, options:{
     resize:list, orbit:flag, preview:string, out:string, svg:string, base:string, help:flag,
+    frame:string, 'max-width':string, 'ink-in':string, decorations:string,
     inspect:flag, 'inspect-id':list, 'allow-overlap':list, 'preview-png':string, changes:string, runtime:string, connect:string
   }});
   const [mode, input] = positionals;
@@ -116,6 +119,10 @@ function argumentsForRun() {
     ensure(!v.orbit || mode === 'compose' || v.connect, '--orbit requiere compose o scene --connect');
     ensure(!(v.inspect && v['inspect-id']), 'Usa --inspect o --inspect-id ID');
     ensure(!!v.changes === (mode === 'edit'), 'Usa edit DOC --changes CAMBIOS.json');
+    ensure(!(v.frame || v['max-width']) || v.preview || v['preview-png'],
+      '--frame y --max-width requieren --preview o --preview-png. --svg conserva el original.');
+    ensure(!v['ink-in'] || v['inspect-id']?.length === 1,
+      '--ink-in requiere un solo --inspect-id de texto');
     const destinations = new Set();
     for (const [file, ext] of [[v.out,'.nextdraw'], [v.svg,'.svg'], [v.preview,'.svg'], [v['preview-png'],'.png']]) {
       if (file === undefined) continue;
@@ -128,24 +135,43 @@ function argumentsForRun() {
 }
 
 async function save(session, pen, elements, data, v) {
-  const outputs = [], files = [];
+  const outputs = [], files = [], receipt = {files};
   if (v.out) outputs.push([v.out, data]);
-  if (v.svg || v.preview || v['preview-png']) {
+  if (v.svg || v.preview || v['preview-png'] || v['ink-in']) {
     const {penJson} = await import(pen);
     const svg = session.exportSvg(penJson(), null, '#ffffff', null);
     ensure(svg.includes('<svg') && svg.includes('</svg>'), 'SVG vacío');
     if (v.svg) outputs.push([v.svg, svg]);
-    if (v.preview || v['preview-png']) {
-      const view = preview(svg, elements);
+    if (v.preview || v['preview-png'] || v['ink-in']) {
+      const stats = {};
+      const area = viewport(svg, elements, {frame:v.frame, maxWidth:v['max-width']});
+      const view = preview(area, elements, stats);
+      if (stats.freeBaselines) receipt.previewAdjustments = stats;
+      if (v['ink-in']) {
+        const [id] = v['inspect-id'];
+        if (v.frame) ensure(elements.find(e => e.id === id)?.frame === v.frame,
+          'El texto medido debe pertenecer al marco solicitado.');
+        // El viewBox preserva coordenadas de escena. La muestra mantiene escala 1.
+        receipt.ink = measureInk(view, elements, id, v['ink-in']);
+      }
       if (v.preview) outputs.push([v.preview, view]);
-      if (v['preview-png']) outputs.push([v['preview-png'], png(view)]);
+      if (v['preview-png']) {
+        try { outputs.push([v['preview-png'], png(view)]); }
+        catch (error) {
+          if (error.message.includes('megapíxeles')) {
+            error.review = 'oversize-preview';
+            error.message += ' Prueba --max-width 1200 o --frame ID.';
+          }
+          throw error;
+        }
+      }
     }
   }
   for (const [file, bytes] of outputs) {
     writeFileSync(file, bytes, {flag:'wx'});
     files.push({path:resolve(file), sha256:sha(bytes)});
   }
-  return files;
+  return receipt;
 }
 
 async function main() {
@@ -187,14 +213,15 @@ async function main() {
     const kinds = {};
     for (const e of elements) kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
     const review = reopened.reviewGeometry && JSON.parse(reopened.reviewGeometry('{}'));
-    const result = {build, mode, reopened:true, kinds, ...inspect(elements, data, review, v)};
+    const options = v.decorations ? {...v, decorations:JSON.parse(read(v.decorations))} : v;
+    const result = {build, mode, reopened:true, kinds, ...inspect(elements, data, review, options)};
     if (mode === 'edit') result.edit = answer;
     if (warnings.length) result.warnings = warnings;
-    result.files = await save(reopened, pen, elements, data, v);
+    Object.assign(result, await save(reopened, pen, elements, data, v));
     return result;
   } finally { work.free(); reopened.free(); }
 }
 main().then(result => console.log(JSON.stringify(result))).catch(error => {
-  console.error(JSON.stringify({error:error.message ?? String(error)}));
+  console.error(JSON.stringify({error:error.message ?? String(error),review:error.review}));
   process.exitCode = 1;
 });

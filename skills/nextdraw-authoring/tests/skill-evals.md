@@ -25,3 +25,7 @@ Prueba cada caso con un contexto limpio. Anota qué referencia se abrió, la ope
 ## Pruebas reproducibles
 
 Desde la carpeta de la skill ejecuta `python3 -m unittest discover -s tests -p 'test_*.py' -v`. Con `NEXTDRAW_DIR` configurado en un entorno de confianza añade la ejecución con el motor publicado a las pruebas locales. Si falta, los casos vivos quedan omitidos de forma explícita. [Cómo preparar el entorno](../references/runtime.md).
+
+- «La flecha parece llegar bien, pero roza otra tarjeta». Revisar el trayecto aun con ambos extremos correctos. Pedir el par de ID señalado, evitar descargar toda la escena y conservar las incidencias sin clasificar.
+- «La palabra acentuada parece cortada». Distinguir selección, tinta y recorte. Si falta el rasterizador, entregar la medición pendiente sin inferir un resultado.
+- «Tengo 16 láminas y solo quiero mirar una». Proyectar un marco sin cambiar el original, sin descargar el resto de imágenes ni forzar una rasterización de todo el tablero.

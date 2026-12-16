@@ -1,8 +1,7 @@
 // Medidas del modelo reabierto. No inferir píxeles, glifos ni causas de un aviso.
+import { decorations, edgeFocus, flat } from './review.mjs';
 const pair = (a, b) => JSON.stringify([a, b].sort());
 const lines = text => typeof text === 'string' ? text.split(/\r\n?|\n/).length : null;
-const flat = b => b?.angle === 0 && b.width > 0 && b.height > 0 &&
-  [b.x, b.y, b.width, b.height].every(Number.isFinite);
 
 function contact(a, b) {
   if (a?.kind !== 'rectangle' || b?.kind !== 'rectangle' || !flat(a.bounds) || !flat(b.bounds))
@@ -13,7 +12,9 @@ function contact(a, b) {
   return (dx === 0 && dy > 0) || (dy === 0 && dx > 0);
 }
 
-function summarize(review, index, pairs) {
+function summarize(review, index, pairs, config) {
+  const classify = config === undefined ? null : decorations(config, index);
+  const decorative = {backgrounds:0, contained:0};
   const allowed = new Set();
   for (const raw of pairs) {
     let ids;
@@ -29,11 +30,19 @@ function summarize(review, index, pairs) {
     if (kind !== 'overlap') return true;
     if (contact(index.get(subject), index.get(related))) contacts++;
     else if (allowed.has(pair(subject, related))) intentional++;
-    else return true;
+    else {
+      const reason = classify?.(subject,related);
+      if (!reason) return true;
+      decorative[reason]++;
+      intentional++;
+    }
     return false;
   });
   const geometry = {count:findings.length, capped, sample:findings.slice(0,3),
     actionable:pending.length, contacts, intentional};
+  if (classify) geometry.decorations = decorative;
+  const focus = edgeFocus(pending,index);
+  if (focus) geometry.focus = focus;
   if (unsupported) geometry.unsupported = unsupported;
   if (contacts || intentional) geometry.actionableSample = pending.slice(0,3);
   return geometry;
@@ -49,12 +58,12 @@ function fit(text, owner) {
 
 export function inspect(elements, data, review, options) {
   const pairs = options['allow-overlap'] ?? [];
-  if (pairs.length && !review) throw Error('--allow-overlap requiere wasm.reviewGeometry');
-  if (!review && !options.inspect) return {};
+  if ((pairs.length || options.decorations !== undefined) && !review) throw Error('Se requiere wasm.reviewGeometry');
+  if (!review && !options.inspect && !options['inspect-id']) return {};
   const index = new Map(elements.map(e => [e.id, e]));
   if (index.size !== elements.length) throw Error('IDs repetidos al inspeccionar la escena');
   const result = {};
-  if (review) result.geometry = summarize(review, index, pairs);
+  if (review) result.geometry = summarize(review, index, pairs, options.decorations);
   const focus = options['inspect-id'];
   if (!options.inspect && !focus) return result;
   const include = new Set(focus);
@@ -70,6 +79,8 @@ export function inspect(elements, data, review, options) {
   if (native.size !== active.length) throw Error('IDs repetidos en los datos nativos');
   result.layout = elements.filter(e => !focus || include.has(e.id)).map(e => {
     const row = {id:e.id, kind:e.kind, bounds:e.bounds};
+    if (e.frame) row.frame = e.frame;
+    if (e.kind === 'arrow') row.ends = [e.bindings?.start ?? null, e.bindings?.end ?? null];
     if (e.locked) row.locked = true;
     if (e.kind !== 'text') return row;
     const t = native.get(e.id);
@@ -78,5 +89,9 @@ export function inspect(elements, data, review, options) {
       lines:lines(t.text), originalLines:lines(t.originalText),
       boxFit:fit(e, index.get(t.containerId))};
   });
+  if (focus && !options['ink-in']) {
+    const text = result.layout.find(row => row.kind === 'text' && row.owner === null);
+    if (text) result.textFocus = {review:'free-text', id:text.id, ...(text.frame && {frame:text.frame})};
+  }
   return result;
 }

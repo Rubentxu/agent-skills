@@ -10,6 +10,12 @@ STAGES = ("start", "previewed", "produced", "verified", "refused", "stale", "blo
 PROVIDERS = {"architecture": "cognicode-diagrams", "course": "ikasforge-course-authoring",
              "ux": "ux-research"}
 WASM = {"wasm.loadJsonWithReport", "wasm.toJson", "wasm.semanticSnapshot"}
+FREE_LAYOUT = {"diagram": ("precision",), "deck": ("deck", "precision")}
+REVIEW = {
+    "edgeThroughNode": ("inspect-edge", "review"),
+    "free-text": ("verify-text", "precision", "review"),
+    "oversize-preview": ("preview-frame", "review"),
+}
 
 
 def registry():
@@ -27,7 +33,7 @@ def route(state):
     if not isinstance(state, dict) or type(state.get("schema_version")) is not int or state["schema_version"] != 1:
         raise ValueError("Expected schema_version 1")
     if set(state) - {"schema_version", "intent", "available", "build", "stage", "anchor",
-                     "target", "available_skills", "need", "layout"}:
+                     "target", "available_skills", "need", "layout", "review"}:
         raise ValueError("Unknown observation field")
     intent = state.get("intent")
     stage = state.get("stage", "start")
@@ -36,6 +42,8 @@ def route(state):
         raise ValueError("Invalid intent, stage or target")
     if type(state.get("anchor", False)) is not bool or state.get("layout", "auto") not in ("auto", "free"):
         raise ValueError("Invalid anchor or layout")
+    if "review" in state and (not isinstance(state["review"], str) or state["review"] not in REVIEW):
+        raise ValueError("Invalid review signal")
     for key in ("available", "available_skills"):
         items = state.get(key, [])
         if not isinstance(items, list) or not all(isinstance(s, str) and s.strip() for s in items):
@@ -52,6 +60,8 @@ def route(state):
         return next_step("report-limit" if stage == "blocked" else "diagnose-refusal", "delivery")
     if stage == "stale":
         return next_step("inspect-again", "edit")
+    if "review" in state:
+        return next_step(*REVIEW[state["review"]])
     if stage == "produced":
         return next_step("verify-result", "delivery")
     if stage == "verified":
@@ -83,12 +93,12 @@ def route(state):
         if "ui.library" in caps:
             return next_step("inspect-library", "component")
         return next_step("design-piece", "component")
-    precision = intent == "diagram" and state.get("layout") == "free"
+    precision = FREE_LAYOUT.get(intent) if state.get("layout") == "free" else None
     if target == "live":
         if precision:
             if "ui.canvas" in caps:
-                return next_step("inspect-editor", "precision")
-            return next_step("missing-live-operation", "discover", "precision")
+                return next_step("inspect-editor", *precision)
+            return next_step("missing-live-operation", "discover", *precision)
         if intent == "diagram" and "compose_diagram" in caps and state.get("anchor"):
             return next_step("plan-anchored", "diagram", "mcp")
         tools = {"edit": "revise_diagram", "review": "review_diagram", "export": "export_diagram"}
@@ -100,21 +110,21 @@ def route(state):
     if intent == "edit":
         return next_step("inspect-original", "edit")
     if target == "file" and intent in ("deck", "diagram"):
-        return next_step("inspect-original", "edit", "precision" if precision else intent)
+        return next_step("inspect-original", "edit", *(precision or (intent,)))
     if intent in ("review", "export"):
         return next_step("inspect-output-options", "delivery")
     if precision:
         if WASM <= caps:
-            return next_step("plan-scene", "precision", "runtime")
+            return next_step("plan-scene", *precision, "runtime")
         if "ui.canvas" in caps:
-            return next_step("inspect-editor", "precision")
-        return next_step("draft-only", "precision", "runtime")
+            return next_step("inspect-editor", *precision)
+        return next_step("draft-only", *precision, "runtime")
     if intent == "diagram" and "cli.compose" in caps:
         return next_step("plan-cli", "diagram")
     if WASM <= caps:
         if intent == "diagram" and {"wasm.compose", "wasm.composePreview", "wasm.documentRevision"} <= caps:
             return next_step("plan-compose", "diagram", "runtime")
-        if intent == "deck" and state.get("layout") != "free" and {
+        if intent == "deck" and {
                 "wasm.deck", "wasm.deckPreview", "wasm.documentRevision"} <= caps:
             return next_step("plan-deck", "deck", "runtime")
         if intent in ("draw", "deck"):

@@ -36,3 +36,5 @@ El [adaptador](runtime.md) serializa y reabre en otra sesión del motor. `reopen
 | Importación con incidencias | Mantener el original y examinar el informe. No declarar equivalencia ni descartar información sin avisar |
 
 Entrega el enlace o ruta del documento, cómo abrirlo y una frase con lo comprobado y lo pendiente. Usa PASS, FAIL, NOT_RUN o N/A por dimensión cuando haga falta para un informe. Detente si el objetivo está demostrado o ya no hay una acción útil permitida.
+
+Para cruces, solapes deliberados, medición de tinta o una vista de un solo marco, consulta [revisión por ID](lenses/review.md).

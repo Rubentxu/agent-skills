@@ -191,7 +191,7 @@ Consulta [PUBLISHING.md](PUBLISHING.md) para publicar actualizaciones en el repo
 
 ## Autoría en NextDraw
 
-Pide «Dibuja en NextDraw el proceso de entrega con una rama de error y dame el editable» o «Explica en tres diapositivas de NextDraw por qué necesitamos una cola». Para diagramas con títulos, cuerpos y medidas exactas usa [maquetación y conexiones por ID](skills/nextdraw-authoring/references/lenses/precision.md). La [guía del motor local](skills/nextdraw-authoring/references/runtime.md) cubre el ajuste puntual de copias y las vistas SVG o PNG sin servidor MCP. Instalar la skill no descarga NextDraw. Para evaluar la experiencia de la aplicación usa el recorrido de UX.
+Pide «Dibuja en NextDraw el proceso de entrega con una rama de error y dame el editable» o «Explica en tres diapositivas de NextDraw por qué necesitamos una cola». Para diagramas con títulos, cuerpos y medidas exactas usa [maquetación y conexiones por ID](skills/nextdraw-authoring/references/lenses/precision.md). Para localizar cruces, medir tinta o generar miniaturas consulta la [revisión por ID y marco](skills/nextdraw-authoring/references/lenses/review.md). La [guía del motor local](skills/nextdraw-authoring/references/runtime.md) cubre el ajuste puntual de copias y las vistas SVG o PNG sin servidor MCP. Instalar la skill no descarga NextDraw. Para evaluar la experiencia de la aplicación usa el recorrido de UX.
 
 ## Prueba de experiencia de usuario
 
