@@ -1,0 +1,14 @@
+{
+  "slides": [
+    {"key":"inicio","kind":"cover","title":"¿Dónde probar el cambio?","subtitle":"Elegir según el riesgo de la entrega","figure":"diamond"},
+    {"key":"alcance","kind":"comparison","title":"Qué queremos comprobar","options":[
+      {"key":"local","title":"En local","body":"Una regla de negocio con datos de ejemplo."},
+      {"key":"integracion","title":"En integración","body":"El contrato entre la aplicación y la cola."}
+    ]},
+    {"key":"decision","kind":"comparison","title":"Qué hacer con el resultado","options":[
+      {"key":"fallo","title":"Si falla","body":"Aislar el caso y corregir el cambio."},
+      {"key":"pasa","title":"Si pasa","body":"Revisar el riesgo que queda antes de publicar."}
+    ]}
+  ],
+  "resources": ["nd/measure/nextdraw-script-advance-table/v1", "nd/font/nextdraw-script"]
+}

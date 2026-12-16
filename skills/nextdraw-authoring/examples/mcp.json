@@ -1,0 +1,11 @@
+{
+  "spec": {
+    "nodes": [
+      {"key":"prueba","kind":"rectangle","anchorId":"id-real-del-ancla","label":"Probar"},
+      {"key":"publica","kind":"rectangle","anchor":{"key":"prueba","relation":"right","gap":160},"label":"Publicar"}
+    ],
+    "edges": [{"from":"prueba","to":"publica","label":"Si pasa"}]
+  },
+  "operationId":"extension-01",
+  "dryRun":true
+}

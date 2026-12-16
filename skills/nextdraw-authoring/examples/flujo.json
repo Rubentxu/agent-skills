@@ -1,0 +1,91 @@
+{
+  "operationId": "entrega-01",
+  "nodes": [
+    {
+      "key": "cambio",
+      "id": "cambio",
+      "seed": 11,
+      "kind": "rectangle",
+      "x": 0,
+      "y": 0,
+      "label": "Cambio",
+      "style": {
+        "strokeColor": "#193347",
+        "backgroundColor": "#e1edfc",
+        "fillStyle": "solid",
+        "roughness": 0
+      }
+    },
+    {
+      "key": "pruebas",
+      "id": "pruebas",
+      "seed": 12,
+      "kind": "diamond",
+      "anchorKey": "cambio",
+      "relation": "right",
+      "gap": 165,
+      "label": "¿OK?",
+      "style": {
+        "strokeColor": "#193347",
+        "backgroundColor": "#ffecb3",
+        "fillStyle": "solid",
+        "roughness": 0
+      }
+    },
+    {
+      "key": "entrega",
+      "id": "entrega",
+      "seed": 13,
+      "kind": "rectangle",
+      "anchorKey": "pruebas",
+      "relation": "right",
+      "gap": 165,
+      "label": "Publicar",
+      "style": {
+        "strokeColor": "#193347",
+        "backgroundColor": "#c8f1db",
+        "fillStyle": "solid",
+        "roughness": 0
+      }
+    },
+    {
+      "key": "fallos",
+      "id": "fallos",
+      "seed": 14,
+      "kind": "rectangle",
+      "anchorKey": "pruebas",
+      "relation": "below",
+      "gap": 100,
+      "label": "Corregir",
+      "style": {
+        "strokeColor": "#193347",
+        "backgroundColor": "#ffdacf",
+        "fillStyle": "solid",
+        "roughness": 0
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "ejecuta",
+      "seed": 21,
+      "sourceKey": "cambio",
+      "targetKey": "pruebas",
+      "label": "Probar"
+    },
+    {
+      "id": "acepta",
+      "seed": 22,
+      "sourceKey": "pruebas",
+      "targetKey": "entrega",
+      "label": "Sí"
+    },
+    {
+      "id": "rechaza",
+      "seed": 23,
+      "sourceKey": "pruebas",
+      "targetKey": "fallos",
+      "label": "No"
+    }
+  ]
+}

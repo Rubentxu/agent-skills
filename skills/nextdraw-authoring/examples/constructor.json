@@ -1,0 +1,8 @@
+{
+  "schema":"nd/generative/v1",
+  "constructorId":"tarjeta",
+  "parameters":{"titulo":"Revisión","descripcion":"Contrasta la decisión con un caso real."},
+  "operationId":"tarjeta-revision-01",
+  "expectedRevision":null,
+  "dryRun":true
+}

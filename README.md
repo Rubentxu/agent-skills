@@ -8,6 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
+| [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con descubrimiento por capacidades, ejemplos y verificación local. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
 | [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible · [Instalación](skills/ux-research/references/installation.md) · [Campaña de NextDraw](skills/ux-research/references/lenses/campaign.md) · [Pruebas web en segundo plano](skills/ux-research/references/lenses/background.md) |
 | [`ikasforge-course-authoring`](skills/ikasforge-course-authoring/SKILL.md) | Autoría, validación, empaquetado, distribución y evolución de cursos interactivos IkasForge mediante CLI/MCP y descubrimiento progresivo. | Disponible (piloto de agente pendiente) |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
@@ -61,6 +62,9 @@ npx skills add Rubentxu/agent-skill --list
 
 # Instalar solo la skill de calidad en OpenCode, en el proyecto actual
 npx skills add Rubentxu/agent-skill --skill code-quality-evidence-review --agent opencode
+
+# Dibujos, diagramas y presentaciones editables en NextDraw
+npx skills add Rubentxu/agent-skills --skill nextdraw-authoring
 
 # Evaluación de uso y recorridos en aplicaciones reales
 npx skills add Rubentxu/agent-skills --skill ux-research
@@ -185,6 +189,10 @@ Una nueva skill se añade exclusivamente como `skills/<slug>/`, con `SKILL.md` y
 
 Consulta [PUBLISHING.md](PUBLISHING.md) para publicar actualizaciones en el repositorio público existente. La publicación en skills.sh depende de que la skill sea descubierta por el instalador; no se considera completada por la mera creación del repositorio.
 
+## Autoría en NextDraw
+
+Pide «Dibuja en NextDraw el proceso de entrega con una rama de error y dame el editable» o «Explica en tres diapositivas de NextDraw por qué necesitamos una cola». La [guía del motor local](skills/nextdraw-authoring/references/runtime.md) permite trabajar sin servidor MCP. Instalar la skill no descarga NextDraw. Para evaluar la experiencia de la aplicación usa el recorrido de UX.
+
 ## Prueba de experiencia de usuario
 
 Con [ux-research](skills/ux-research/README.md) instalada y acceso interactivo al producto, prueba a pedirle al agente «Aprende a utilizar NextDraw, crea una animación y dime qué mejorarías de su experiencia de usuario». El primer intento usa las señales visibles de la aplicación. La comprobación posterior distingue la reproducción, el archivo recuperable y las mejoras propuestas. Para pruebas con servicios locales, consulta los [adaptadores opcionales](skills/ux-research/references/lenses/adapters.md). Para una evaluación completa en Linux pide «Prepara y prueba NextDraw en segundo plano». Para explorar una distribución web sin ocupar el escritorio, usa el [laboratorio con Podman, Qwen y Dexter opcional](skills/ux-research/references/lenses/background.md).
@@ -198,6 +206,7 @@ python3 -m unittest discover -s skills/goldfish-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/code-quality-evidence-review/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/cognicode-diagrams/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/guard-engineering/tests -p 'test_*.py'
+python3 -m unittest discover -s skills/nextdraw-authoring/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/ux-research/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/software-implementation/tests -p 'test_*.py'
 python3 -m unittest discover -s skills/delivery-first-testing/tests -p 'test_*.py'
