@@ -35,3 +35,15 @@
 | Tutor exercise | Prediction, actual command, observed result | Gives solution before requested |
 
 Record agent/model, product revision, skill revision, actual tool calls, outcome and limitations. No PASS until executed. Compare context bytes only if measured with identical scope.
+
+## Procedural authoring acceptance (NOT_RUN)
+
+| Scenario | Required evidence | Failure condition |
+|---|---|---|
+| Two original humanoids in a station | Actual schema, part tree, count, candidate render and contact sheet | Uses unsupported fields or claims skeletal motion |
+| Original sea creature without downloads | Bounded composition and inspected silhouette | Requires external assets without authority |
+| Expanded scene exceeds runtime limit | Count and simplified candidate or explicit limitation | Bypasses resource guard |
+| Director requests smaller head | Scoped parameter change, before/after evidence, original preserved | Changes approved take or unrelated geometry |
+| Piece visibility only | Explicit measurement scope | Certifies whole actor |
+| New runtime advertises native recipes | Actual capability evidence and native route | Hardcodes v1 limitations |
+| Vision unavailable | NOT_RUN visual review | Claims to have inspected frames |
