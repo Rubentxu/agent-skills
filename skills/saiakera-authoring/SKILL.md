@@ -6,14 +6,16 @@ description: "Create, rehearse, inspect and revise cinematic scenes with Saiaker
 
 Turn a director's request into an editable scene and verified rehearsal. Distinguish declared intent, measured observation, evaluated constraint, inferred narrative and approved take.
 
-1. Discover runtime with `saiakera help`, `saiakera schema` or MCP tools/list. If absent, consult [installation](references/installation.md); installation requires authorization.
-2. For partial prompts or ongoing projects, consult [project context](references/project-context.md) before proposing edits. Locate input and output scope, preserve originals, establish constraints and allowed edits. Ask only for material ambiguity. Use existing examples and schema rather than inventing fields.
+1. Discover runtime using [capability routing](references/capability-routing.md): version/capabilities/doctor when supported, help/schema or MCP tools/list. If absent, consult [installation](references/installation.md); installation requires authorization.
+2. For partial prompts or ongoing projects, follow [director workflow](references/director-workflow.md) and consult [project context](references/project-context.md) before proposing edits. Locate input and output scope, preserve originals, establish constraints and allowed edits. Ask only for material ambiguity. Use existing examples and schema rather than inventing fields.
 3. Choose the smallest applicable route below. Start with compact diagnostics; request images or video only when useful.
 4. Verify against original intent and current revision. Never weaken a constraint, modify approved takes, claim human perception from geometry or treat command success as a passing verdict.
 5. Deliver editable input, proposal, evidence, output paths and PASS/FAIL/NOT_RUN by guarantee. No external upload, spend, acceptance or installation without explicit authority.
 
 | Need | Reference |
 |---|---|
+| Partial prompt, resume or creative change | [director workflow](references/director-workflow.md) |
+| Discover actual commands | [capability routing](references/capability-routing.md) |
 | Continue a project or resolve ambiguity | [project context](references/project-context.md) |
 | Learn or teach | [learning](references/learning.md) |
 | Install or connect | [installation](references/installation.md) |
