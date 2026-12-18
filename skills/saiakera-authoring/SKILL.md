@@ -20,6 +20,8 @@ Turn a director's request into an editable scene and verified rehearsal. Disting
 | Learn or teach | [learning](references/learning.md) |
 | Install or connect | [installation](references/installation.md) |
 | First scene, cameras, continuity | [rehearsal](references/rehearsal.md) |
+| Procedural characters, creatures, vehicles or environments | [procedural modeling](references/procedural-modeling.md) |
+| Improve a rendered candidate | [visual review](references/visual-review.md) |
 | Assets, audio, blind review, editing | [production](references/production.md) |
 | Distribution or developer work | [integration](references/integration.md) |
 
