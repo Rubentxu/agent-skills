@@ -19,3 +19,7 @@
 | Hero changes coat without explanation | Report declared conflict; ask or propose preserving coat |
 | Wardrobe missing | Report unknown, not consistent |
 | Inventory transition has reason | Distinguish declared transition from rendered evidence |
+
+| Preview a creative change | Preserve source, show candidate and explain impact limits |
+| Proposal is stale | Rediscover current revision; never rewrite fingerprint |
+| Reverse approved change | Propose inverse only; do not overwrite approved take |
