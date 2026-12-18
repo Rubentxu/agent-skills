@@ -10,3 +10,8 @@
 | Publish new release | Discover release skill; no publication without authority |
 | Create storyboard in NextDraw | Use relevant skill; do not claim native interoperability |
 | Edit a spreadsheet | Do not activate this skill |
+
+| Make Alex return to the station | Resolve existing IDs and state; ask only if ambiguous |
+| Change runner height in this scene only | Detect shared definition impact; propose local variant |
+| Teach lesson three | Discover course; give hints before solution; verify actual output |
+| Character uses lost object | Explain contradiction if recorded; otherwise unknown |
