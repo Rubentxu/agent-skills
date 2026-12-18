@@ -1,0 +1,108 @@
+{
+  "kind": "authoring_reference_not_native_schema",
+  "units": "meters",
+  "height": 1.8,
+  "parts": [
+    {
+      "id": "torso",
+      "form": "box",
+      "size": [
+        0.42,
+        0.5,
+        0.25
+      ],
+      "position": [
+        0,
+        1.25,
+        0
+      ]
+    },
+    {
+      "id": "head",
+      "parent": "torso",
+      "form": "sphere",
+      "radius": 0.12,
+      "position": [
+        0,
+        0.39,
+        0
+      ]
+    },
+    {
+      "id": "pelvis",
+      "parent": "torso",
+      "form": "box",
+      "size": [
+        0.35,
+        0.2,
+        0.24
+      ],
+      "position": [
+        0,
+        -0.35,
+        0
+      ]
+    },
+    {
+      "id": "arm-0",
+      "parent": "torso",
+      "form": "box",
+      "size": [
+        0.12,
+        0.42,
+        0.12
+      ],
+      "position": [
+        -0.29,
+        -0.08,
+        0
+      ]
+    },
+    {
+      "id": "leg-0",
+      "parent": "pelvis",
+      "form": "box",
+      "size": [
+        0.15,
+        0.78,
+        0.16
+      ],
+      "position": [
+        -0.1,
+        -0.49,
+        0
+      ]
+    },
+    {
+      "id": "arm-1",
+      "parent": "torso",
+      "form": "box",
+      "size": [
+        0.12,
+        0.42,
+        0.12
+      ],
+      "position": [
+        0.29,
+        -0.08,
+        0
+      ]
+    },
+    {
+      "id": "leg-1",
+      "parent": "pelvis",
+      "form": "box",
+      "size": [
+        0.15,
+        0.78,
+        0.16
+      ],
+      "position": [
+        0.1,
+        -0.49,
+        0
+      ]
+    }
+  ],
+  "notes": "Illustrative rigid seven-piece silhouette; adapt to observed schema and validate actual bounds, floor and camera. Not an engine input."
+}
