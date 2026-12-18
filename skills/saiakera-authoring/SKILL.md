@@ -1,0 +1,22 @@
+---
+name: saiakera-authoring
+description: "Create, rehearse, inspect and revise cinematic scenes with Saiakera through CLI or MCP, preserving director intent, approved takes, evidence and production budgets."
+---
+# Saiakera authoring
+
+Turn a director's request into an editable scene and verified rehearsal. Distinguish declared intent, measured observation, evaluated constraint, inferred narrative and approved take.
+
+1. Discover runtime with `saiakera help`, `saiakera schema` or MCP tools/list. If absent, consult [installation](references/installation.md); installation requires authorization.
+2. Locate input and output scope, preserve originals, establish constraints and allowed edits. Ask only for material ambiguity. Use existing examples and schema rather than inventing fields.
+3. Choose the smallest applicable route below. Start with compact diagnostics; request images or video only when useful.
+4. Verify against original intent and current revision. Never weaken a constraint, modify approved takes, claim human perception from geometry or treat command success as a passing verdict.
+5. Deliver editable input, proposal, evidence, output paths and PASS/FAIL/NOT_RUN by guarantee. No external upload, spend, acceptance or installation without explicit authority.
+
+| Need | Reference |
+|---|---|
+| Install or connect | [installation](references/installation.md) |
+| First scene, cameras, continuity | [rehearsal](references/rehearsal.md) |
+| Assets, audio, blind review, editing | [production](references/production.md) |
+| Distribution or developer work | [integration](references/integration.md) |
+
+Discover distribution-first-release for publishing, ux-research for actual user experience, backlog-agile-workflow and delegated-task-loop only for development work. No dependency on files in other skills. No new tracker. User-facing instructions may be localized; code and canonical technical names are English.
