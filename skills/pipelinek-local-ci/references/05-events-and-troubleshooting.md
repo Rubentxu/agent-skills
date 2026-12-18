@@ -62,3 +62,7 @@ verification:
 ```
 
 Si la clasificación no es suficientemente fuerte, ampliar investigación es mejor que modificar pipeline/producto al azar.
+
+## Composición opcional con Begira
+
+Si Begira está disponible, descubre `begira` para observar el run existente y explicar esperas. RunFinished del run correcto sigue siendo autoridad; no relances el job.

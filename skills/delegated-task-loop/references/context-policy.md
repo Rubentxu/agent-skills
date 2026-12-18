@@ -29,3 +29,7 @@ Consultar al tomar una decisión material de espera, relevo o presupuesto, no ca
 turno. Mantener el contrato estable y cargar conocimiento adicional por necesidad;
 no reescribir todo el brief para ahorrar unos tokens ni cargar otra skill completa
 porque aparezca en una referencia.
+
+## Composición opcional con Begira
+
+Una cápsula Begira puede transferirse como referencia acotada con sujeto, revisión, cobertura y vigencia. Descubre `begira` si aporta contexto material; no transfiere autoridad ni sustituye claims.

@@ -10,3 +10,7 @@ Trabaja sobre el material autorizado y minimizado. No actives grabaciones masiva
 4. Para una validación con personas, entrega un objetivo neutral y una pregunta abierta como «¿Qué esperabas que ocurriera?». No contactes con participantes ni inventes testimonios.
 
 Si el encargo exige crear algo en otra sesión, mantén ambos resultados separados. Sigue con [informe](report.md).
+
+## Composición opcional con Begira
+
+Si Begira está disponible, descubre la skill `begira` para evidencia de sesiones autorizadas. Conserva el primer intento sin diagnóstico interno; no sustituye Playwright ni acredita conducta humana.

@@ -21,3 +21,7 @@ proposal es una propuesta con dedupeKey proyecto/gate/perfil/destino, etiqueta d
 Si backlog-agile-workflow está instalada y existe creación autorizada, su optimization_task.py materializa y deduplica por CLI real en un checkout local autorizado sin efectos Git/callback; otros casos usan autoridad existente. No invocarlo como requisito de entrega.
 
 Para una comparación elegida por el usuario, consultar [piloto de entrega ligera](delivery-pilot.md). No relanzar gates para conseguir baseline ni certificar por estadísticas.
+
+## Composición opcional con Begira
+
+Begira puede aportar evidencia de sesión y replay si coinciden revisión, garantía y cobertura. Descubre la skill `begira` solo si aporta valor; no añade gates ni sustituye oráculos independientes.

@@ -20,3 +20,7 @@ Registra cada dimensión como PASS (evidencia observada), FAIL (defecto reproduc
 No ejecutes material externo desconocido en el host. Usa un perfil desechable y un sandbox limitado para las prácticas, nunca la biblioteca del alumno para pruebas invasivas. Si faltan permisos o runtime, conserva el borrador y explica la prueba pendiente.
 
 Cierre: criterios logrados, evidencias referenciables y pendientes que cambian la aceptación. No prometas experiencia validada ni publicación por el mero hecho de que los archivos estén en Git.
+
+## Composición opcional con Begira
+
+Para laboratorios guiados, descubre opcionalmente `begira` con consentimiento del aprendiz. Separa intento autónomo y ayuda; no captures otras sesiones ni conviertas observación en requisito del curso.

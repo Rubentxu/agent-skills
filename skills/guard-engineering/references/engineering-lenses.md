@@ -13,3 +13,7 @@ Abrir solo la fila relacionada con la pregunta. Los detectores concretos se sele
 | Evidence Flow | ¿Qué afirmación, consulta, fingerprint, versión y scope sustentan una recomendación? ¿Qué falta? | No mezclar fuentes ni convertir una alerta en test ejecutado |
 
 Reconciliar una regla observada con la política/intención original, no con la preferencia del agente. Las capacidades no medidas (incluida duplicación semántica y análisis de seams si no existe detector) son trabajo de evolución del motor, no features ya implementadas en esta skill. Entregar una hipótesis contrastable, no un score global de salud.
+
+## Composición opcional con Begira
+
+La evidencia de Begira puede contextualizar asesoría arquitectónica; descubre `begira` bajo demanda. Correlación no prueba causalidad; Guard no bloquea ni crea tareas automáticamente.

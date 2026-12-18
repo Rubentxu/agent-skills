@@ -13,3 +13,7 @@ Elegir la operación anunciada que mejor cubra la pregunta; el goal pack publica
 Entregar al consumidor una referencia recuperable y un resumen pequeño con pregunta, conclusión, estado, versión, revisión, cobertura y siguiente incógnita. Mantener el raw privado en el proveedor autorizado si ya existe. No crear un almacén adicional ni repetir una consulta para llenar un informe.
 
 Para comunicar evolución visual, solicitar a cognicode-diagrams la proyección desde su ledger; no fabricar aristas desde alertas Guard ni documentación. Para conocimiento durable, software-knowledge reconcilia candidatos y fuentes. Para verificación, pasar el impacto como indicio al plan vigente: solo pruebas/garantías autorizadas acreditan aceptación. Si falta evidencia, mantener UNKNOWN/PARTIAL y no afirmar ausencia de afectados.
+
+## Composición opcional con Begira
+
+Ante evidencia de ejecución aportada por Begira, resuelve anclajes de código por revisión y operación; descubre `begira` solo si falta contexto material. No leas código antes del primer intento UX.

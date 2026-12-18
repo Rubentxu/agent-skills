@@ -9,6 +9,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 | Skill | Propósito | Estado |
 | --- | --- | --- |
 | [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con plantillas, figuras de informe y publicación por marcos. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
+| [`begira`](skills/begira/SKILL.md) | Observación autorizada, diagnóstico, UX y contexto cognitivo con Begira. | Disponible (piloto pendiente) · [Manual](skills/begira/references/manual.md) |
 | [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible · [Instalación](skills/ux-research/references/installation.md) · [Campaña de NextDraw](skills/ux-research/references/lenses/campaign.md) · [Pruebas web en segundo plano](skills/ux-research/references/lenses/background.md) |
 | [`ikasforge-course-authoring`](skills/ikasforge-course-authoring/SKILL.md) | Autoría, validación, empaquetado, distribución y evolución de cursos interactivos IkasForge mediante CLI/MCP y descubrimiento progresivo. | Disponible (piloto de agente pendiente) |
 | [`code-quality-evidence-review`](skills/code-quality-evidence-review/SKILL.md) | Auditoría transversal de calidad con evidencia verificable, hallazgos reproducibles y herramientas opcionales para 12 dimensiones. | Disponible |
@@ -65,6 +66,9 @@ npx skills add Rubentxu/agent-skill --skill code-quality-evidence-review --agent
 
 # Dibujos, diagramas y presentaciones editables en NextDraw
 npx skills add Rubentxu/agent-skills --skill nextdraw-authoring
+
+# Observación y diagnóstico con Begira
+npx skills add Rubentxu/agent-skills --skill begira
 
 # Evaluación de uso y recorridos en aplicaciones reales
 npx skills add Rubentxu/agent-skills --skill ux-research
