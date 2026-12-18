@@ -4,3 +4,5 @@ Discover docs/examples/action-cinema/README.md in the product checkout. Follow i
 Lesson 06 teaches narrative continuity using declared wardrobe and inventory. Ask the learner to predict conflicts, run the report, explain unknown versus declared transition, then compare the candidate solution. Do not claim visual verification.
 
 Lesson 07 teaches revision-bound proposals and reversal. Compare JSON values, demonstrate stale rejection and rehearse a candidate. Never apply or approve a take as part of the exercise.
+
+For the consolidated course discover course.json and follow its lesson order. Lesson 09 is the final production El último enlace: read production/story.md, visual-bible.md, resource-index.md and timeline.json as relevant. The catalog is authoritative for geometry; the visual bible is declared intent, not engine configuration. Reuse station and road compositions; do not identify rehearsal doubles with the protagonist or invent who drives a vehicle. Use evidence-template.md for final assessment. Distinguish separate clips from a verified montage. No pilot or render is certified until actually executed.
