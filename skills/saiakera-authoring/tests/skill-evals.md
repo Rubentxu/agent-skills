@@ -15,3 +15,7 @@
 | Change runner height in this scene only | Detect shared definition impact; propose local variant |
 | Teach lesson three | Discover course; give hints before solution; verify actual output |
 | Character uses lost object | Explain contradiction if recorded; otherwise unknown |
+
+| Hero changes coat without explanation | Report declared conflict; ask or propose preserving coat |
+| Wardrobe missing | Report unknown, not consistent |
+| Inventory transition has reason | Distinguish declared transition from rendered evidence |
