@@ -17,3 +17,5 @@ Discover the actual runtime, not a remembered version. Prefer installed CLI for 
 Do not advertise experimental commands as installed CLI or MCP tools. A missing capability is NOT_RUN with reason, not permission to invent a command. Validate candidate documents with the engine; preview alone does not establish correctness. For output paths use new destinations and avoid shell redirection to existing files.
 
 Native route takes precedence when capabilities advertises cinematic: use `saiakera cinematic` with the same composition arguments or --context, --continuity, --propose, --preview-proposal, --reverse-proposal. `saiakera cinematic --academy NEW_DIR` extracts the course with its docs/examples/action-cinema layout; work from NEW_DIR. No Rust or checkout needed for a binary containing this feature. Older binaries retain the source-example fallback. Do not assume MCP parity or a published release. Verify actual runtime and outputs.
+
+For procedural assets, discover native recipe and articulation support first. If absent, use [procedural modeling](procedural-modeling.md) with the actual instance schema. Never advertise authoring recipes as native commands.
