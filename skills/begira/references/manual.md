@@ -1,22 +1,29 @@
 # Manual práctico de Begira
 
-Referencia de producto: [Begira](https://github.com/Rubentxu/begira), revisión consultada 84b1625. La ayuda instalada prevalece. Linux/Wayland/Chromium son el objetivo inicial. No se presupone disponibilidad de modelos ni captura real.
+Referencia de producto: [Begira](https://github.com/Rubentxu/begira). La ayuda instalada (`begira help`), `capabilities --json` y `doctor --json` prevalecen. Linux/Wayland/Chromium son el objetivo inicial. No se presupone disponibilidad de modelos ni captura real.
 
 ## Preparación autorizada
 
-Desde un checkout de Begira, con toolchain Rust del proyecto:
+Para descubrir una instalación existente, instalar sin exigir Rust (tarball/POSIX, `install.sh`, Homebrew, `cargo-binstall`), elegir capacidades con `begira setup`, registrar MCP/ACP, actualizar o desinstalar, sigue [onboarding.md](onboarding.md).
+
+No instales, descargues ni compiles sin autorización explícita. Como fallback temporal hasta el primer release público, `cargo build --locked --release` (perfil por defecto con `wasm-analyzer`; `--no-default-features` ligero; `--features jev-real` opt-in) produce el binario en `target/release/begira`. Compilar no autoriza red ni acredita proveedor. En Bazzite prefiere espacio de usuario (Homebrew o `~/.local/bin`); no modifiques el sistema base ni instales modelos sin permiso.
+
+## Inspección y mantenimiento
 
 ```bash
-cargo build --locked --release --no-default-features
-./target/release/begira version
-./target/release/begira help
+begira version
+begira capabilities --json
+begira doctor --json
+begira config path --all
+begira update --check --json
+begira uninstall --dry-run --json
 ```
 
-Usa el binario resultante o su ruta absoluta. Distribución WASM: cargo build --locked --release. Jev opcional: cargo build --locked --release --features jev-real. Compilar no autoriza red ni acredita proveedor. En Bazzite reutiliza entorno de desarrollo existente; no modifiques el sistema base ni instales modelos sin permiso.
+`begira setup --capability <perfiles> --dry-run` previsualiza la configuración XDG (`0700`/`0600`). `begira config set` rechaza secretos en claro: usa `env:<VAR>` o `asv://<ruta>` en `*_ref`. `begira update` aplica actualizaciones offline verificadas con `--from-archive` y `--checksum` (con rollback automático); `begira uninstall` preserva `config_dir` y `data_dir` por defecto.
 
 ## Primera sesión
 
-Terminal propietaria: `begira run --pty -- bash`. En otra terminal, asigna SOCK a la ruta anunciada por Begira.
+Terminal propietaria: `begira run --pty -- bash`. En otra terminal, asigna `SOCK` a la ruta anunciada por Begira.
 
 ```bash
 begira status --socket "$SOCK"
@@ -26,7 +33,7 @@ begira pressure --socket "$SOCK"
 begira events --socket "$SOCK" --since 0 --timeout-ms 60000
 ```
 
-MCP: configura el host autorizado con comando begira y argumentos mcp --socket RUTA. Descubre herramientas; no inventes nombres. No compartas el socket propietario con clientes no confiables. La salida puede contener secretos incluso sin eco de entrada. Revocar acceso en PTY puede provocar SIGHUP; no hacerlo sobre trabajo ajeno.
+MCP: configura el host autorizado con `begira mcp --socket <SOCK>` (ver recetas verificadas para Codex, Claude Code, OpenCode y clientes genéricos en [onboarding.md](onboarding.md)). Expone **10 herramientas de solo lectura** (`readOnlyHint: true`, incluidas las 3 cápsulas `BEG-124`: `begira_get_capsule`, `begira_get_capsule_delta`, `begira_get_capsule_ref`). Descubre herramientas; no inventes nombres. No compartas el socket propietario con clientes no confiables. La salida puede contener secretos incluso sin eco de entrada. Revocar acceso en PTY puede provocar `SIGHUP`; no hacerlo sobre trabajo ajeno.
 
 ## Guía y UAT
 
