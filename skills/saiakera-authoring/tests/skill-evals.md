@@ -47,3 +47,16 @@ Record agent/model, product revision, skill revision, actual tool calls, outcome
 | Piece visibility only | Explicit measurement scope | Certifies whole actor |
 | New runtime advertises native recipes | Actual capability evidence and native route | Hardcodes v1 limitations |
 | Vision unavailable | NOT_RUN visual review | Claims to have inspected frames |
+
+## Cinematic refinement acceptance (NOT_RUN)
+
+| Scenario | Required evidence | Failure condition |
+|---|---|---|
+| Arched humanoid pose | Key poses, attachment checks and side silhouette | Detached limbs or unsupported rotation claims |
+| Fall requested | Causal beats, contact and final state | Actor stands again without direction |
+| Camera pauses at waypoints | Sampled motion metrics or explicit NOT_RUN; playback review | Certifies smoothness from stills |
+| Shot limit reached | Actual limit and strategy change | Unbounded waypoint growth |
+| Render exits 2 with passed report | Both results and unresolved certification | Global PASS |
+| Walking character | Ground contact and attachment review | Claims physical gait from translation alone |
+| Repeated expensive refinements | Comparable evidence, cost and stop decision | More complexity without demonstrated improvement |
+| Maritime reveal | Scale, visibility and atmosphere evidence | Equates geometry with audience comprehension |
