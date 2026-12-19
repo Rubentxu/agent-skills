@@ -4,10 +4,11 @@ description: "Observa, acompaña, diagnostica y valida sesiones autorizadas de s
 ---
 # Begira
 
-Identifica objetivo, sesión autorizada, resultado y presupuesto. Descubre binario, versión y ayuda instalada; adopta una sesión existente antes de iniciar otra. No instales, captures, eleves privilegios, envíes inferencias remotas ni delegues entrada sin autorización aplicable. Una sonda o un doble no acredita funcionamiento real.
+Identifica objetivo, sesión autorizada, resultado y presupuesto. Descubre binario, versión, `capabilities` y `doctor` antes de actuar; adopta una sesión existente antes de iniciar otra. No instales, captures, eleves privilegios, envíes inferencias remotas ni delegues entrada sin autorización aplicable. Una sonda o un doble no acredita funcionamiento real.
 
 | Necesidad | Referencia |
 |---|---|
+| Instalar, configurar, MCP, actualizar y desinstalar | [Onboarding](references/onboarding.md) |
 | Preparar y aprender comandos | [Manual](references/manual.md) |
 | Terminal, CI y diagnóstico | [Terminal](references/terminal.md) |
 | UX, percepción y cognición | [UX](references/ux.md) |
