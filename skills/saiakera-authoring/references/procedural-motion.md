@@ -7,4 +7,4 @@ Use native rotation, articulation, clips or time mapping only when the installed
 For complex humanoid action use [anatomy and poses](anatomy-and-poses.md) before animating. For causal beats use [cinematic choreography](cinematic-choreography.md).
 
 ## Pose-first route
-For a walk use contact, down, passing, up and mirrored phases; preserve root policy and stance anchors. For a dodge or fall establish anticipation, extreme, contact and final state. Discover character-animation if installed. Validate static poses cheaply before rendering. If rotation keys or native clip execution are absent, do not claim continuous skeletal motion. Report actual exit status separately from artifact existence.
+For a walk use contact, down, passing, up and mirrored phases; preserve root policy and stance anchors. For a dodge or fall establish anticipation, extreme, contact and final state. For additional patterns use the [character animation lens](lenses/character-animation.md). Validate static poses cheaply before rendering. If rotation keys or native clip execution are absent, do not claim continuous skeletal motion. Report actual exit status separately from artifact existence.
