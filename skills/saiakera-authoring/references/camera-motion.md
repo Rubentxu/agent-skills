@@ -1,0 +1,7 @@
+# Camera motion and continuity
+
+Separate spatial path, time parameterization, orientation and editorial cuts. Prefer native continuous orbit/spline when advertised. Define target, radius, elevation, angular sweep and duration; sample a continuous path using the montage clock while actor pose follows the world clock. A held pose is not necessarily a frozen world. Avoid using cuts as waypoints unless explicitly approximating an unsupported capability.
+
+If per-frame camera transforms are available, calculate displacement / dt, unwrapped angular displacement / dt around the target, radius, orientation delta (quaternion shortest arc if available), and finite differences of velocity. Check boundaries and interior samples for unintended stops, spikes, jumps and drift. Set tolerances from intent and sampling resolution; do not invent a universal threshold. Distinguish intentional ease at the beginning/end from unintended easing at every waypoint. Record units, sampling, target and actual measured extrema; if only endpoints are available, continuity between them is NOT_RUN. Inspect playback as well as stills; stills cannot establish smoothness.
+
+Legacy approximation: connected linear segments may still restart easing at each shot. The observed progression 6, 34, 51 segments did not certify smoothness; 102 segments exceeded the observed 64-shot limit. Count all shots and stop adding segments when improvement is unmeasured or budget is exhausted. Report native path support as a missing capability, not a successful orbit.
