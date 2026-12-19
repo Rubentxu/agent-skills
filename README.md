@@ -8,9 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
-| [`procedural-character-design`](skills/procedural-character-design/SKILL.md) | Diseño procedural de personajes, anatomía y jerarquías eficientes. | Candidata; piloto pendiente |
-| [`character-animation`](skills/character-animation/SKILL.md) | Poses, locomoción, contactos y continuidad temporal. | Candidata; piloto pendiente |
-| [`saiakera-authoring`](skills/saiakera-authoring/SKILL.md) | Dirección cinematográfica, ensayos, continuidad y producción con Saiakera CLI/MCP. | Candidata; piloto pendiente |
+| [`saiakera-authoring`](skills/saiakera-authoring/SKILL.md) | Dirección cinematográfica, diseño procedural de personajes, animación, ensayos y producción con Saiakera CLI/MCP. | Candidata; piloto pendiente |
 | [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con plantillas, figuras de informe y publicación por marcos. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
 | [`begira`](skills/begira/SKILL.md) | Observación autorizada, diagnóstico, UX y contexto cognitivo con Begira. | Disponible (piloto pendiente) · [Manual](skills/begira/references/manual.md) |
 | [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible · [Instalación](skills/ux-research/references/installation.md) · [Campaña de NextDraw](skills/ux-research/references/lenses/campaign.md) · [Pruebas web en segundo plano](skills/ux-research/references/lenses/background.md) |
