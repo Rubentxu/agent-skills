@@ -1,0 +1,2 @@
+# Action and contact
+Declare causal beats and final pose. Dodge: anticipation, evasive extreme, reaction, recovery only if requested. Fall: loss of support, descent, contact, settling; no automatic return to standing. Treat contacts as intervals with gradual entry/exit when appropriate. Keep intentional impact discontinuities. Use native physics only when supported and distinguish simulated from authored motion. Correct the smallest affected region, preserving unaffected poses unless dependencies require propagation.
