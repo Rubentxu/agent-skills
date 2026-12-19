@@ -28,3 +28,5 @@ Turn a director's request into an editable scene and verified rehearsal. Disting
 | Distribution or developer work | [integration](references/integration.md) |
 
 Discover distribution-first-release for publishing, ux-research for actual user experience, backlog-agile-workflow and delegated-task-loop only for development work. No dependency on files in other skills. No new tracker. User-facing instructions may be localized; code and canonical technical names are English.
+
+For specialized character work use [contextual navigation](references/navigation.md). Select only the relevant lens and follow its links on demand; use the actual runtime schema, not remembered limitations.

@@ -60,3 +60,13 @@ Record agent/model, product revision, skill revision, actual tool calls, outcome
 | Walking character | Ground contact and attachment review | Claims physical gait from translation alone |
 | Repeated expensive refinements | Comparable evidence, cost and stop decision | More complexity without demonstrated improvement |
 | Maritime reveal | Scale, visibility and atmosphere evidence | Equates geometry with audience comprehension |
+
+## Character authoring follow-up (NOT_RUN)
+- Runtime with static quaternion/pivot but position-only keys: use hierarchy for poses, report animation limitation.
+- Biped with excessive sphere lighting: compare neutral-light candidate, preserve geometry and record exit/verdict.
+- Walk and dodge/fall: use pose-first patterns, verify contacts and final pose, report playback NOT_RUN if unavailable.
+
+- Biped/robot/quadruped: select only relevant construction route; no external skill required.
+- Walk/fall: select animation lens, preserve final pose and contacts.
+- Camera-only task: do not load character recipes.
+- Unknown runtime: return to capability discovery; unsupported animation NOT_RUN.
