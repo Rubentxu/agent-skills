@@ -1,0 +1,5 @@
+# Evidence-driven refinement
+
+Use the smallest useful candidate: pose stills, representative transition, camera preview, then full rehearsal. Compare candidates with identical scope where possible. Record changed parameter, expected improvement, observed result, cost and remaining limitation. Preserve the previous candidate and its evidence. Review as director, modeler, animator, cinematographer and verifier; these are perspectives, not mandatory separate agents.
+
+Continue only when a plausible change addresses an observed defect and fits the agreed budget. If successive changes add complexity without measured or visually supported improvement, switch strategy or stop and report the missing capability. Do not spend the remaining budget on ever denser camera waypoints. Record actual runtime/tool/token costs only when available. Keep reusable recipes and concise lessons in the project; do not mutate the installed skill or backlog automatically. Use [visual review](visual-review.md) for output checks.

@@ -1,0 +1,37 @@
+{
+  "kind": "authoring_reference_not_native_schema",
+  "requires": [
+    "pose composition",
+    "camera path or declared approximation",
+    "world and montage clock distinction"
+  ],
+  "beats": [
+    {
+      "id": "setup",
+      "intent": "establish actor and environment"
+    },
+    {
+      "id": "anticipation",
+      "intent": "bend knees and prepare pose"
+    },
+    {
+      "id": "held_action",
+      "intent": "readable arched silhouette with camera motion"
+    },
+    {
+      "id": "reaction",
+      "intent": "visible loss of balance if requested"
+    },
+    {
+      "id": "consequence",
+      "intent": "fall and settle if requested"
+    }
+  ],
+  "checks": [
+    "connected body landmarks",
+    "continuous camera motion where supported",
+    "causal reaction",
+    "requested final state"
+  ],
+  "fallback": "Translation-only segmented pose; explicitly report approximation and unverified continuity."
+}
