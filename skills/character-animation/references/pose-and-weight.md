@@ -1,0 +1,3 @@
+# Pose and weight
+Use pose-to-pose blocking: neutral, anticipation, action extreme, reaction and consequence as appropriate. Establish line of action, silhouette and opposing shoulder/pelvis orientation where useful. For quasi-static poses project the estimated center of mass into the support region; dynamic motion may leave it. Do not claim balance from a silhouette alone. Keep bone lengths, joint limits and anatomical bend direction. Use minimal pelvis adjustment if a planted limb cannot reach, then reevaluate all contacts. Preserve deliberate stylization.
+Further study: https://www.animationmentor.com/blog/ (animation principles and professional practice); https://docs.blender.org/manual/en/latest/animation/armatures/posing/index.html (pose tools).
