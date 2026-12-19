@@ -8,7 +8,7 @@ Turn a director's request into an editable scene and verified rehearsal. Disting
 
 1. Discover runtime using [capability routing](references/capability-routing.md): version/capabilities/doctor when supported, help/schema or MCP tools/list. If absent, consult [installation](references/installation.md); installation requires authorization.
 2. For partial prompts or ongoing projects, follow [director workflow](references/director-workflow.md) and consult [project context](references/project-context.md) before proposing edits. Locate input and output scope, preserve originals, establish constraints and allowed edits. Ask only for material ambiguity. Use existing examples and schema rather than inventing fields.
-3. Choose the smallest applicable route below. Start with compact diagnostics; request images or video only when useful.
+3. For complex action, define [narrative acceptance](references/narrative-acceptance.md) and key poses before rendering. Choose the smallest applicable route below. Start with compact diagnostics; request images or video only when useful.
 4. Verify against original intent and current revision. Never weaken a constraint, modify approved takes, claim human perception from geometry or treat command success as a passing verdict.
 5. Deliver editable input, proposal, evidence, output paths and PASS/FAIL/NOT_RUN by guarantee. No external upload, spend, acceptance or installation without explicit authority.
 
@@ -21,6 +21,8 @@ Turn a director's request into an editable scene and verified rehearsal. Disting
 | Install or connect | [installation](references/installation.md) |
 | First scene, cameras, continuity | [rehearsal](references/rehearsal.md) |
 | Procedural characters, creatures, vehicles or environments | [procedural modeling](references/procedural-modeling.md) |
+| Action, poses and causal beats | [cinematic choreography](references/cinematic-choreography.md) |
+| Camera path or unwanted stops | [camera motion](references/camera-motion.md) |
 | Improve a rendered candidate | [visual review](references/visual-review.md) |
 | Assets, audio, blind review, editing | [production](references/production.md) |
 | Distribution or developer work | [integration](references/integration.md) |
