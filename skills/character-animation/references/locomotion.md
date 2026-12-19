@@ -1,3 +1,0 @@
-# Locomotion
-Walk cycle: contact, down, passing, up, opposite contact, repeat. A normalized starting template is 0, .125, .25, .375, .5, then mirrored second half. Adapt timing to stride, speed, character and style. Coordinate opposite arm swing, pelvis height and weight transfer. Distinguish root travel from in-place motion. During stance preserve the world contact anchor; roll heel to toe only if supported. Running includes flight phases; do not force continuous support. Inspect side/front and playback; measure stance drift, ground penetration, loop seam and speed when available.
-Recipe: [walk](../recipes/walk-cycle.json).
