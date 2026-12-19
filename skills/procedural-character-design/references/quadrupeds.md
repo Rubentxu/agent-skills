@@ -1,2 +1,0 @@
-# Quadrupeds
-Choose species and gait intent before proportions. Establish trunk, shoulder girdle, pelvis, neck/head, fore and hind chains, tail if needed. Distinguish digitigrade and plantigrade feet; do not mirror human knees into animal legs. Use species-specific references when available and record uncertainty. Validate side silhouette and each foot's reach before animation. Do not claim biological accuracy from a generic blockout.
