@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "base": "references/",
+  "lenses": [
+    {
+      "id": "character-design",
+      "path": "lenses/character-design.md",
+      "signals": [
+        "biped",
+        "robot",
+        "creature",
+        "silhouette",
+        "anatomy"
+      ],
+      "requires": [
+        "observed geometry and transform contract"
+      ],
+      "fallback": "capability-routing.md"
+    },
+    {
+      "id": "character-animation",
+      "path": "lenses/character-animation.md",
+      "signals": [
+        "walk",
+        "run",
+        "dodge",
+        "fall",
+        "contact",
+        "pose"
+      ],
+      "requires": [
+        "observed pose and timing contract"
+      ],
+      "fallback": "capability-routing.md"
+    }
+  ]
+}
