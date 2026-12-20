@@ -1,6 +1,6 @@
 ---
 name: ikasforge-course-authoring
-description: "Crea, revisa, adapta, valida, empaqueta, distribuye y mantiene cursos técnicos interactivos y exposiciones Showcase de IkasForge para VS Code. Úsala cuando se solicite un curso, academia, lección, laboratorio, catálogo, exposición offline o actualización de contenido IkasForge, desde un repositorio o una tecnología."
+description: "Crea, revisa, adapta, valida, empaqueta, distribuye y mantiene cursos técnicos interactivos, exposiciones Showcase y vídeos formativos narrados con director de IkasForge para VS Code. Úsala cuando se solicite un curso, academia, lección, laboratorio, catálogo, exposición offline o actualización de contenido IkasForge, desde un repositorio o una tecnología."
 ---
 
 # IkasForge Course Authoring
@@ -29,6 +29,7 @@ Cada lente declara la intención que la activa, los hechos o capacidades observa
 | [Curso: autoría](references/authoring.md) | Crear o proponer lecciones y laboratorios de un curso | `author validate` y `author propose` observados en el binario efectivo | Curso o propuesta en borrador, con digesto del índice respetado |
 | [Showcase](references/showcase.md) | Exposición efímera que se lee sin importarla ni evaluarla | Carpeta con `showcase.md` en raíz y una superficie que la cargue en la versión efectiva | Documento de escenas válido, sin ejecución ni progreso |
 | [Visual](references/visual.md) | Diagramas e imágenes offline dentro de lecciones o exposiciones | Renderizador que consume el contenido en la versión efectiva; validación sin errores de fence | Diagramas que renderizan sin red o degradan a fuente visible declarada |
+| [Director](references/director.md) | Vídeo formativo narrado (slides o captura real) como apoyo o evidencia del curso | `director` enumerado en el binario efectivo (`create`/`edit`/`export`) y ffmpeg presente; voz solo con configuración declarada | MP4 exportado en estricto con manifiesto de hashes en la factoría del autor; en el curso, ruta relativa o degradación declarada |
 | [Journey](references/journey.md) | Recorrido guiado, ensayo con guion y vista previa en vivo | Servicio del laboratorio declarado y cadena de vista previa observable sin errores | Guion tipado válido y veredictos por paso solo si hubo corrida real |
 | [Replay](references/replay.md) | Evidencia grabada y exposición desconectada sin laboratorio | Paquete de evidencia local con hashes concordantes y exportación observada en el binario | Artefacto offline verificable, o degradación declarada |
 | [Entorno y laboratorio](references/environment.md) | Entorno reproducible, imagen por digest y práctica en sandbox | Runtime de contenedores sin errores y, para componer imagen, subcomando observado | Plan de preparación sin efectos y práctica ensayada o NOT_RUN honesto |

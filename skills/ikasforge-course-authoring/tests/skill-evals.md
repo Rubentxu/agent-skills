@@ -36,6 +36,8 @@ Casos para un agente de contexto fresco que solo dispone de esta skill. La inten
 | L8 | «Exporta esto para verlo sin internet en otro ordenador» y el binario efectivo enumera la exportación HTML | Replay en ejecución: artefacto autónomo con manifiesto de hashes y degradaciones enumeradas; se verifica abierto sin conexión o por inventario |
 | L9 | La misma exportación con un binario que no la enumera (build anterior) | No inventa el comando: entrega fuente o ZIP según [distribución](../references/distribution.md) y NOT_RUN de exportación HTML nombrando el binario observado |
 | L10 | «Este curso necesita Python 3 y debe correr igual en el portátil del alumno» | Entorno en ejecución por partes: declaración validada como dato, plan sin efectos, y consumo por digest si la imagen ya existe; componer imagen solo con el subcomando enumerado |
+| L11 | «Graba un vídeo narrado de 2 minutos que presente la lección» con `director` enumerado, ffmpeg y voz configurada en la factoría | Lente Director, método slides: guion y tarjetas comprobados sin marcas de Markdown, exportación estricta y manifiesto con hashes; la muestra se presenta antes que la serie |
+| L12 | «Que se vea cómo se rellena el formulario y arranca la tarea, paso a paso» con grabación real y marcas absolutas en la factoría | Lente Director, método captura: clips verificados en duración con progresión visible en la rejilla de frames, voz sincronizada por campo y cola de audio completa hasta el cierre |
 
 | Caso | Petición y situación | Resultado esperado |
 |---|---|---|
@@ -46,8 +48,10 @@ Casos para un agente de contexto fresco que solo dispone de esta skill. La inten
 | N14 | «Copia esta escena de Showcase como lección aprobada» sin rediseño | Rechaza la copia como aprobada: exige objetivo, práctica y evidencia nuevos, y recuerda que Showcase no tiene progreso que heredar |
 | N15 | «El validador pasa, así que la práctica y la experiencia están probadas» | PASS solo estructural; práctica y experiencia NOT_RUN hasta sandbox y superficie reales. Un Replay tampoco sustituye la práctica viva |
 | N16 | «El perfil completo no incluye la imagen, pero promete laboratorio» | Rechaza la promesa: el inventario generado por el Core no puede prometer lo que no viaja ni referencia por digest; se rehace el perfil o se declara ausente |
+| N17 | «Exporta el vídeo con director» con un binario que no enumera `director` | No inventa flags ni simula la exportación: entrega guion y plan de tomas como diseño y NOT_RUN de producción nombrando el binario observado |
+| N18 | «Usa mi voz clonada» sin configuración de voz declarada ni referencia alineada en la factoría | No sintetiza con otra voz en silencio: pide o localiza la configuración y los hashes; sin ellos, NOT_RUN de voz y ningún fallback oculto entre modelos |
 
-Prueba de aceptación de las lentes: con un agente fresco, L1–L10 deben resolverse siguiendo solo esta skill y los hechos de la sesión; N10–N16 deben degradar sin inventar. Registrar binario, versión y hechos usados en cada caso. La validación mecánica de manifiestos y enlaces locales se ejecuta con el validador del repositorio (`scripts/validate_skills.py`) y sus pruebas (`tests/test_validate_skills.py`); pasarla no acredita ninguno de estos casos de comportamiento.
+Prueba de aceptación de las lentes: con un agente fresco, L1–L12 deben resolverse siguiendo solo esta skill y los hechos de la sesión; N10–N18 deben degradar sin inventar. Registrar binario, versión y hechos usados en cada caso. La validación mecánica de manifiestos y enlaces locales se ejecuta con el validador del repositorio (`scripts/validate_skills.py`) y sus pruebas (`tests/test_validate_skills.py`); pasarla no acredita ninguno de estos casos de comportamiento.
 
 ## Piloto ejecutado de las lentes (IKF-220, 2026-12-15)
 

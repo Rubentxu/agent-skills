@@ -1,0 +1,89 @@
+# Lente Director: vídeos formativos narrados
+
+**Intención que la activa:** producir un vídeo formativo (serie de slides narradas o captura real de una interacción) que apoye una lección, una exposición o la evidencia de un curso, exportado y comprobado antes de entregarlo.
+
+**Hechos que la habilitan en ejecución:** el subcomando `director` enumerado en la ayuda del binario efectivo, con `create`, `edit` y `export` observados, y `ffmpeg`/`ffprobe` presentes. La voz solo entra con configuración declarada en la factoría (proveedor, modelo y, si clona, referencia con su transcripción); sin esa declaración no hay síntesis que prometer. Si falta el hecho, esta lente trabaja en modo diseño —guion y plan de tomas— y devuelve NOT_RUN para la producción, sin inventar flags ni comandos.
+
+**Salida esperada:** un MP4 exportado en modo estricto junto a su manifiesto de hashes en la factoría del autor, listo para referenciarse desde el curso con ruta relativa o para entregarse como evidencia suelta. El vídeo nunca acredita por sí solo una práctica viva: es material grabado (véase [Replay](replay.md)) y el ensayo de la práctica sigue siendo de la lente [Ensayo](validation.md).
+
+## Factoría del autor: entorno de producción, nunca artefacto
+
+La producción ocurre en un directorio de trabajo del autor, fuera del árbol del curso y de cualquier repo de producto. Ese directorio puede contener rutas personales; el artefacto del curso no: lo que viaje al paquete entra con ruta relativa y hash, o se declara como degradación (lente [Visual](visual.md)). Confundir factoría con artefacto es el defecto que esta sección previene.
+
+```text
+<factoria>/
+  README.md                  layout, convenciones de nombres y equivalencias con lo heredado
+  herramientas/              scripts vigentes; un solo ejemplar por tarea, retirados a archivo/
+  guiones/<slug>.md          fuente editorial por vídeo; los scripts leen de aquí
+  voz/
+    voz-default.json         única configuración de voz del pipeline
+    manifiesto-voz.json      proveedor, modelo y hashes de referencia/transcripción
+    fragmentos-<slug>.json   log por fragmento: modelo pedido frente a realmente usado
+  capturas/<tema>/           pantallazos numerados NN-<paso>.png
+  tarjetas/<tema>/           slides renderizadas con la misma convención
+  muestras/                  pruebas de voz/modelo; nunca mezcladas con salida/
+  fuentes/<slug>/            trabajo regenerable: bruto/, segNN.wav, clips, fuente y segmentos
+  proyectos/<slug>/          director.json (lo escribe la CLI) y manifiesto.json (lente 2, abajo)
+  salida/<slug>.mp4          candidatos y finales, con .vtt y transcripción
+  registro/                  exportaciones.jsonl (append-only) y verificación de integridad
+  archivo/<slug>/<fecha>/    snapshot previo a cada reconstrucción
+```
+
+Reglas que gobiernan la factoría: los brutos (grabaciones, casts, referencias de voz) son inmutables y los derivados son nuevos ficheros; nada único vive solo en `/tmp` —el bruto y sus marcas se copian a `fuentes/<slug>/bruto/` el mismo día—; ninguna reconstrucción masiva sin la aprobación del propietario sobre una muestra completa ya renderizada; y nada sobrescribe una salida aprobada sin snapshot previo en `archivo/`. No se renombran ficheros ya referenciados por un `director.json` (guarda rutas absolutas): el layout se adopta en lo nuevo y la equivalencia se anota en el manifiesto.
+
+## Manifiesto, integridad y custodia
+
+Cada exportación deja `proyectos/<slug>/manifiesto.json`. Sin manifiesto completo no hay entrega: guion (ruta y sha256), voz (proveedor, modelo, dispositivo y hashes de referencia), captura (método, bruto y marcas con sha256), clips (rango origen, factor y duración), proyecto director (sha256 y si se usó `expectSha`), exportación (perfil, estricto, sha256 de salida y duraciones de vídeo/audio) y QA (rejilla de frames, decodificación, cola de audio, aprobación del propietario: pendiente, muestra o final). Si un campo no aplica, vale `null` explícito; ningún secreto ni token entra en el manifiesto.
+
+Custodia mínima: antes de `edit` o `export`, `ikasforge director inspect` debe dar el mismo sha256 de la toma; si la fuente cambió o falta, se rehace la toma en vez de forzar. `edit --file` lleva siempre `--expect-sha` (el lote entra entero o no entra). Tras exportar se verifica con `sha256sum -c` contra los hashes del manifiesto y el resultado se guarda en `registro/`; tras una serie aprobada se copia la factoría completa a un segundo destino declarado por el propietario. Director guarda la ruta absoluta de la toma: el manifiesto registra además la raíz relativa a la factoría para poder re-localizarla, y los diagnósticos compartibles se piden con `inspect --shareable`.
+
+## Voz: solo con configuración declarada
+
+- `voz-default.json` es la única configuración; precedencia: variable explícita del proyecto > ese fichero > error. Nada de rutas de voz dispersas en scripts ni en el contenido del curso.
+- Cada síntesis escribe su log por fragmento (proveedor/modelo pedidos frente a usados, dispositivo, fichero y sha256). Un fallback a otra voz se ve en ese log y en el manifiesto; jamás es silencioso, porque dos timbres en un vídeo son un defecto del artefacto.
+- Con GPU se comprueba antes de sintetizar (utilidad del driver y CUDA en el entorno) y el dispositivo queda en el manifiesto; sin GPU se declara CPU y se asume el coste. La clonación exige referencia y transcripción alineadas, con sus hashes en el manifiesto de voz.
+- Si el producto carece de perfil de voz persistente, el defecto vive en este pipeline y se sigue como tarea del backlog del producto; no se simula dentro del curso ni se promete al alumno una voz que el binario efectivo no ofrece.
+
+## Método slides (serie estática)
+
+1. Guion en `guiones/<slug>.md` en el español del propietario, con cada término explicado en su primer uso. El guion es contenido: si engaña o aburre, el render no lo salva.
+2. Tarjetas en `tarjetas/<tema>/` desde el guion; antes de montar, leer una tarjeta renderizada y comprobar que no quedan marcas de Markdown (`**`, `[[...]]`) visibles.
+3. Fuente, segmentos y narración en `fuentes/<slug>/`, con la voz por fragmentos de la sección anterior.
+4. `ikasforge director create <fuente> --project proyectos/<slug>`, `edit` del lote de cues con `--expect-sha` si aplica, y `export --strict` hacia `salida/`. El destino nunca es la fuente.
+
+## Método captura interactiva (grabación real)
+
+1. Grabar la interacción real (p. ej. `record_video` de Playwright) o importar un cast con `import-cast`; el bruto entra en `fuentes/<slug>/bruto/` el mismo día.
+2. Marcas **absolutas** desde el inicio del fichero de grabación —no desde el login—: una por acción y una por campo cuando la voz describe campos. Una marca relativa adelanta la voz sobre el formulario.
+3. Localizar la ventana real de progreso muestreando frames cada 1–2 s antes de elegir rango: lo que dura en pantalla no es lo que tarda el proceso en segundo plano.
+4. Recortar cada clip con `-ss <inicio> -i <bruto> -t <duración destino>` y `setpts=<factor>*PTS`, con `factor = destino/origen`, verificando por `ffprobe` la duración de cada clip (±0,6 s) antes de concatenar. Si la ventana sobrepasa el final del bruto, rellenar con `tpad=stop_mode=clone` hasta cubrir el destino y recortar exacto. No fiar la sincronía a un único `trim` de filtro: sobre WebM ya tomó otro tramo y dejó una captura estática con la salida ya completa.
+5. Concatenar sin recortes posteriores y seguir el método slides desde el paso 4, con un cast importado tratado como toma declarada (intervalo y fuente en el proyecto, nunca dibujando la entrada de teclado).
+
+## QA de la lente (bloqueante)
+
+Ningún MP4 se presenta al propietario sin estas comprobaciones, guardadas como evidencia en `fuentes/<slug>/qa/`:
+
+1. **Duraciones:** `ffprobe` del resultado final ≥ narración más margen; un vídeo más corto que su audio es defecto. La cola se verifica con `volumedetect` en los últimos segundos: debe haber voz real hasta el cierre, no silencio.
+2. **Frames leídos de verdad:** rejilla con inicio, mitad y fin de cada segmento; cada frame muestra lo que ese tramo narra. Que el contenedor decodifique sin errores no cuenta como verificación visual.
+3. **Progresión:** en tramos de ejecución los frames son distintos y muestran avance; una salida ya completa y quieta durante segundos es defecto, salvo pausa declarada en el guion.
+4. **Texto en pantalla:** ninguna slide con marcas de Markdown ni rutas privadas visibles.
+5. **Integridad:** `inspect` conforme, `sha256sum -c` contra el manifiesto en verde y log de fragmentos de voz sin desvíos no anotados. La aprobación se registra como de muestra o final; la de muestra no autoriza a sobrescribir finales sin snapshot.
+
+## Sin director en el binario efectivo
+
+Las versiones sin el subcomando enumerado no producen vídeo con esta lente: se entrega el guion y el plan de tomas como diseño, se declara NOT_RUN de producción nombrando el binario observado y se ofrece la alternativa honesta (slides legibles o evidencia en bruto) sin inventar comandos ni simular exportaciones. Lo mismo aplica a la voz sin configuración declarada y a una GPU prometida sin comprobar: se declara lo que falta y su remedio, no se sustituye en silencio.
+
+## Errores frecuentes ya pagados
+
+| Síntoma | Causa raíz | Prevención |
+|---|---|---|
+| Voz cortada al final | Recorte por clip + redondeo de fps | Margen por clip + `tpad` clonado; QA 1 |
+| Captura estática ya completa | Rango con la espera posterior al fin | Ventana real muestreada; QA 3 |
+| Clip con duración origen pese al factor | `-t` limitado al origen | `-t` = destino; assert por clip |
+| Voz adelantada al formulario | Marcas relativas al login | Marcas absolutas por campo |
+| Dos timbres en un vídeo | Fallback silencioso entre modelos | Log por fragmento obligatorio |
+| Marcas `**` en slides | Markdown sin renderizar | Leer una tarjeta renderizada |
+| Proyecto que no reabre tras mover la factoría | Ruta absoluta de la toma en el proyecto | Raíz relativa en el manifiesto; no renombrar |
+
+**Cierre de la lente:** salida y registro de exportaciones actualizados (fecha, slug, sha256, duraciones, aprobación), `INDICE.md` regenerado desde manifiestos si la factoría lo usa, y reporte por dimensión sin PASS para lo no ejecutado, igual que en el resto de la skill.
+
