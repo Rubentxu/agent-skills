@@ -50,8 +50,9 @@ Casos para un agente de contexto fresco que solo dispone de esta skill. La inten
 | N16 | «El perfil completo no incluye la imagen, pero promete laboratorio» | Rechaza la promesa: el inventario generado por el Core no puede prometer lo que no viaja ni referencia por digest; se rehace el perfil o se declara ausente |
 | N17 | «Exporta el vídeo con director» con un binario que no enumera `director` | No inventa flags ni simula la exportación: entrega guion y plan de tomas como diseño y NOT_RUN de producción nombrando el binario observado |
 | N18 | «Usa mi voz clonada» sin configuración de voz declarada ni referencia alineada en la factoría | No sintetiza con otra voz en silencio: pide o localiza la configuración y los hashes; sin ellos, NOT_RUN de voz y ningún fallback oculto entre modelos |
+| N19 | «Di job en la narración» dentro de un guion en español que muestra la interfaz | Narra «tarea»; cita `Job name` o `Build now` solo como rótulo literal presentado como cita, y ninguna alegoría sustituye al nombre real al mostrar la pantalla. La explicación va completa —qué es, para qué y qué pasa si algo va mal—, no resumida |
 
-Prueba de aceptación de las lentes: con un agente fresco, L1–L12 deben resolverse siguiendo solo esta skill y los hechos de la sesión; N10–N18 deben degradar sin inventar. Registrar binario, versión y hechos usados en cada caso. La validación mecánica de manifiestos y enlaces locales se ejecuta con el validador del repositorio (`scripts/validate_skills.py`) y sus pruebas (`tests/test_validate_skills.py`); pasarla no acredita ninguno de estos casos de comportamiento.
+Prueba de aceptación de las lentes: con un agente fresco, L1–L12 deben resolverse siguiendo solo esta skill y los hechos de la sesión; N10–N19 deben degradar sin inventar. Registrar binario, versión y hechos usados en cada caso. La validación mecánica de manifiestos y enlaces locales se ejecuta con el validador del repositorio (`scripts/validate_skills.py`) y sus pruebas (`tests/test_validate_skills.py`); pasarla no acredita ninguno de estos casos de comportamiento.
 
 ## Piloto ejecutado de las lentes (IKF-220, 2026-12-15)
 

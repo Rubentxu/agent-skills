@@ -44,6 +44,12 @@ Custodia mínima: antes de `edit` o `export`, `ikasforge director inspect` debe 
 - Con GPU se comprueba antes de sintetizar (utilidad del driver y CUDA en el entorno) y el dispositivo queda en el manifiesto; sin GPU se declara CPU y se asume el coste. La clonación exige referencia y transcripción alineadas, con sus hashes en el manifiesto de voz.
 - Si el producto carece de perfil de voz persistente, el defecto vive en este pipeline y se sigue como tarea del backlog del producto; no se simula dentro del curso ni se promete al alumno una voz que el binario efectivo no ofrece.
 
+## Guion instructivo: nombres reales y explicaciones completas
+
+- En la narración en español, los conceptos se nombran en español: **tarea** (no «job»), **ejecución** (no «build» ni «tirada»), **plantilla** (no «template») salvo el rótulo literal de la interfaz. Los rótulos tal cual se ven en pantalla (`Job name`, `Build now`, `Pipeline key`) se citan únicamente para localizarlos a simple vista, presentados como cita; el resto del relato usa el término español con su concordancia.
+- Una alegoría solo vale como ejemplo inicial, presentado como tal («imagina…»), y nunca sustituye al nombre real cuando se muestra la interfaz: al narrar un pantallazo o una grabación, pestañas, campos y botones se llaman por su rótulo. Lo mismo aplica a títulos de slide y cues: nombre real primero, metáfora como mucho detrás.
+- Explicar completo, sin telegramas: qué es cada cosa, para qué sirve, qué pasa si algo va mal y dónde se comprueba. Si el guion no da tiempo a explicarlo mientras se ve la acción, se ensancha el tramo en el método de captura en vez de resumir la explicación.
+
 ## Método slides (serie estática)
 
 1. Guion en `guiones/<slug>.md` en el español del propietario, con cada término explicado en su primer uso. El guion es contenido: si engaña o aburre, el render no lo salva.
