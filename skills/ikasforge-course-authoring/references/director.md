@@ -1,10 +1,38 @@
-# Lente Director: vídeos formativos narrados
+# Lente Director: elegir cada medio por escena y producirlo con evidencia
 
-**Intención que la activa:** producir un vídeo formativo (serie de slides narradas o captura real de una interacción) que apoye una lección, una exposición o la evidencia de un curso, exportado y comprobado antes de entregarlo.
+**Intención que la activa:** decidir, escena a escena, con qué medio se enseña algo —texto, diagrama, toma de vídeo, secuencia ejecutada— y producir el artefacto elegido (montaje, propuesta o vídeo) exportado y comprobado antes de entregarlo, sin dar por hecho ningún formato. Una petición de «haz las diapositivas» propone una ruta, no la decide: manda lo que cada escena debe enseñar.
 
-**Hechos que la habilitan en ejecución:** el subcomando `director` enumerado en la ayuda del binario efectivo, con `create`, `edit` y `export` observados, y `ffmpeg`/`ffprobe` presentes. La voz solo entra con configuración declarada en la factoría (proveedor, modelo y, si clona, referencia con su transcripción); sin esa declaración no hay síntesis que prometer. Si falta el hecho, esta lente trabaja en modo diseño —guion y plan de tomas— y devuelve NOT_RUN para la producción, sin inventar flags ni comandos.
+**Hechos que la habilitan en ejecución:** los subcomandos `director` enumerados en el binario efectivo según [descubrimiento](discovery.md) —`director doctor`, `director create|inspect|plan|export` y, para adjuntar, `director attach propose`— y las capacidades `obs/studio`, voz y renderizador observadas en esa sesión. La voz solo entra con configuración declarada en la factoría (proveedor, modelo y, si clona, referencia con su transcripción); sin esa declaración no hay síntesis que prometer. Sin esos hechos, esta lente trabaja en modo diseño: deja la ficha de cada escena y devuelve NOT_RUN con el remedio, sin inventar comandos, tomas ni exportaciones.
 
-**Salida esperada:** un MP4 exportado en modo estricto junto a su manifiesto de hashes en la factoría del autor, listo para referenciarse desde el curso con ruta relativa o para entregarse como evidencia suelta. El vídeo nunca acredita por sí solo una práctica viva: es material grabado (véase [Replay](replay.md)) y el ensayo de la práctica sigue siendo de la lente [Ensayo](validation.md).
+**Salida esperada:** por escena, una ficha decidida con su medio elegido o descartado y su motivo; tomas reutilizadas solo con huella verificada, pendientes nombrados sin hinchar el resto de la escena, ningún adjunte sin aceptación humana; y —cuando la ficha elige vídeo— un MP4 exportado en modo estricto junto a su manifiesto de hashes en la factoría del autor, listo para referenciarse desde el curso con ruta relativa o para entregarse como evidencia suelta. El vídeo nunca acredita por sí solo una práctica viva: es material grabado (véase [Replay](replay.md)) y el ensayo de la práctica sigue siendo de la lente [Ensayo](validation.md).
+
+## La ficha de cada escena manda
+
+Antes de elegir medio, cada escena —de exposición o de lección— identifica por escrito:
+
+1. **Objetivo:** qué sabrá hacer o reconocer el alumno al terminar la escena, observable.
+2. **Información que debe percibirse:** la acción, la relación o el estado que tiene que verse —un gesto y su trayectoria, una relación entre nodos, un antes/después causal—.
+3. **Práctica:** qué hará el alumno en esa escena, o que solo la leerá/verá y en qué momento practicará.
+4. **Evidencia:** qué salida acreditará el objetivo —una corrida, una pantalla reconstruida, una comprobación—, y qué no la acredita.
+
+El medio se elige después de la ficha, nunca antes. Se descartan los medios que oculten la acción o la relación que debe percibirse: una diapositiva de texto bajo el cursor no enseña un gesto motor; un vídeo de una relación estática de tres nodos la hace ilegible e irreutilizable; un diagrama no acredita una ejecución. Entre alternativas que enseñan igual, priorizar en este orden, sin porcentajes fijos ni cuotas por tipo de medio: **legibilidad** de la información que debe percibirse, **acceso** (sin red, sin laboratorio, con la fuente visible si el render falla), y **coste** de producir y mantener la escena.
+
+## Gestos: reutilizar la toma correcta o dejar solo el gesto pendiente
+
+Cuando la información que debe percibirse es un gesto en pantalla y OBS está ausente (`obs/studio` no disponible o `director obs status` sin servidor):
+
+- Si existe una toma ya autorizada y `director inspect` la confirma con la misma huella SHA-256 que `director create` guardó —misma procedencia declarada, sin cambios—, se reutiliza tal cual: OBS es el medio de *capturar*, no un requisito para *enseñar* un gesto ya grabado. Anota en la ficha la huella y el veredicto de `inspect`; el plan y la exportación leen el proyecto sin tocar la fuente.
+- Si la toma falta, cambió, no se admite o queda fuera de alcance, la escena no se bloquea entera: queda **pendiente solo el gesto**, con el resto de la ficha avanzada en borrador, y el remedio concreto junto a ella —grabar la fuente declarada con OBS propio, o importar un fichero ya grabado fuera con `director create <archivo> --project <dir>`—. Jamás se inventa una toma, se marca el gesto como enseñado o se sustituye por una descripción que parezca vídeo.
+
+## Relaciones estáticas: el diagrama sencillo gana al vídeo
+
+Para una relación estática con pocos nodos —el caso de referencia son tres nodos— el medio preferente es un diagrama sencillo: fence `mermaid` offline según [Visual](visual.md), con la fuente legible aunque el renderizador falle. Grabar un vídeo de tres cajas quietas solo añade coste y opacidad.
+
+Si el diagrama debe ser reutilizable y editable fuera del artefacto, coordina el intercambio con la skill `nextdraw-authoring`: entrégale el objetivo didáctico, la relación que debe percibirse y el texto alternativo, y recibe el fichero editable con su vista offline; este proveedor valida la integración en el curso o la exposición. Sin ese proveedor disponible, el fence Mermaid sigue siendo la salida válida y la limitación se declara. No copies motores de diagramas en esta guía: el contrato es el fence que la versión efectiva acepta.
+
+## Secuencias causales: ejecutar, no solo dibujar
+
+Cuando lo que debe percibirse es una cadena causal que el alumno debe provocar —paso que produce un resultado observable—, el medio es la **ejecución**, no su representación: recorrido guiado o plan de ensayo de [Journey](journey.md), celda de notebook o acción tipada enumerada en la versión efectiva. El diagrama puede orientar antes del paso, pero la evidencia es la corrida real con su veredicto; sin corrida, rehearsal + NOT_RUN en vivo, y la escena no se da por enseñada.
 
 ## Factoría del autor: entorno de producción, nunca artefacto
 
@@ -50,7 +78,7 @@ Custodia mínima: antes de `edit` o `export`, `ikasforge director inspect` debe 
 - Una alegoría solo vale como ejemplo inicial, presentado como tal («imagina…»), y nunca sustituye al nombre real cuando se muestra la interfaz: al narrar un pantallazo o una grabación, pestañas, campos y botones se llaman por su rótulo. Lo mismo aplica a títulos de slide y cues: nombre real primero, metáfora como mucho detrás.
 - Explicar completo, sin telegramas: qué es cada cosa, para qué sirve, qué pasa si algo va mal y dónde se comprueba. Si el guion no da tiempo a explicarlo mientras se ve la acción, se ensancha el tramo en el método de captura en vez de resumir la explicación.
 
-## Método slides (serie estática)
+## Método serie estática (slides), cuando la ficha lo elige
 
 1. Guion en `guiones/<slug>.md` en el español del propietario, con cada término explicado en su primer uso. El guion es contenido: si engaña o aburre, el render no lo salva.
 2. Tarjetas en `tarjetas/<tema>/` desde el guion; antes de montar, leer una tarjeta renderizada y comprobar que no quedan marcas de Markdown (`**`, `[[...]]`) visibles.
@@ -75,7 +103,11 @@ Ningún MP4 se presenta al propietario sin estas comprobaciones, guardadas como 
 4. **Texto en pantalla:** ninguna slide con marcas de Markdown ni rutas privadas visibles.
 5. **Integridad:** `inspect` conforme, `sha256sum -c` contra el manifiesto en verde y log de fragmentos de voz sin desvíos no anotados. La aprobación se registra como de muestra o final; la de muestra no autoriza a sobrescribir finales sin snapshot.
 
-## Sin director en el binario efectivo
+## Vídeo sin editor, FFmpeg incompatible y sin director enumerado
+
+Producir el vídeo de una escena no exige abrir un editor gráfico: `director export` renderiza el corte exacto del plan vía la capacidad ffmpeg declarada, y `director attach propose` ensaya el adjunte sin copiar nada; adjuntar exige la aceptación de una persona (`attach accept`). El agente propone; la persona acepta.
+
+Si ffmpeg/ffprobe faltan, llegan en versión incompatible o `director doctor` los declara ausentes, el proyecto sigue abriéndose —`inspect` y `plan` son aritmética sobre el manifiesto, no ejecución— y la exportación degrada a diagnóstico con remedio: qué herramienta falta o sobra y qué instalar o corregir, decidido por el propietario. Nunca una exportación «hecha» en silencio ni un PASS sin MP4 sondeado.
 
 Las versiones sin el subcomando enumerado no producen vídeo con esta lente: se entrega el guion y el plan de tomas como diseño, se declara NOT_RUN de producción nombrando el binario observado y se ofrece la alternativa honesta (slides legibles o evidencia en bruto) sin inventar comandos ni simular exportaciones. Lo mismo aplica a la voz sin configuración declarada y a una GPU prometida sin comprobar: se declara lo que falta y su remedio, no se sustituye en silencio.
 
@@ -91,5 +123,4 @@ Las versiones sin el subcomando enumerado no producen vídeo con esta lente: se 
 | Marcas `**` en slides | Markdown sin renderizar | Leer una tarjeta renderizada |
 | Proyecto que no reabre tras mover la factoría | Ruta absoluta de la toma en el proyecto | Raíz relativa en el manifiesto; no renombrar |
 
-**Cierre de la lente:** salida y registro de exportaciones actualizados (fecha, slug, sha256, duraciones, aprobación), `INDICE.md` regenerado desde manifiestos si la factoría lo usa, y reporte por dimensión sin PASS para lo no ejecutado, igual que en el resto de la skill.
-
+**Cierre de la lente:** salida y registro de exportaciones actualizados (fecha, slug, sha256, duraciones, aprobación), `INDICE.md` regenerado desde manifiestos si la factoría lo usa, y reporte por dimensión sin PASS para lo no ejecutado, igual que en el resto de la skill. El vocabulario de esta lente —qué término se introduce antes de usarlo y qué sigla se explica— pertenece a la comprobación de jerga no presentada de IKF-404: enlázala, no la redefinas aquí.

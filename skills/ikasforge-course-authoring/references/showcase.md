@@ -14,6 +14,10 @@
 - Una exposición se lee; no ejecuta nada. Los bloques de código se muestran para copiarlos, pero abrir la exposición no arranca sandbox, terminal, vista previa ni contenedor alguno, y ningún clic de escena ejecuta shell por sí mismo.
 - El cursor de escenas —Anterior y Siguiente, pausa, notas del expositor— es comportamiento de la superficie que presenta, no datos que el documento declare. El autor ordena el documento; no programa el cursor.
 
+## Qué medio lleva cada escena: ninguna nace diapositiva
+
+Que la superficie pagine por escenas no convierte cada escena en una diapositiva. Antes de escribirla, fija su ficha según [Director](director.md): objetivo, información que debe percibirse, práctica —en Showcase, lectura sin ejecución— y evidencia de que se percibió. Recién entonces elige el medio: texto cuando basta leer una relación en orden; diagrama cuando la relación es espacial y estática; toma de vídeo solo cuando lo que debe percibirse es un gesto o un movimiento que el texto oculta. Si ningún medio deja percibir la información sin ocultarla, dilo en la escena y deja el hueco declarado con su remedio en vez de rellenarlo con el formato habitual.
+
 ## De escena de Showcase a material de curso
 
 Reutilizar una escena como materia prima de un curso exige un rediseño pedagógico explícito, nunca una copia de fichero:

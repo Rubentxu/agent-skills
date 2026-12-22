@@ -48,8 +48,13 @@ La intención de la petición propone una ruta; los hechos deciden el modo. Ejem
 | Validador del binario efectivo sobre el artefacto real | [Ensayo](validation.md) estructural; la práctica exige además sandbox autorizado |
 | Comandos de paquete, catálogo o bundle enumerados | [Distribución](distribution.md); la publicación sigue exigiendo aprobación explícita |
 | Revisión nueva o feedback enumerable contra lecciones concretas | [Evolución](maintenance.md) |
+| Subcomandos `director` enumerados (`create`/`inspect`/`plan`/`export`) y `director doctor` sin ausencias bloqueantes | [Director](director.md) en ejecución para montaje y exportación; sin `export` enumerado, ficha y plan en diseño |
+| `obs/studio` no disponible o `director obs status` sin servidor | [Director](director.md) sin captura nueva: reutiliza solo tomas con huella verificada por `inspect` y deja el gesto pendiente con su remedio; OBS ausente nunca bloquea lo demás |
+| ffmpeg/ffprobe declarados ausentes o incompatibles por `director doctor` | [Director](director.md) degradado: `inspect`/`plan` accesibles, exportación NOT_RUN con el remedio; sin herramienta no hay MP4 que afirmar |
 
 Si un hecho falta, la lente correspondiente no desaparece: cambia de modo. Diseña, prepara el borrador o la propuesta y devuelve NOT_RUN con el remedio concreto — qué instalar, qué autorizar o qué arrancar — sin ejecutarlo por cuenta propia. La ausencia de Core, de Nix, de Playwright o de clúster nunca se rellena inventando flags, servicios, puertos ni API de terceros.
+
+Para [Director](director.md) los hechos que cambian la decisión por escena son tres y se leen de esta misma sesión, nunca de memoria: la huella que `director create` guardó y su reverificación con `director inspect` —solo `ok` autoriza reutilizar la toma—, el estado de OBS (`obs/studio` y `director obs status`), y el diagnóstico de ffmpeg/ffprobe de `director doctor`. Una toma con huella discordante no se «repara» reetiquetándola: se declara no válida y el gesto queda pendiente con su remedio.
 
 ## MCP, sin confusión de autoridades
 

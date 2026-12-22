@@ -10,6 +10,8 @@ Diseña una progresión: orientación y primer éxito → fundamentos → uso re
 
 Cada lección debe enseñar una capacidad concreta: por qué importa; un ejemplo completo y explicado; práctica con pasos manejables; resultado esperado; error frecuente y pista; evidencia observable de dominio; puente a la siguiente lección. Usa proyectos acumulativos cuando aporten valor. Retira ayudas gradualmente y evita entregar de antemano la solución del reto de evaluación.
 
+Por lección y por escena suelta, la ficha de [Director](director.md) fija objetivo, información que debe percibirse, práctica y evidencia antes de escoger texto, diagrama, toma o ejecución; un medio que oculte la acción o la relación se descarta aunque sea el habitual del formato.
+
 Para novatos: explica dónde se escribe el código, qué debe verse en terminal y qué significa el resultado. No confundir copiar, abrir, leer, tiempo transcurrido o clics con aprender. Mantén navegación sin duplicar temarios, contraste, accesibilidad y lenguaje respetuoso. No dupliques explicaciones comunes; distribuye las referencias necesarias dentro de cada paquete.
 
 Cierra con un mapa reducido de objetivos → lecciones → prácticas → evidencia. Prueba primero una lección representativa con el alumno o un agente de contexto fresco si está disponible; no declares eficacia pedagógica a partir de validación YAML.
