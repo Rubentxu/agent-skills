@@ -1,0 +1,49 @@
+{
+  "titulo": "Fixture IKF-404 «jerga no presentada»",
+  "glosario": [
+    {"termino": "SSE", "alias": ["Server-Sent Events", "eventos enviados por el servidor"]},
+    {"termino": "API", "alias": ["interfaz de programación"]},
+    {"termino": "JWT", "alias": ["JSON Web Token"]},
+    {"termino": "CLI", "alias": ["Command Line Interface"]},
+    {"termino": "WS", "alias": ["WebSocket"]}
+  ],
+  "lecciones": [
+    {
+      "capitulo": "Lección 1 · Transporte de eventos",
+      "prerrequisitos": ["JWT"],
+      "segmentos": [
+        {
+          "id": "L1-S1",
+          "texto": "La lección usa SSE para empujar eventos sin sondeo. La API es la interfaz de programación que expone cada recurso del servidor.",
+          "codigo_literal": ""
+        },
+        {
+          "id": "L1-S2",
+          "texto": "Con la API definida, cada llamada devuelve el estado del recurso. El JWT caduca a los quince minutos y la lección lo da por declarado.",
+          "codigo_literal": "const ws = new WebSocket(url); // WS"
+        },
+        {
+          "id": "L1-S3",
+          "texto": "Recién ahora definimos SSE: son los Server-Sent Events, eventos enviados por el servidor en una sola dirección. Todo se maneja desde la CLI (Command Line Interface, la interfaz de línea de comandos), es decir, desde la terminal.",
+          "codigo_literal": ""
+        }
+      ]
+    },
+    {
+      "capitulo": "Lección 2 · Consumo en el cliente",
+      "prerrequisitos": [],
+      "segmentos": [
+        {
+          "id": "L2-S1",
+          "texto": "El cliente abre la API y escucha los eventos entrantes.",
+          "codigo_literal": ""
+        },
+        {
+          "id": "L2-S2",
+          "texto": "Si se corta la conexión, la CLI muestra el último estado conocido.",
+          "codigo_literal": ""
+        }
+      ]
+    }
+  ]
+}

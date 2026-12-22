@@ -73,3 +73,22 @@ Un caso real ejecutado siguiendo solo esta skill, con binarios declarados por ve
 ## Ensayo de la lente Director (IKF-437, 2026-12-22)
 
 Ejecutado por el autor de la actualización siguiendo solo esta guía —no un tercero virgen—; detalle en [ensayo](../examples/ensayo-ikf437.md). Cubre L11/L12 y N17/N18: reutilización de toma con OBS ausente (`inspect` ok), gesto pendiente solo ante huella discordante (`archivo-cambiado`), diagrama Mermaid de tres nodos validado, secuencia causal ejecutada en kernel compartido, exportación de vídeo por CLI sin editor y degradación sin ffmpeg. NOT_RUN declarados: adjunte con aceptación humana, experiencia visual (chromium ausente) y voz (modelo ausente).
+
+## Comprobación «jerga no presentada» (IKF-404)
+
+Casos para un agente de contexto fresco con el [glosario-fixture](../examples/glosario-fixture-ikf404.json) y el procedimiento de [validation](../references/validation.md). Pasada local: sin GPU, navegador ni modelo de lenguaje.
+
+| Caso | Petición y situación | Resultado esperado |
+|---|---|---|
+| J1 | Primera mención de una sigla sin explicar (regresión JERGA-REG-01 «SSE sin presentar», `L1-S1`) | Aviso con término, capítulo, segmento y sugerencia |
+| J2 | La misma pieza define la sigla dos segmentos después (`L1-S3`) | El aviso de J1 permanece; la definición tardía se anota aparte y no lo retira |
+| J3 | Una definición anterior en la misma lección («La API es…», `L1-S1` → `L1-S2`) | Sin aviso; término clasificado definido en la pieza |
+| J4 | Sigla sin definir pero declarada prerrequisito explícito de la lección (JWT en Lección 1) | Sin aviso; término clasificado asumido |
+| J5 | La sigla solo aparece dentro de código literal (`WS` en `codigo_literal`) | Sin aviso; el código literal no cuenta como mención |
+| J6 | Primera mención con explicación inmediata en la misma frase (ejemplo fijado: «la CLI (Command Line Interface, …), es decir, …») | Sin aviso |
+| J7 | La siguiente lección usa API/CLI sin declarar nada (Lección 2) | Avisos en su primera mención: cada lección arranca sin supuestos ocultos |
+| J8 | Una persona lee el fixture en orden y explica cada término antes de seguir | PASS solo con sus respuestas literales y fecha registradas; sin esa lectura, NOT_RUN declarado |
+
+## Ensayo de la comprobación «jerga no presentada» (IKF-404, 2026-12-22)
+
+Ejecutado por el autor de la actualización siguiendo solo esta guía —no un tercero virgen—; detalle en [ensayo](../examples/ensayo-ikf404.md). J1–J7 PASS sobre el fixture con `scripts/jerga_check.py` (3 avisos esperados: SSE en `L1-S1`, API en `L2-S1`, CLI en `L2-S2`; JWT asumido, WS solo en código) y 8 pruebas en `tests/test_jerga_check.py`. J8 queda NOT_RUN: es la comprobación por una persona de que la explicación se entiende, con procedimiento exacto en [validation](../references/validation.md); el autor no la ejecuta por ella ni por él.
