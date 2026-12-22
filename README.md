@@ -8,7 +8,7 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 | Skill | Propósito | Estado |
 | --- | --- | --- |
-| [`saiakera-authoring`](skills/saiakera-authoring/SKILL.md) | Dirección cinematográfica, ensayos, continuidad y producción con Saiakera CLI/MCP. | Candidata; piloto pendiente |
+| [`saiakera-authoring`](skills/saiakera-authoring/SKILL.md) | Dirección y revisión de vídeo, animación y lecciones. Selección de herramientas por su aportación al resultado. | [Revisión del montaje](skills/saiakera-authoring/references/final-review.md) · [Casos de evaluación](skills/saiakera-authoring/tests/delivery-prompts.md) |
 | [`nextdraw-authoring`](skills/nextdraw-authoring/SKILL.md) | Crea y edita dibujos, diagramas y presentaciones en NextDraw con plantillas, figuras de informe y publicación por marcos. | Disponible · [Motor local](skills/nextdraw-authoring/references/runtime.md) · [Ejemplos](skills/nextdraw-authoring/examples) |
 | [`begira`](skills/begira/SKILL.md) | Observación autorizada, diagnóstico, UX y contexto cognitivo con Begira. | Disponible (piloto pendiente) · [Manual](skills/begira/references/manual.md) |
 | [`ux-research`](skills/ux-research/SKILL.md) | Aprende a usar una aplicación, realiza una tarea y evalúa su experiencia de usuario con evidencia. Distingue exploración del agente, sesiones humanas y verificación asistida. | Disponible · [Instalación](skills/ux-research/references/installation.md) · [Campaña de NextDraw](skills/ux-research/references/lenses/campaign.md) · [Pruebas web en segundo plano](skills/ux-research/references/lenses/background.md) |
@@ -237,4 +237,4 @@ Antes de habilitar contribuciones externas o redistribución bajo términos de c
 
 ## Saiakera authoring
 
-Install selectively: `npx skills add Rubentxu/agent-skills --skill saiakera-authoring`. The skill does not install the runtime. See its installation reference.
+Install selectively: `npx skills add Rubentxu/agent-skills --skill saiakera-authoring`. For an existing cut, start with [final review](skills/saiakera-authoring/references/final-review.md). For a missing capability, check [runtime dependencies](skills/saiakera-authoring/references/runtime-dependencies.md). Installation of the runtime is separate.
