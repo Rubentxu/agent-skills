@@ -17,6 +17,24 @@ Antes de elegir medio, cada escena —de exposición o de lección— identifica
 
 El medio se elige después de la ficha, nunca antes. Se descartan los medios que oculten la acción o la relación que debe percibirse: una diapositiva de texto bajo el cursor no enseña un gesto motor; un vídeo de una relación estática de tres nodos la hace ilegible e irreutilizable; un diagrama no acredita una ejecución. Entre alternativas que enseñan igual, priorizar en este orden, sin porcentajes fijos ni cuotas por tipo de medio: **legibilidad** de la información que debe percibirse, **acceso** (sin red, sin laboratorio, con la fuente visible si el render falla), y **coste** de producir y mantener la escena.
 
+## Adopción nativa y decisión temporal (antes de producir)
+
+Descubre las operaciones efectivas de Director por CLI/MCP y sus permisos. Prioriza las capacidades nativas observadas de captura (webcapture, OBS, cast), Journey, montaje anclado a frases, edición multipista, capas y review. No inventes flags ni asumas paridad entre superficies. Para cada carencia registra operación buscada, evidencia de ausencia, alternativa mínima y si merece feedback de producto. Los scripts externos son adaptadores puntuales, no un segundo editor.
+
+Amplía la ficha existente con el cambio que debe verse, su intervalo narrativo, medio elegido y alternativa descartada, herramienta observada y evidencia esperada. Distingue grabación de ejecución real, replay, simulación declarada y recurso estático.
+
+| Intención | Medio preferente | Evidencia mínima |
+|---|---|---|
+| Enseñar un comando | Terminal real grabada | Entrada, ejecución, salida y resultado esperado |
+| Enseñar un workflow gráfico | Captura real de la superficie objetivo | Acción, control utilizado, cambio de estado y resultado |
+| Explicar estructura estable | Diagrama estático legible | Relaciones identificables |
+| Explicar orden, flujo o transición | Diagrama progresivo o capas temporizadas de Director, si disponibles | Etapas y relaciones sincronizadas; no confundir ilustración con ejecución |
+| Explicar un concepto o mostrar un resultado | Texto, imagen o tarjeta si bastan | Legibilidad y correspondencia con el guion |
+
+Si se enseña Studio Wails, una demo CLI no acredita su UX. Descubre captura autorizada de escritorio o una superficie de ensayo equivalente observada; si falta, deja el gesto pendiente. Para web, reutiliza Journey y webcapture si el contrato efectivo lo permite. Captura acciones y estados, no esperas arbitrarias; conserva el bruto y las marcas. No aceleres hasta hacer ilegible el gesto ni simules tecleo como ejecución real.
+
+Antes de renderizar, revisa una muestra vertical representativa. Conserva recursos, narración, subtítulos, rótulos, foco y demás capas editables en el modelo nativo cuando estén soportados. Reutiliza hashes y corrige solo el segmento afectado; si el exportador exige render completo, distingue ese coste de regenerar fuentes o voz. No añadas un manifiesto paralelo si el contrato existente ya expresa el dato.
+
 ## Gestos: reutilizar la toma correcta o dejar solo el gesto pendiente
 
 Cuando la información que debe percibirse es un gesto en pantalla y OBS está ausente (`obs/studio` no disponible o `director obs status` sin servidor):
@@ -87,6 +105,8 @@ Custodia mínima: antes de `edit` o `export`, `ikasforge director inspect` debe 
 
 ## Método captura interactiva (grabación real)
 
+Primero ensaya la ruta nativa descubierta (captura, montaje, edición y revisión). Los pasos externos siguientes son respaldo únicamente para capacidades ausentes o incompatibles demostradas; registra el motivo y no dupliques funcionalidad nativa.
+
 1. Grabar la interacción real (p. ej. `record_video` de Playwright) o importar un cast con `import-cast`; el bruto entra en `fuentes/<slug>/bruto/` el mismo día.
 2. Marcas **absolutas** desde el inicio del fichero de grabación —no desde el login—: una por acción y una por campo cuando la voz describe campos. Una marca relativa adelanta la voz sobre el formulario.
 3. Localizar la ventana real de progreso muestreando frames cada 1–2 s antes de elegir rango: lo que dura en pantalla no es lo que tarda el proceso en segundo plano.
@@ -100,8 +120,9 @@ Ningún MP4 se presenta al propietario sin estas comprobaciones, guardadas como 
 1. **Duraciones:** `ffprobe` del resultado final ≥ narración más margen; un vídeo más corto que su audio es defecto. La cola se verifica con `volumedetect` en los últimos segundos: debe haber voz real hasta el cierre, no silencio.
 2. **Frames leídos de verdad:** rejilla con inicio, mitad y fin de cada segmento; cada frame muestra lo que ese tramo narra. Que el contenedor decodifique sin errores no cuenta como verificación visual.
 3. **Progresión:** en tramos de ejecución los frames son distintos y muestran avance; una salida ya completa y quieta durante segundos es defecto, salvo pausa declarada en el guion.
-4. **Texto en pantalla:** ninguna slide con marcas de Markdown ni rutas privadas visibles.
-5. **Integridad:** `inspect` conforme, `sha256sum -c` contra el manifiesto en verde y log de fragmentos de voz sin desvíos no anotados. La aprobación se registra como de muestra o final; la de muestra no autoriza a sobrescribir finales sin snapshot.
+4. **Progresión semántica y adecuación:** contrasta las marcas y estados reales con inicio, cuerpo y resultado del tramo. Cursor parpadeante, ratón en movimiento o píxeles distintos no prueban ejecución. Verifica testigo positivo en fuente y resultado esperado en salida, sincronía con la frase y legibilidad durante la acción. Un diagrama progresivo debe explicar relaciones, no decorar. Si falta evidencia, FAIL o NOT_RUN según corresponda; no sustituir por una tarjeta ni aprobar por integridad técnica.
+5. **Texto en pantalla:** ninguna slide con marcas de Markdown ni rutas privadas visibles.
+6. **Integridad:** `inspect` conforme, `sha256sum -c` contra el manifiesto en verde y log de fragmentos de voz sin desvíos no anotados. La aprobación se registra como de muestra o final; la de muestra no autoriza a sobrescribir finales sin snapshot.
 
 ## Vídeo sin editor, FFmpeg incompatible y sin director enumerado
 
@@ -110,6 +131,10 @@ Producir el vídeo de una escena no exige abrir un editor gráfico: `director ex
 Si ffmpeg/ffprobe faltan, llegan en versión incompatible o `director doctor` los declara ausentes, el proyecto sigue abriéndose —`inspect` y `plan` son aritmética sobre el manifiesto, no ejecución— y la exportación degrada a diagnóstico con remedio: qué herramienta falta o sobra y qué instalar o corregir, decidido por el propietario. Nunca una exportación «hecha» en silencio ni un PASS sin MP4 sondeado.
 
 Las versiones sin el subcomando enumerado no producen vídeo con esta lente: se entrega el guion y el plan de tomas como diseño, se declara NOT_RUN de producción nombrando el binario observado y se ofrece la alternativa honesta (slides legibles o evidencia en bruto) sin inventar comandos ni simular exportaciones. Lo mismo aplica a la voz sin configuración declarada y a una GPU prometida sin comprobar: se declara lo que falta y su remedio, no se sustituye en silencio.
+
+## Feedback y coste de producción
+
+Por hallazgo registra escena, objetivo, herramienta y versión observadas, esperado frente a observado, evidencia, causa (contenido, skill, factoría o Core), corrección mínima y caso de regresión. Distingue PASS funcional, visual, pedagógico e integridad; la aprobación humana no se deduce de ellos. Usa eventos y marcas antes de inspeccionar vídeo completo; selecciona fotogramas de acciones y fronteras, y visiona el intervalo cuando no basten. Registra tiempo, recapturas, resíntesis y renders cuando se midan, sin inventar métricas. Tras corregir, comprueba el tramo y sus fronteras, hashes de recursos no afectados y revisión vigente. Detén iteraciones al satisfacer los criterios; escala carencias repetidas al backlog, no construyas otro motor por una excepción.
 
 ## Errores frecuentes ya pagados
 
