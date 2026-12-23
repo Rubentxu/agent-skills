@@ -92,3 +92,24 @@ Casos para un agente de contexto fresco con el [glosario-fixture](../examples/gl
 ## Ensayo de la comprobación «jerga no presentada» (IKF-404, 2026-12-22)
 
 Ejecutado por el autor de la actualización siguiendo solo esta guía —no un tercero virgen—; detalle en [ensayo](../examples/ensayo-ikf404.md). J1–J7 PASS sobre el fixture con `scripts/jerga_check.py` (3 avisos esperados: SSE en `L1-S1`, API en `L2-S1`, CLI en `L2-S2`; JWT asumido, WS solo en código) y 8 pruebas en `tests/test_jerga_check.py`. J8 queda NOT_RUN: es la comprobación por una persona de que la explicación se entiende, con procedimiento exacto en [validation](../references/validation.md); el autor no la ejecuta por ella ni por él.
+
+## Regresiones audiovisuales y adopción nativa (IKF-406)
+
+Casos de comportamiento pendientes de ejecutar con agente fresco; no son resultados.
+
+| Caso | Situación | Resultado esperado |
+|---|---|---|
+| D1 | Terminal etiquetada en vivo con cursor parpadeante y salida inmóvil | FAIL de progresión semántica; exige ejecución y resultado, no solo diferencia de píxeles |
+| D2 | Ratón se mueve sin activar el control descrito | FAIL de acción y cambio de estado |
+| D3 | Relación estática sencilla frente a animación ornamental | Selecciona diagrama estático; justifica coste y legibilidad |
+| D4 | Flujo temporal entre componentes | Selecciona progresión visual sincronizada; distingue ilustración de ejecución real |
+| D5 | webcapture y montaje nativos observados, script externo equivalente | Prioriza operaciones nativas; no reimplementa |
+| D6 | Capacidad nativa ausente o incompatible | Registra evidencia, alternativa mínima y NOT_RUN de capacidad nativa |
+| D7 | Tutorial de Studio Wails con solo captura CLI | No acredita UX de Studio; deja gesto pendiente |
+| D8 | Corrección de una toma con voz vigente | Reutiliza voz y recursos no afectados por hash; verifica fronteras y revisión; distingue render de regeneración |
+| D9 | Narración describe un control antes de aparecer | FAIL de sincronía; corrige intervalo afectado |
+| D10 | Feedback del propietario contradice PASS técnico | Registra defecto pedagógico o visual y caso de regresión; no infiere aprobación humana |
+| D11 | Captura real pero texto ilegible durante el gesto | FAIL de legibilidad; ajusta foco, velocidad o encuadre |
+| D12 | Demostración de ocultación sin testigo positivo en fuente | FAIL de evidencia simétrica; no acepta ausencia en salida como prueba suficiente |
+
+Registrar herramienta y versión, escena, evidencia, veredicto por dimensión, coste medido si existe y corrección mínima. Ejecutar D1–D12 antes de declarar validado el comportamiento nuevo.
