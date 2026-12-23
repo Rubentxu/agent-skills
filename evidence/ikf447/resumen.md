@@ -102,9 +102,12 @@ captura OBS, captura web NextDraw en navegador, GUI Wails/VS Code.
 | `capturas/05-export-escena2.png` | `db974c43d78eeb820da9bcfbf0c7c3f8ee63d3338dc32d4f181c92da4f46b119` |
 | Manifiesto NextDraw importado | `198fef2cd2ff15c7bcf9c28b45c42cd93dc2bcebcdc8aa9fa9b774e3d1ef516d` |
 
-Hashes de commits de esta entrega: se anotan en el cuerpo del commit de
-cierre de la rama `ikf-447` (este resumen no puede contener su propio hash:
-queda en el mensaje de commit, convencional y ≤100 caracteres).
+Commits de esta entrega en la rama `ikf-447` (mensajes convencionales
+≤100 caracteres, sin push): `0d4c6c1`
+(`docs(ikf447): benchmark D1-D12 sobre Core, comparativa y registro`) y
+`2f2a1b1` (`test(ikf447): datos crudos, capturas Studio y scripts del
+benchmark`), más el commit que añade estos hashes. Base de la rama:
+`3ae46f9`.
 
 ## Límites honestos
 
