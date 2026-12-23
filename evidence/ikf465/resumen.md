@@ -89,7 +89,8 @@ Rama `ikf-465`, base `7a0c08c`, sin push. Mensajes convencionales
 
 - `5d9f387` `test(ikf465): regresiones del evolutivo y evidencia parcial en la skill`
   (cambios en la skill)
-- el commit que añade esta evidencia (`test(ikf465): evidencia y evaluación con agente fresco`)
+- `5e6fb45` `test(ikf465): evidencia y evaluación con agente fresco`
+  (esta evidencia, sin los hashes finales)
 - el commit que añade estos hashes (`docs(ikf465): hashes de commits de la entrega en el resumen`).
 
 ## Límites honestos
