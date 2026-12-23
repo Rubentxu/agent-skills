@@ -1,0 +1,427 @@
+{
+  "routes": {
+    "cli": {
+      "simple": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.0153,
+          "bytes": 13556,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.0167,
+          "bytes": 13556,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.0154,
+          "bytes": 13556,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0
+        }
+      ],
+      "dependent": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.0358,
+          "bytes": 13688,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "{'preview': {'projectId': 'take-fuente-larga', 'baseRevision': 0, 'baseSha': '77",
+          "propose_tail": "a y confirma que baseDigest sigue siendo el vigente; si la revisión cambió, la aplicación se bloquea sin tocar el manifiesto. Conserva una copia del proyecto antes de aplicar.\"\n  },\n  \"saved\": true\n}\n"
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.0342,
+          "bytes": 13688,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "{'preview': {'projectId': 'take-fuente-larga', 'baseRevision': 0, 'baseSha': '77",
+          "propose_tail": "a y confirma que baseDigest sigue siendo el vigente; si la revisión cambió, la aplicación se bloquea sin tocar el manifiesto. Conserva una copia del proyecto antes de aplicar.\"\n  },\n  \"saved\": true\n}\n"
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.0362,
+          "bytes": 13688,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "{'preview': {'projectId': 'take-fuente-larga', 'baseRevision': 0, 'baseSha': '77",
+          "propose_tail": "a y confirma que baseDigest sigue siendo el vigente; si la revisión cambió, la aplicación se bloquea sin tocar el manifiesto. Conserva una copia del proyecto antes de aplicar.\"\n  },\n  \"saved\": true\n}\n"
+        }
+      ]
+    },
+    "mcp_directo": {
+      "simple": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.0723,
+          "bytes": 11457,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "spawn_init_seconds": 0.0709
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.001,
+          "bytes": 11457,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "spawn_init_seconds": 0.0709
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.0009,
+          "bytes": 11457,
+          "rc": 0,
+          "calls": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "spawn_init_seconds": 0.0709
+        }
+      ],
+      "dependent": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.0043,
+          "bytes": 11902,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "prp-9422f16b5ec7125f712e53eb40b08067",
+          "saved": true
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.0024,
+          "bytes": 11902,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "prp-524e8a4272e859254df6c6a7fe03390d",
+          "saved": true
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.0023,
+          "bytes": 11904,
+          "rc": 0,
+          "calls": 2,
+          "retries": 0,
+          "human_interventions": 0,
+          "inspect_rc": 0,
+          "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+          "proposal": "prp-948d30f5358cb57ba069dfcec4b8abae",
+          "saved": true
+        }
+      ]
+    },
+    "sdk_sobre_mcp": {
+      "measured_by_node": {
+        "simple": [
+          {
+            "rep": 1,
+            "kind": "cold",
+            "seconds": 0.0021,
+            "calls": 1,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11160,
+            "wireBytes": 11413,
+            "nOps": 5
+          },
+          {
+            "rep": 2,
+            "kind": "warm",
+            "seconds": 0.0013,
+            "calls": 1,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11160,
+            "wireBytes": 11413,
+            "nOps": 5
+          },
+          {
+            "rep": 3,
+            "kind": "warm",
+            "seconds": 0.0013,
+            "calls": 1,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11160,
+            "wireBytes": 11413,
+            "nOps": 5
+          }
+        ],
+        "dependent": [
+          {
+            "rep": 1,
+            "kind": "cold",
+            "seconds": 0.0055,
+            "calls": 2,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11331,
+            "wireBytes": 11843,
+            "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "proposal": "prp-73ac24c4d96c52d0d0408259075f2e83",
+            "saved": true
+          },
+          {
+            "rep": 2,
+            "kind": "warm",
+            "seconds": 0.0033,
+            "calls": 2,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11331,
+            "wireBytes": 11843,
+            "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "proposal": "prp-f375aea89fafcaf490cf2a5d8024ed68",
+            "saved": true
+          },
+          {
+            "rep": 3,
+            "kind": "warm",
+            "seconds": 0.0033,
+            "calls": 2,
+            "retries": 0,
+            "human_interventions": 0,
+            "boundaryBytes": 11331,
+            "wireBytes": 11845,
+            "revisionSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "proposal": "prp-f0f02b95f6b1d7a34d2c5cd066e1547e",
+            "saved": true
+          }
+        ]
+      }
+    },
+    "codemode": {
+      "simple": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.7518,
+          "bytes_external": 1464,
+          "bytes_internal_broker": 51171,
+          "broker_calls": 1,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "value": {
+            "keys": [
+              "version",
+              "scope",
+              "operations",
+              "authorizations"
+            ],
+            "nOps": 23
+          },
+          "error": null
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.4353,
+          "bytes_external": 1462,
+          "bytes_internal_broker": 51171,
+          "broker_calls": 1,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "value": {
+            "keys": [
+              "version",
+              "scope",
+              "operations",
+              "authorizations"
+            ],
+            "nOps": 23
+          },
+          "error": null
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.4481,
+          "bytes_external": 1462,
+          "bytes_internal_broker": 51171,
+          "broker_calls": 1,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "value": {
+            "keys": [
+              "version",
+              "scope",
+              "operations",
+              "authorizations"
+            ],
+            "nOps": 23
+          },
+          "error": null
+        }
+      ],
+      "dependent": [
+        {
+          "rep": 1,
+          "kind": "cold",
+          "seconds": 0.435,
+          "bytes_external": 2108,
+          "bytes_internal_broker": 20907,
+          "broker_calls": 2,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "proposalIds": [
+            "prp-234b8bb922531ed14bdd8b562d116566"
+          ],
+          "value": {
+            "baseSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "projectId": "take-fuente-larga",
+            "proposalId": "prp-234b8bb922531ed14bdd8b562d116566",
+            "saved": true
+          },
+          "error": null
+        },
+        {
+          "rep": 2,
+          "kind": "warm",
+          "seconds": 0.3996,
+          "bytes_external": 2108,
+          "bytes_internal_broker": 21012,
+          "broker_calls": 2,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "proposalIds": [
+            "prp-234b8bb922531ed14bdd8b562d116566"
+          ],
+          "value": {
+            "baseSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "projectId": "take-fuente-larga",
+            "proposalId": "prp-234b8bb922531ed14bdd8b562d116566",
+            "saved": true
+          },
+          "error": null
+        },
+        {
+          "rep": 3,
+          "kind": "warm",
+          "seconds": 0.4391,
+          "bytes_external": 2108,
+          "bytes_internal_broker": 21012,
+          "broker_calls": 2,
+          "rc": 0,
+          "state": "completed",
+          "calls_harness": 1,
+          "retries": 0,
+          "human_interventions": 0,
+          "proposalIds": [
+            "prp-234b8bb922531ed14bdd8b562d116566"
+          ],
+          "value": {
+            "baseSha": "770d8bf13a2cb4ab7972b1b0603a8d7a4c601cce593d696e8e25119a11905235",
+            "projectId": "take-fuente-larga",
+            "proposalId": "prp-234b8bb922531ed14bdd8b562d116566",
+            "saved": true
+          },
+          "error": null
+        }
+      ]
+    }
+  },
+  "focal_seconds": 0.221,
+  "notes": [],
+  "focal": {
+    "discover_agent": {
+      "seconds": 0.0181,
+      "rc": 0,
+      "bytes": 73226
+    },
+    "author_validate": {
+      "seconds": 0.0176,
+      "rc": 0,
+      "bytes": 78
+    },
+    "preflight_no_probe": {
+      "seconds": 0.0158,
+      "rc": 0,
+      "bytes": 1853
+    },
+    "director_inspect": {
+      "seconds": 0.0185,
+      "rc": 0,
+      "bytes": 2856
+    },
+    "notebook_run": {
+      "seconds": 0.0798,
+      "rc": 0,
+      "bytes": 552
+    },
+    "jerga_fixture": {
+      "seconds": 0.0499,
+      "rc": 1,
+      "bytes": 2995
+    },
+    "author_propose": {
+      "seconds": 0.021,
+      "rc": 0,
+      "bytes": 1586
+    }
+  },
+  "tokens": "NOT_RUN: el harness de esta sesion no expone tokens por llamada (ni MCP/CLI/SDK/CodeMode los devuelven en su respuesta)"
+}

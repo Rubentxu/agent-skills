@@ -1,0 +1,1649 @@
+{
+  "version": 1,
+  "scope": "agent",
+  "operations": [
+    {
+      "id": "author.lesson_propose",
+      "description": "Prepara una lección SIN escribir (fase propose de authoring.Change): diff, digestos y revisión base para revisión/aplicación humana posterior. ACP solo tiene esta vía; MCP no expone propose de lección.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": false,
+      "cancellable": false,
+      "inputs": [
+        "course (slug; wire ACP/CLI)",
+        "id (slug de lección)",
+        "title (opcional)",
+        "summary (opcional)",
+        "module (opcional)",
+        "expectSha (obligatorio)",
+        "body (opcional, CLI)",
+        "steps (opcional, CLI)",
+        "actions (opcional, CLI)",
+        "fixture (opcional, CLI journey-curate)",
+        "evidence (opcional, CLI journey-curate)"
+      ],
+      "outputs": [
+        "diff",
+        "baseDigest",
+        "files",
+        "digests",
+        "proposalId (opcional, solo ACP)"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "revision_conflict",
+        "already_exists",
+        "base_changed",
+        "rejected"
+      ],
+      "example": "ikasforge author propose \u003ccurso\u003e \u003clección\u003e --dir \u003craíz\u003e --expect-sha \u003csha256\u003e",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "author propose"
+        },
+        {
+          "transport": "cli",
+          "name": "author journey-curate"
+        },
+        {
+          "transport": "acp",
+          "name": "ikasforge/add_lesson"
+        }
+      ]
+    },
+    {
+      "id": "author.lesson_validate",
+      "description": "Valida el curso completo y devuelve los sha256 de índices/manifiestos: es la fuente del expectSha para crear/proponer/publicar.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "course_id (slug del curso)"
+      ],
+      "outputs": [
+        "courseId",
+        "lessons[]",
+        "modules[]",
+        "lesson_revisions[]",
+        "published (int)",
+        "draft (int)"
+      ],
+      "errors": [
+        "invalid_course",
+        "rejected"
+      ],
+      "example": "lesson_validate {\"course_id\":\"curso-kafka\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "author validate"
+        },
+        {
+          "transport": "mcp",
+          "name": "lesson_validate"
+        }
+      ]
+    },
+    {
+      "id": "author.preview_open",
+      "description": "Abre/confirma la preview del alumno en el Studio local (loopback; CLI levanta perfil temporal, MCP/HTTP solo confirman ruta). No escribe autoridad.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": true,
+      "inputs": [
+        "course_id (slug del curso)",
+        "lesson_id (opcional)",
+        "port (int, solo loopback autorizado)"
+      ],
+      "outputs": [
+        "url",
+        "status (int)",
+        "title",
+        "bytes (int)"
+      ],
+      "errors": [
+        "port_not_allowed",
+        "preview_unreachable",
+        "rejected"
+      ],
+      "example": "preview_open {\"course_id\":\"curso-kafka\",\"port\":18145}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "author preview"
+        },
+        {
+          "transport": "mcp",
+          "name": "preview_open"
+        },
+        {
+          "transport": "http",
+          "name": "/api/author/preview/open",
+          "method": "POST"
+        }
+      ]
+    },
+    {
+      "id": "author.proposals_read",
+      "description": "Lista y lee propuestas ACP guardadas (estado proposed, baseDigest y diff); la aplicación sigue siendo externa y humana, sin ruta HTTP de apply.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "id prp-* (opcional, para una propuesta)"
+      ],
+      "outputs": [
+        "proposals[] {id,state,baseDigest,diff,files}"
+      ],
+      "errors": [
+        "proposal_not_found",
+        "rejected"
+      ],
+      "example": "GET /api/author/proposals/\u003cprp-id\u003e",
+      "bindings": [
+        {
+          "transport": "http",
+          "name": "/api/author/proposals",
+          "method": "GET"
+        },
+        {
+          "transport": "http",
+          "name": "/api/author/proposals/",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "id": "codemode.execute",
+      "description": "Ejecuta un script TS/JS del agente en la sesión personal OpenSandbox del proyecto (Node fijado, red interna sin egress, broker con token corto/allowlist/CAS por llamada) y devuelve el registro acotado (estado, proposalIds, llamadas, logs sin secretos). Misma idempotency_key tras una caída no duplica la propuesta.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": true,
+      "inputs": [
+        "project_id",
+        "script",
+        "language (opcional: ts|js)",
+        "idempotency_key (opcional)",
+        "timeout_seconds (opcional, int)",
+        "max_broker_calls (opcional, int)"
+      ],
+      "outputs": [
+        "id",
+        "idempotencyKey",
+        "state",
+        "proposalIds[]",
+        "brokerCalls (int)",
+        "stdout",
+        "stderr",
+        "errorCode (opcional)"
+      ],
+      "errors": [
+        "invalid_script",
+        "scope_denied",
+        "session_expired",
+        "session_not_pinned",
+        "idempotency_key_mismatch",
+        "broker_denied",
+        "stale_revision",
+        "timeout",
+        "codemode_not_configured",
+        "rejected"
+      ],
+      "example": "codemode_execute {\"project_id\":\"\u003cid\u003e\",\"script\":\"const v = await ikf.director.inspect(); return {sha: v.revisionSha}\",\"idempotency_key\":\"repaso-1\"}",
+      "bindings": [
+        {
+          "transport": "mcp",
+          "name": "codemode_execute"
+        }
+      ]
+    },
+    {
+      "id": "codemode.status",
+      "description": "Consulta estado y evidencia de una ejecución de Code Mode por clave de idempotencia o id (registro acotado del Executor en este proceso).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "key"
+      ],
+      "outputs": [
+        "id",
+        "idempotencyKey",
+        "state",
+        "proposalIds[]",
+        "brokerCalls (int)",
+        "errorCode (opcional)"
+      ],
+      "errors": [
+        "codemode_not_configured",
+        "rejected"
+      ],
+      "example": "codemode_status {\"key\":\"ikf310-repaso-1\"}",
+      "bindings": [
+        {
+          "transport": "mcp",
+          "name": "codemode_status"
+        }
+      ]
+    },
+    {
+      "id": "director.discover",
+      "description": "Descubre proyectos Director por identidad de manifiesto (id, título, revisión, cortes), sin rutas de medios. Raíz fijada al arrancar el servidor MCP o argumento CLI.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "query (opcional, MCP: filtro por id/título)",
+        "raíz Director"
+      ],
+      "outputs": [
+        "projects[] {id,title,revision,revisionSha,cutIds}",
+        "issues[]"
+      ],
+      "errors": [
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_discover {}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent discover"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_discover"
+        }
+      ]
+    },
+    {
+      "id": "director.inspect",
+      "description": "Inspección acotada por identidad: revisionSha vigente (fuente del expectSha obligatorio), recursos por identificador autorizado, planos/cortes/capas, intervalos [inicio,fin), anclas, acciones admitidas por plano y catálogo proponible/restringido. Ventana paginable (cut_id/from_frame/to_frame/offset/limit, page con totales) sin enviar el proyecto completo. Las pistas multipista declaran su estado locked/muted/excluded explícito (también en pistas vacías, IKF-353) y las instancias colocadas por corte viajan en tracks/instances. Jamás rutas ni metadatos de originales. Representación de ausencia (IKF-382): toda colección de la inspección viaja siempre como lista presente ([] si está vacía; nunca omitida ni null), también sin pistas; en instancias y planos, admittedActions lista lo proponible ahora y blockedActions con op+reason lo conocido pero bloqueado con causa (pista locked); ausencia en ambas significa que la operación no aplica a ese destino. En Code Mode el broker aplana estos campos al nivel superior y conserva además el sobre histórico view para las recetas existentes; truncated (vista slim por tamaño) viaja declarado y page vale null sin ventana (IKF-419).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "project_id (id de manifiesto)",
+        "cut_id (opcional)",
+        "from_frame (opcional, int: inicio inclusivo del rango)",
+        "to_frame (opcional, int: fin exclusivo del rango)",
+        "offset (opcional, int: página de intervalos)",
+        "limit (opcional, int: página de intervalos)"
+      ],
+      "outputs": [
+        "revisionSha (string)",
+        "expectShaRequired (bool)",
+        "resources[]",
+        "tracks[] {id (string), kind (string), label (opcional, string), order (int), locked (bool), muted (bool), excluded (bool)}",
+        "instances[] {cutId (string), instanceId (string), resourceId (string), trackId (string), shotId (opcional, string), admittedActions[] (string), blockedActions[] {op (string), reason (string)}}",
+        "anchors[]",
+        "shots[] {admittedActions[] (string), blockedActions[] {op (string), reason (string)}}",
+        "cuts[] {totalFrames,intervals}",
+        "page {totalIntervals,nextOffset}",
+        "operations[] {proposable,preconditions,restrictedReason}",
+        "reservedActions[]",
+        "warnings[]",
+        "tools",
+        "truncated (opcional, bool)"
+      ],
+      "errors": [
+        "director_root_not_configured",
+        "director_project_not_found",
+        "invalid_interval",
+        "rejected"
+      ],
+      "example": "director_inspect {\"project_id\":\"\u003cid\u003e\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent inspect"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_inspect"
+        }
+      ]
+    },
+    {
+      "id": "director.montage_preview",
+      "description": "Previsualiza el montaje de planos editables al ritmo de la narración (IKF-351) sin escribir nada: un segmento por frase anclada del corte (aula/breve, IKF-302), con pista, recurso visual asignado por paso (tarjeta/recorte/vídeo ya declarados, IKF-336/338), intervalo en fotogramas/muestras/tiempo y narración asociada. Bordes por fronteras acumuladas exactas (la regla única del plan: cada borde redondea una sola vez desde la suma exacta; 48 kHz/25 fps, dos frases de 72000 muestras terminan en 38 y 75; la última muestra se conserva). La duración sale del WAV decodificado o del tiempo declarado en episodios mudos, sin modelos de voz/TTS y sin retocar el WAV. Máximo visual insuficiente, recurso inválido/ausente (tarjeta overflow/blocked de IKF-348 sin PNG) o recorte manual en pugna bloquean su segmento nombrados (en modo estricto, con error tipado y propuesta de prolongar el plano), jamás en silencio. Devuelve expectSha y el lote listo para aceptar; nunca aplica: acepta la persona con director montage accept (un lote deshacible). expect_sha declarado es obligatorio en las vías de agente.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "project_id (CLI: directorio posicional)",
+        "cut_id (aula/breve)",
+        "track_id (pista de vídeo declarada)",
+        "assignments (opcional, opaco: mapa {pasoId: recursoId} de recurso visual declarado por paso)",
+        "strict (opcional, bool)",
+        "instance_prefix (opcional)",
+        "expect_sha (obligatorio en agente: revisionSha observado al inspeccionar)"
+      ],
+      "outputs": [
+        "projectId (string)",
+        "cutId (string)",
+        "trackId (string)",
+        "fpsNum (int)",
+        "fpsDen (int)",
+        "audioRate (int)",
+        "source (string, wav|declarado)",
+        "expectSha (string)",
+        "options (opaco)",
+        "segments[] {index (int), instanceId (string), shotId (string), cueId (string), text (string), trackId (string), resourceId (opcional, string), startFrame (int), endFrame (int), startSample (int), endSample (int), startMs (int), endMs (int), sourceInMs (int), sourceEndMs (int), durationFrames (opcional, int), status (string), code (opcional, string), message (opcional, string), extendFrames (opcional, int)}",
+        "excludedCues[] (opcional) {cueId (string), shotId (string), text (string)}",
+        "issues[] (opcional) {code (string), message (string), cueId (opcional, string), shotId (opcional, string)}",
+        "totalFrames (int)",
+        "totalSamples (int)",
+        "totalMs (int)",
+        "batch (opcional) {expectSha (string), operations[] (opaco)}",
+        "blocked (opcional, bool)",
+        "batchError (opcional, string)"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "stale_revision",
+        "montage_blocked",
+        "director_project_not_found",
+        "director_root_not_configured",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_montage_preview {\"project_id\":\"\u003cid\u003e\",\"cut_id\":\"breve\",\"track_id\":\"pista-v1\",\"assignments\":{\"paso-1\":\"tarjeta-p1\"},\"strict\":true,\"expect_sha\":\"\u003crevisionSha\u003e\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director montage preview"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_montage_preview"
+        }
+      ]
+    },
+    {
+      "id": "director.narrate_batch",
+      "description": "Narra un lote de bloques de un proyecto Director con el perfil de voz autorizado (bloque explícito \u003e copia del proyecto \u003e defecto global, IKF-346/352): genera cada preescucha SIN aceptar nada y devuelve el registro auditable por bloque (perfil opaco —id de vault o molde fuente/clase— sin ruta de la referencia ni su transcripción, modelo solicitado y efectivo, revisión de la petición, idioma, muestras del audio producido y estado) y totales frío/caché. on_fallback=error (defecto) falla nombrado por bloque si el modelo solicitado no está disponible, sin sintetizar otra voz en silencio; warn solo admite la alternativa declarada de antemano en el perfil efectivo (fallbackModelId, reverificada contra consentimiento: un modelo distinto jamás se improvisa) y deja el bloque pending-listening —visible, nunca ok limpio— hasta que una persona lo escuche y acepte. Revocar o caducar el consentimiento impide iniciar síntesis nuevas y reutilizar bloques ya cacheados, incluso en acierto de caché (la comprobación va antes del hit). Los bloques mudos declarados y el WAV manual ya importado siguen disponibles sin instalar modelos. Cambiar una frase del lote solicita una sola síntesis nueva (el resto sale de caché por huella). Cancelar a mitad deja lo hecho hecho y lo no empezado sin existir como hecho; reintentar no duplica. El agente jamás consiente ni aprueba voces por la persona.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": true,
+      "inputs": [
+        "project_id (CLI: directorio posicional)",
+        "cue_ids[] (opcional, string: cues a narrar en orden, sin duplicados; vacío = todas las de la pista)",
+        "locale (opcional: pista/variante a narrar)",
+        "on_fallback (opcional: error|warn; defecto error)"
+      ],
+      "outputs": [
+        "locale (opcional, string)",
+        "onFallback (string)",
+        "cancelled (opcional, bool)",
+        "blocks[] {cueId (string), blockId (string), kind (string), profileId (opcional, string), voiceKind (opcional, string), source (opcional, string), requestedModelId (opcional, string), effectiveModelId (opcional, string), revision (opcional, string), locale (opcional, string), samples (opcional, int), durationMs (opcional, int), cacheHit (opcional, bool), state (string), errorCode (opcional, string), error (opcional, string), elapsedMs (int)}",
+        "notStarted (opcional, []string)",
+        "totals {blocks (int), generated (int), cacheHits (int), coldSyntheses (int), pendingListening (int), errors (int)}"
+      ],
+      "errors": [
+        "director_project_not_found",
+        "director_root_not_configured",
+        "outside_root",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_narrate_batch {\"project_id\":\"\u003cid\u003e\",\"on_fallback\":\"error\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director locale block-batch"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_narrate_batch"
+        }
+      ]
+    },
+    {
+      "id": "director.proposal_read",
+      "description": "Lee una propuesta Director guardada (lote con baseDigest, deltas y avisos) validando autorización sobre raíz Y proyecto además del id (proposal_not_authorized si difieren; propuestas anteriores a IKF-330 sin vínculo de raíz se reproponen). Solo lectura: aplicar sigue siendo humano y externo. La respuesta es la propuesta aplanada (id, batch, cutDeltas, avisos), sin sobre envolvente, igual en MCP, CLI y Code Mode (IKF-419).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "proposal_id (prp-*)",
+        "project_id (opcional, recomendado: debe coincidir con el proyecto de la propuesta)"
+      ],
+      "outputs": [
+        "id (string)",
+        "projectId (string)",
+        "state (string)",
+        "createdAt (string)",
+        "baseDigest (string)",
+        "rootDigest (opcional, string)",
+        "batch {expectSha (string), operations[] (opaco)}",
+        "cutDeltas[] (opaco)",
+        "warnings[] (opcional)",
+        "notice (string)"
+      ],
+      "errors": [
+        "proposal_not_found",
+        "proposal_not_authorized",
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_proposal {\"proposal_id\":\"prp-…\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent proposal"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_proposal"
+        }
+      ]
+    },
+    {
+      "id": "director.propose",
+      "description": "Ensaya un lote por identidad sobre una copia (PreviewBatch: mismo verificador que ApplyBatch) y devuelve deltas por corte y avisos; con save persiste prp-*.json fuera del proyecto, vinculado a la raíz y el proyecto. Nunca aplica/aprueba/adjunta/publica: aplica una persona con director edit --file o Studio. expect_sha/expectSha declarado es obligatorio en ambas vías de agente (sin él: expect_sha_required; obsoleto: stale_revision). En Code Mode el broker aplana la vista previa a este nivel y conserva además el sobre histórico preview para las recetas existentes (truncated/deduplicated declarados si aplican, IKF-419); el --json de la CLI conserva su sobre preview histórico (excepción declarada).",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": false,
+      "cancellable": false,
+      "inputs": [
+        "project_id",
+        "expect_sha (revisionSha observado al inspeccionar, obligatorio)",
+        "operations[] {op,shotId,…} (extendHold|setCamera|clearCamera|setLayer|removeLayer|setNarration|clearNarration|setCue|removeCue|setPrivacy|clearPrivacy|splitShot|trimShot|moveShot; restringidas: importNarration|setTerminalShot|duplicateShot|addCut|deleteShot)",
+        "save (opcional, bool)"
+      ],
+      "outputs": [
+        "projectId",
+        "baseRevision (int)",
+        "baseSha",
+        "operations[]",
+        "cutDeltas[]",
+        "warnings[]",
+        "saved (bool)",
+        "proposalId (opcional)",
+        "proposal (opcional)",
+        "truncated (opcional, bool)",
+        "deduplicated (opcional, bool)"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "stale_revision",
+        "unsupported_operation",
+        "track_locked",
+        "track_conflict",
+        "instance_out_of_range",
+        "keyframe_out_of_range",
+        "reference_not_permitted",
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_propose {\"project_id\":\"\u003cid\u003e\",\"expect_sha\":\"\u003crevisionSha\u003e\",\"operations\":[{\"op\":\"extendHold\",\"shotId\":\"pregunta\",\"deltaFrames\":50}]}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_propose"
+        }
+      ]
+    },
+    {
+      "id": "director.propose_longscreen",
+      "description": "Propone el troceado de una pantalla larga SIN escribir planos (IKF-441): valida la petición con director.ValidateLongScreenRequest y calcula el plan puro director.PlanLongScreen sobre UN recurso ya declarado en el proyecto (identidad y huella verificadas contra el proyecto de la sesión; recurso ajeno o huella distinta: reference_not_permitted). Devuelve el plan completo para revisión humana; derivar plano-NN.png sigue siendo la operación del propietario por CLI (`director longscreen --out`). Ninguna receta escribe por sí sola.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "project_id",
+        "resource_id (recurso de imagen declarado en el proyecto)",
+        "resource_sha256 (huella sondeada del recurso)",
+        "width (int)",
+        "height (int)",
+        "window_height (int)",
+        "overlap_px (int)",
+        "offset_y (opcional, int)",
+        "blocks[] (opcional) {id (string), y (int), height (int)}"
+      ],
+      "outputs": [
+        "plan {schema,resourceId,resourceSha256,width,height,windowHeight,overlapPx,offsetY,blocks,omitempty,planes[],warnings,omitempty} (el mismo que calcula el núcleo PlanLongScreen)",
+        "notice"
+      ],
+      "errors": [
+        "invalid_operation",
+        "reference_not_permitted",
+        "director_project_not_found",
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_propose_longscreen {\"project_id\":\"\u003cid\u003e\",\"resource_id\":\"captura\",\"resource_sha256\":\"\u003csha64\u003e\",\"width\":1200,\"height\":4000,\"window_height\":1000,\"overlap_px\":80}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent longscreen-propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_propose_longscreen"
+        }
+      ]
+    },
+    {
+      "id": "director.propose_webcapture",
+      "description": "Propone una captura web SIN capturar (IKF-441): valida UN plan declarado con el núcleo único chromium.ValidateWebPlan y devuelve el resumen proponible (servicio, pasos ejecutables/pendientes, viewport, máscaras y requisitos: perfil web-browser y consentimiento) para revisión humana y presentación en Studio/Wails. Jamás arranca el navegador ni escribe medios: capturar sigue siendo la operación del propietario por CLI (`director webcapture`); los valores tecleados (fill) jamás se devuelven en la propuesta. Sin plan válido: invalid_operation con la causa del núcleo, sin efectos.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "plan {serviceId (string), baseUrl (string), consent (bool), permission (string), timeoutMs (opcional, int), viewport (opcional) {width (int), height (int), scale (number)}, video (opcional, bool), steps[] (opaco), masks[] (opcional, opaco)} (mismo JSON que acepta director webcapture; los fill.value no se ecoan)"
+      ],
+      "outputs": [
+        "serviceId",
+        "baseUrl",
+        "stepsTotal (int)",
+        "stepsExecutable (int)",
+        "stepsPending (int)",
+        "masks (int)",
+        "viewport {width (int), height (int), scale (number)}",
+        "timeoutMs (int)",
+        "requirements {browserProfile (string), consent (bool)}",
+        "notice"
+      ],
+      "errors": [
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_propose_webcapture {\"plan\":{\"serviceId\":\"demo\",\"baseUrl\":\"http://127.0.0.1:8080\",\"consent\":true,\"permission\":\"agente-ejecuta-plan-autorizado\",\"steps\":[{\"op\":\"navigate\",\"path\":\"/index.html\"}]}}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent webcapture-propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_propose_webcapture"
+        }
+      ]
+    },
+    {
+      "id": "director.series_cards_render",
+      "description": "Dibuja las tarjetas PNG de cada sección del guion de una serie (IKF-348) con el parser y renderer de lecciones existente (plantilla sin acciones: la negrita se ve sin delimitadores, el código conserva sus comillas y el HTML del documento queda como texto inerte) y rasterización con el Chromium fijado del host, sin red ni ejecución del documento. Escribe los derivados en tarjetas/\u003cepisodio\u003e/ (PNG solo si la tarjeta es válida y cabe en el área segura 1600x1000 o 1080x1920; previsualización HTML siempre) con identidad, versión del tema y huella de entrada en el metadato PNG. Una sección saturada no escribe PNG: devuelve causa por sección y guarda propuesta de división (scp-*) sin tocar el guion. Repetir con igual entorno conserva los píxeles byte a byte.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "episode_id (opcional)",
+        "orientation (opcional: horizontal|vertical|both)"
+      ],
+      "outputs": [
+        "seriesId (string)",
+        "locale (string)",
+        "theme (string)",
+        "fonts[] (string)",
+        "cards[] {episodeId (string), sectionId (string), sectionTitle (string), orientation (string), width (int), height (int), status (string), file (opcional, string), previewHtml (opcional, string), sha256 (opcional, string), inputSha (string), theme (string), bounds (opcional) {x (number), y (number), width (number), height (number)}, safe {x (number), y (number), width (number), height (number)}, insideSafe (bool), overflowY (opcional, bool), overflowX (opcional, bool), strongCount (int), codeCount (int), hasBoldDelim (bool), externalRequests (int), reused (opcional, bool), splitProposalId (opcional, string), issues[] (opcional) {episodeId (string), sectionId (opcional, string), path (opcional, string), code (string), message (string)}}",
+        "errors[] (opcional) {episodeId (string), sectionId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "browser_unavailable",
+        "series_not_found",
+        "series_incompatible_version",
+        "invalid_series",
+        "rejected"
+      ],
+      "example": "director_series_cards_render {\"series_id\":\"fabric-demo\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series cards render"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_cards_render"
+        }
+      ]
+    },
+    {
+      "id": "director.series_delivery_plan",
+      "description": "Índice de entregas de una serie Director (IKF-359), solo lectura para agentes: enlaza cada episodio × corte × idioma (series.json S01 como fuente de identidad) a su candidato (salidas/\u003cepisodio\u003e.mp4 + .candidato.json, IKF-248/354) y a su paquete (entregas/\u003cepisodio\u003e/entrega.json, IKF-239) POR HUELLA sha256 recomputada contra el proyecto vigente (editorial + manifiesto), con la revisión preparada y la aprobación del manifiesto (quién/cuándo) como evidencia de roles. Muestra lo pendiente con códigos cerrados (sin-candidato, candidato-alterado/obsoleto, sin-revision, revision-obsoleta/con-bloqueos, sin-aprobacion, aprobacion-invalida, sin-paquete, paquete-alterado/obsoleto): un fallo en un episodio no degrada los demás y ningún fichero se toca (la última versión válida se conserva byte a byte). Antes de adjuntar comprueba los límites declarados del consumidor (internal/content: MaxVideoChapters=12, MaxVideoTranscriptCues, duration ≤21600 s, MaxVideoBytes, citados por fila); si los capítulos derivados de pasos/cues del plan resuelto por anclas exceden el máximo, el índice propone redistribuir agrupando pasos consecutivos (sin truncar) y marca el episodio no listo para adjuntar. expect_sha es opcional: declarado y obsoleto, stale_revision sin índice. Solo lee: jamás aprueba, empaqueta, adjunta, publica ni escribe índice/guiones/proyectos (salvo --out explícito en CLI, que persiste entregas.json con CAS).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "expect_sha (opcional: revisionSha observado al inspeccionar; obsoleto = stale_revision sin índice)",
+        "episode_id (opcional)",
+        "candidates_dir (opcional: directorio relativo de candidatos, por defecto salidas)",
+        "packages_dir (opcional: directorio relativo de paquetes, por defecto entregas)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "locale (string)",
+        "revision (int)",
+        "revisionSha (string)",
+        "indexSha (string)",
+        "entries[] {episodeId (string), cutId (opcional, string), locale (string), projectId (opcional, string), editorialSha (opcional, string), manifestSha256 (opcional, string), candidate (opcional) {rel (string), manifestRel (opcional, string), manifestSha256 (opcional, string), videoSha256 (opcional, string), cutId (opcional, string), artifacts[] (opaco), matchesCurrent (bool), verified (bool)}, review (opcional) {rel (string), reviewSha256 (opcional, string), editorialSha (opcional, string), blockers (int), matchesCurrent (bool)}, approval (opcional) {id (opcional, string), approvedBy (opcional, string), approvedAt (opcional, string), valid (bool)}, package (opcional) {rel (string), manifestSha256 (opcional, string), verifyOk (bool), problems[] (opaco), artifacts[] (opaco), matchesCurrent (bool)}, chapters[] (opcional) {at (number), title (string), shotId (string), cueId (string)}, chapterLimit (int), redistribution[] (opcional) {at (number), title (string), shotIds[] (string), cueIds[] (opaco, string), chapters (int)}, limits[] (opcional) {name (string), value (int), limit (int), ok (bool), source (string)}, pending[] (opcional, string), attachReady (bool), detail[] (opcional, string)}",
+        "ready (int)",
+        "pendingCount (int)",
+        "errors[] (opcional) {episodeId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "stale_revision",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_delivery_plan {\"series_id\":\"fabric-demo\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series delivery plan"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_delivery_plan"
+        }
+      ]
+    },
+    {
+      "id": "director.series_delivery_verify",
+      "description": "Veredicto del índice de entregas de una serie Director (IKF-359): el mismo cálculo de solo lectura que director.series_delivery_plan, contrastando además cada paquete con el verificador existente (VerifyDelivery/package-verify, por huella de inventario). El transporte CLI sale 0 solo si todo lo pedido está listo para adjuntar (attachReady en cada episodio); en MCP el resultado lleva ready/pendingCount por episodio para el veredicto del llamante. Jamás aprueba, empaqueta, adjunta ni publica: la cadena candidate→approve→package→attach sigue siendo actos humanos separados (IKF-239/245).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "expect_sha (opcional: revisionSha observado al inspeccionar; obsoleto = stale_revision sin índice)",
+        "episode_id (opcional)",
+        "candidates_dir (opcional, por defecto salidas)",
+        "packages_dir (opcional, por defecto entregas)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "locale (string)",
+        "revision (int)",
+        "revisionSha (string)",
+        "indexSha (string)",
+        "entries[] (opaco: mismo detalle que director.series_delivery_plan)",
+        "ready (int)",
+        "pendingCount (int)",
+        "errors[] (opcional) {episodeId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "stale_revision",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_delivery_verify {\"series_id\":\"fabric-demo\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series delivery verify"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_delivery_verify"
+        }
+      ]
+    },
+    {
+      "id": "director.series_impact",
+      "description": "Consulta paginada por medio (recurso) qué episodios de una serie dependen de él y cuánto costaría tocarlo (IKF-353), sin enviar ningún medio: solo identidades (episodio, proyecto, corte), causas (script: el recurso es el guion Markdown del episodio; resource:\u003ckind\u003e: el proyecto enlazado lo declara —incluidos el espejo de la toma y el audio de narración—; instance: una instancia colocada lo referencia) y trabajo estimado POR TIPO con conteos de unidades concretas derivados de señales del plan: re_render_cards (secciones del guion: una tarjeta por sección y orientación), re_montage (instancias colocadas y planos de la toma que referencian el recurso, o frases ancladas si es el audio de narración: un segmento por frase) y re_render_candidate (cortes a re-renderizar). Sin síntesis estimada: ninguna señal liga el recurso con generar voz, y cambiar el audio re-corta, no re-sintetiza. Los totales por tipo agregan todos los dependientes (sin paginar) para decidir si merece la pena invocar Code Mode. Un recurso sin dependientes devuelve totalDependents 0, no un error. expect_sha es opcional: si se declara y es obsoleto, stale_revision sin datos. Solo lee: jamás escribe el índice, los guiones ni los proyectos.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "resource_id (identidad del recurso en el proyecto enlazado, o ruta relativa del guion)",
+        "expect_sha (opcional: revisionSha observado al inspeccionar; obsoleto = stale_revision sin datos)",
+        "offset (opcional, int)",
+        "limit (opcional, int: 0 = todos desde offset)"
+      ],
+      "outputs": [
+        "seriesId (string)",
+        "resourceId (string)",
+        "revision (int)",
+        "revisionSha (string)",
+        "dependents[] {episodeId (string), projectId (opcional, string), cutId (opcional, string), causes[] (string), work[] {kind (string), count (int), unit (string), detail (string)}}",
+        "totals[] {kind (string), count (int), episodes (int), unit (string)}",
+        "page {totalDependents (int), offset (int), limit (int), returned (int), hasMore (bool), nextOffset (opcional, int)}",
+        "errors[] (opcional) {episodeId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "stale_revision",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_impact {\"series_id\":\"fabric-demo\",\"resource_id\":\"video-intro\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series impact"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_impact"
+        }
+      ]
+    },
+    {
+      "id": "director.series_inspect",
+      "description": "Inspecciona una serie por identidad (o por directorio en CLI): revisionSha vigente (fuente del expect_sha obligatorio para proponer), episodios en orden con las secciones leídas del guion Markdown de cada uno (única fuente del texto) y errores por ruta (guion ausente, proyecto enlazado que no abre, corte inexistente). Solo lectura: no convierte ni escribe ningún director.json.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "id (string)",
+        "title (string)",
+        "locale (string)",
+        "revision (int)",
+        "revisionSha (string)",
+        "episodes[] {id (string), title (opcional, string), objective (opcional, string), script (string), scriptTitle (opcional, string), scriptSha (opcional, string), sections[] (opcional) {id (string), title (string), level (int)}, project (opcional, string), projectId (opcional, string), projectRevision (opcional, int), cutId (opcional, string), cutFound (opcional, bool), shotIds[] (opcional, string)}",
+        "errors[] (opcional) {episodeId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_series_inspect {\"series_id\":\"fabric-demo\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series inspect"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_inspect"
+        }
+      ]
+    },
+    {
+      "id": "director.series_pilot_inspect",
+      "description": "Inspección previa a producir de la escena mixta (IKF-438): una fila por sección del guion del episodio, resuelta POR ID ESTABLE ({#ancla}; cambiar el título preservando el ancla conserva la asociación), con objetivo pedagógico declarado (OBJETIVO:/episodio/capítulo), tipo de escena (tarjeta, diagrama, terminal, navegador, escritorio, voz, practica), fuente (medio asignado, SUSTITUTO: verificado con procedencia, o propuesta de captura), marcas absolutas, duración, pausa hasta la siguiente frase, pista prevista, resultado visible, coste en capturas nuevas y motivo de reutilización o bloqueo. demonstrated=false nombra la escena que no debe darse por demostrada (recurso ausente, ambiguo o incompatible: un gesto jamás se sustituye por tarjeta) sin invalidar el resto; tailComplete contrasta la última marca con el fin sondeado de la locución. Solo lectura (planifica en seco sobre el mismo núcleo que pilot plan); sin binding MCP: el agente la ejerce por esta CLI o deriva las filas del manifiesto de director.series_pilot_plan.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "directorio de la serie (posicional)",
+        "episode_id (--episode, opcional: por defecto el primer episodio)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "episodeId (string)",
+        "script (string)",
+        "timingSource (opcional, string)",
+        "timingApproximate (opcional, bool)",
+        "tailComplete (bool)",
+        "tailNote (opcional, string)",
+        "narrationEndMs (opcional, int)",
+        "scenes[] {sectionId (string), title (string), objective (opcional, string), objectiveSource (opcional, string), declaredKind (opcional, string), sceneKind (opcional, string), source (string), startMs (int), endMs (int), durationMs (int), pauseAfterMs (opcional, int), trackId (string), visibleResult (opcional, string), newCaptures (int), cost (string), state (lista|sustituida|bloqueada), demonstrated (bool), reason (string)}",
+        "ambiguities[] (opcional)"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "ikasforge director series pilot inspect \u003cserie\u003e --episode ep1 --json",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series pilot inspect"
+        }
+      ]
+    },
+    {
+      "id": "director.series_pilot_plan",
+      "description": "Manifiesto PROPUESTO del piloto de serie (IKF-361, la receta única): transforma una lista de medios existente (directorio escaneado acotado o lista JSON de rutas relativas) y el guion Markdown de UN episodio en asignaciones sección→medio con huellas, SIN ejecutar código del usuario (ni Python ni scripts: solo lectura), con los originales intactos. Cada decisión dudosa se nombra en ambiguities con código cerrado (sin-medio-asignado, seccion-sin-medio, coincidencias-multiples, voz-multiple, sin-toma, sin-voz, tipo-no-admitido, medio-ausente, guion-sin-secciones, reparto-uniforme-aproximado, tiempos-invalidos) y jamás se resuelve en silencio; sin WAV la voz queda degradada a mudo declarado (sin-voz) sin invocar proveedor alguno. Con WAV sin VTT hermano, timingSource=uniforme-aproximado y timingApproximate=true: el reparto por igual es APROXIMADO y bloquea el render hasta que el instructor lo acepte por CLI (--accept-uniform-timing, IKF-424); el agente solo lo solicita aquí. Solo lectura: no escribe índice, scratch ni medios. Este plan es el paso «propuesta» de la secuencia doctor→discover→inspect→plan→propuesta→muestra→verificación de la receta.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (MCP/broker: raíz por identidad; CLI: directorio posicional)",
+        "episode_id (opcional: por defecto el primer episodio; el piloto es de UN episodio)",
+        "media_dir (opcional, CLI --media-dir; defecto media)",
+        "media_list (opcional, CLI --media-list: JSON [ruta,…] o {media:[…]} con rutas relativas a la serie)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "revisionSha (string)",
+        "episodeId (string)",
+        "script (string)",
+        "scriptSha256 (string)",
+        "title (opcional, string)",
+        "assignments[] {sectionId (string), shotId (string), title (string), media (opcional, string), mediaSha256 (opcional, string), kind (opcional, string)}",
+        "media[] {path (string), kind (string), sha256 (string), bytes (int)}",
+        "take (opcional, string)",
+        "narration (opcional, string)",
+        "voiceDegraded (bool)",
+        "timings (opcional, string)",
+        "timingSource (opcional, string)",
+        "timingApproximate (opcional, bool)",
+        "acceptUniformTiming (opcional, bool)",
+        "ambiguities[] (opcional) {code (string), subject (string), detail (string), candidates[] (opcional, string), action (string)}",
+        "manifestSha256 (string)"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_pilot_plan {\"series_id\":\"fabric-demo\",\"episode_id\":\"ep1\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series pilot plan"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_pilot_plan"
+        }
+      ]
+    },
+    {
+      "id": "director.series_pilot_render",
+      "description": "Renderiza la muestra ÚNICA del piloto (IKF-361) desde el manifiesto propuesto: revalida CAS de serie y cada huella de entrada (un cambio posterior bloquea con stale_revision nombrado), rechaza las ambigüedades bloqueantes (sección sin medio, coincidencias, voz múltiple, sin toma) y compone el vídeo completo reutilizando el montaje narrado (IKF-351) y el candidato (IKF-248) sobre un proyecto efímero en pilotos/\u003cepisodio\u003e/proyecto. Escribe solo artefactos derivados (piloto.mp4 + registro muestra-lista); jamás el índice, el guion, los medios ni proyectos enlazados, y jamás aplica/aprueba/adjunta: la aceptación es humana por CLI del propietario. Sin WAV renderiza mudo DECLARADO (voiceDegraded=true), nunca simula voz. Reparto uniforme aproximado (IKF-424): con WAV sin VTT (timingApproximate=true) el render queda BLOQUEADO nombrado (reparto-uniforme-aproximado) salvo aceptación expresa del instructor con --accept-uniform-timing en la CLI del propietario, ligada a este manifiesto y a las huellas revalidadas (un WAV modificado exige replanificar y re-aceptar); ninguna vía de agente tiene ese parámetro ni puede aceptarlo (solo solicita vía plan o consulta vía verify), y aceptarlo no es aceptar la muestra ni publicar/adjuntar/aprobar. expect_sha declarado es obligatorio en las vías de agente; una muestra ya aceptada no se re-renderiza.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (MCP/broker: raíz por identidad; CLI: directorio posicional)",
+        "manifest (opaco, obligatorio: salida de director.series_pilot_plan vía --file en CLI; jamás se edita para aceptar el reparto —tocarlo invalida su huella—: la aceptación del reparto uniforme es solo del instructor vía CLI --accept-uniform-timing, sin parámetro en MCP/broker/SDK de agente)",
+        "expect_sha (obligatorio: revisionSha observado al inspeccionar)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "episodeId (string)",
+        "state (string)",
+        "manifestSha256 (string)",
+        "scriptSha256 (string)",
+        "media[] {path (string), kind (string), sha256 (string), bytes (int)}",
+        "video (string)",
+        "videoSha256 (string)",
+        "voiceDegraded (bool)",
+        "timingSource (opcional, string)",
+        "timingApproximate (opcional, bool)",
+        "uniformTimingAccepted (opcional, bool)",
+        "ambiguities[] (opaco)",
+        "renderedAt (string)"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "stale_revision",
+        "pilot_blocked",
+        "series_not_found",
+        "series_incompatible_version",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_pilot_render {\"series_id\":\"fabric-demo\",\"expect_sha\":\"\u003crevisionSha\u003e\",\"manifest\":{…}}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series pilot render"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_pilot_render"
+        }
+      ]
+    },
+    {
+      "id": "director.series_pilot_verify",
+      "description": "Veredicto de la puerta del piloto (IKF-361): estado (sin-muestra|muestra-lista|aceptado|rechazado), validez por huella recomputada de guion/medios/vídeo (una edición posterior invalida la muestra afectada con causas nombradas) y batchGate (bloqueado-esperando-aceptacion hasta que el instructor acepte; libre-aceptado solo con muestra válida aceptada; detenido-rechazado; invalidada-tras-aceptacion). Sin muestra devuelve sin-muestra: jamás un PASS por omisión. Solo lectura.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (MCP/broker: raíz por identidad; CLI: directorio posicional)",
+        "episode_id (opcional: por defecto el primero)"
+      ],
+      "outputs": [
+        "seriesId (string)",
+        "episodeId (string)",
+        "state (string)",
+        "valid (bool)",
+        "invalidCauses[] (opcional, string)",
+        "record (opcional, opaco)",
+        "batchGate (string)"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_pilot_verify {\"series_id\":\"fabric-demo\",\"episode_id\":\"ep1\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series pilot verify"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_pilot_verify"
+        }
+      ]
+    },
+    {
+      "id": "director.series_proposal_read",
+      "description": "Lee una propuesta de reordenado guardada (srp-*.json) validando autorización sobre raíz Y serie además del id (proposal_not_authorized si difieren). Solo lectura: aplicar sigue siendo humano y externo (director series apply --file con el batch de la propuesta). La respuesta es la propuesta aplanada, sin sobre (IKF-419); en Code Mode un id sup-* (IKF-357) devuelve la propuesta de actualización con su forma plana propia (excepción declarada, IKF-419).",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "proposal_id (srp-*)",
+        "series_id (opcional, recomendado: debe coincidir con la serie de la propuesta)"
+      ],
+      "outputs": [
+        "id (string)",
+        "seriesId (string)",
+        "state (string)",
+        "createdAt (string)",
+        "baseDigest (string)",
+        "baseRevision (int)",
+        "rootDigest (opcional, string)",
+        "batch {expectSha (string), order[] (string)}",
+        "beforeOrder[] (string)",
+        "afterOrder[] (string)",
+        "notice (string)"
+      ],
+      "errors": [
+        "proposal_not_found",
+        "proposal_not_authorized",
+        "series_not_found",
+        "rejected"
+      ],
+      "example": "director_series_proposal {\"proposal_id\":\"srp-…\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series proposal"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_proposal"
+        }
+      ]
+    },
+    {
+      "id": "director.series_propose",
+      "description": "Ensaya el reordenado de episodios de una serie sin tocar el índice y devuelve orden antes/después con la revisión base; con save persiste srp-*.json fuera del índice, vinculado a raíz y serie. Nunca aplica: aplica la persona con director series apply. expect_sha declarado es obligatorio en ambas vías de agente (sin él: expect_sha_required; obsoleto: stale_revision). Reordenar jamás toca guiones, director.json ni medios.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": false,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "expect_sha (obligatorio, revisionSha observado al inspeccionar)",
+        "order[] (string, permutación exacta de los episodios vigentes)",
+        "save (opcional, bool)"
+      ],
+      "outputs": [
+        "seriesId (string)",
+        "baseRevision (int)",
+        "baseSha (string)",
+        "beforeOrder[] (string)",
+        "afterOrder[] (string)",
+        "saved (bool)",
+        "proposalId (opcional, string)",
+        "proposal (opcional) {id (string), seriesId (string), state (string), createdAt (string), baseDigest (string), baseRevision (int), rootDigest (opcional, string), batch {expectSha (string), order[] (string)}, beforeOrder[] (string), afterOrder[] (string), notice (string)}",
+        "order[] (opcional, string)"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "stale_revision",
+        "invalid_series",
+        "series_not_found",
+        "director_root_not_configured",
+        "rejected"
+      ],
+      "example": "director_series_propose {\"series_id\":\"fabric-demo\",\"expect_sha\":\"\u003crevisionSha\u003e\",\"order\":[\"episodio-2\",\"episodio-1\"]}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_propose"
+        }
+      ]
+    },
+    {
+      "id": "director.series_rebuild_plan",
+      "description": "Plan de reconstrucción incremental de una serie Director (IKF-354), solo lectura para agentes: por episodio y nodo (tarjeta de sección×orientación, voz de la narración, segmento del montaje narrado, candidato) explica acción (reuse|rebuild|blocked) y razón cerrada (unchanged|missing-baseline|input-changed|artifact-missing|artifact-corrupt|verified-artifact|dependency-changed|manual-conflict|resource-invalid|no-project|no-narration) comparando las huellas de entrada vigentes con la línea base verificada rebuild-state.json (única fuente de esa línea base; el índice series.json no se toca). Cada nodo declara insumos con nombre y sha256, versiones (tema de tarjeta, Chromium fijado, fps/audioRate, perfil y formato, versión de caché de render y ffmpeg) y permiso (agent:read+owner:apply|verify). Reutilizar exige huella Y verificación del artefacto (metadato ikf-card con inputSha idéntico y PNG decodificable; audio declarado igual al de disco; colocación registrada idéntica; MP4 con la huella de la línea base): un medio corrupto o cambiado sin reconectar nunca se promociona y bloquea nombrado. Sin cambios el plan no recaptura, no sintetiza ni codifica nada; una etiqueta visual nueva conserva la voz; cambiar el guion solo invalida la tarjeta de esa sección y los bordes acumulados que cambien. expect_sha es opcional: declarado y obsoleto, stale_revision sin plan. Solo lee: jamás escribe índice, guiones, proyectos ni cachés.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "expect_sha (opcional: revisionSha observado al inspeccionar; obsoleto = stale_revision sin plan)",
+        "episode_id (opcional)",
+        "orientation (opcional: horizontal|vertical|both)",
+        "profile_id (opcional: perfil de salida del candidato)",
+        "out_dir (opcional: directorio relativo de candidatos, por defecto salidas)",
+        "assignments[] (opcional, string: episodio/paso=recurso del montaje narrado)"
+      ],
+      "outputs": [
+        "schema (string)",
+        "seriesId (string)",
+        "locale (string)",
+        "revision (int)",
+        "revisionSha (string)",
+        "stateRevision (int)",
+        "stateSha (opcional, string)",
+        "planSha (string)",
+        "outDir (string)",
+        "episodeId (opcional, string)",
+        "orientations[] (string)",
+        "profileId (opcional, string)",
+        "assignments[] (opcional) {episodeId (string), shotId (string), resourceId (string)}",
+        "episodes[] {episodeId (string), projectId (opcional, string), cutId (opcional, string), montageTrackId (opcional, string), projectRevisionSha (opcional, string), scriptSha (opcional, string)}",
+        "nodes[] {episodeId (string), projectId (opcional, string), cutId (opcional, string), nodeId (string), kind (string), subject (string), action (string), reason (string), detail (string), inputSha (string), targetSha (opcional, string), inputs[] {name (string), sha256 (string), detail (opcional, string)}, versions[] (string), permission (string), artifact (opcional, string), artifactSha (opcional, string)}",
+        "totals[] {kind (string), action (string), count (int)}",
+        "errors[] (opcional) {episodeId (opcional, string), path (opcional, string), code (string), message (string)}"
+      ],
+      "errors": [
+        "series_not_found",
+        "series_incompatible_version",
+        "stale_revision",
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_series_rebuild_plan {\"series_id\":\"fabric-demo\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series rebuild plan"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_rebuild_plan"
+        }
+      ]
+    },
+    {
+      "id": "director.series_update_propose",
+      "description": "Propón la actualización de un medio corregido en los episodios afectados de una serie Director (IKF-357): declara resource_id (recurso declarado o espejo de la toma en los proyectos enlazados), replacement_path (ruta relativa contenida en la serie con la captura corregida; el host la identifica por sha256 sin enviar bytes), intent_key estable del reintento y expect_sha obligatorio de la serie. El núcleo compartido revalida la declaración vigente del recurso en cada proyecto dependiente, calcula el impacto por tipo (IKF-353) y el plan incremental (IKF-354) y devuelve el resumen normalizado: totales de impacto y de plan, episodios afectados con huella y tipo declarados, y nodos blocked tal cual (jamás resueltos en silencio). Con save=true persiste la intención como sup-* fuera del árbol de la serie, vinculada a raíz y serie: misma intent_key + mismo contenido devuelve la misma propuestaId (deduplicated) sin duplicar —también tras reiniciar el proceso broker— y misma clave con otro contenido falla con intent_conflict sin guardar nada. Base obsoleta: stale_revision sin guardar. Solo propone: jamás escribe el índice, los guiones, los proyectos ni los medios; la aplicación del sustituto es gesto humano fuera del agente.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "series_id (CLI: directorio posicional)",
+        "resource_id (string: identidad del recurso corregido)",
+        "replacement_path (string: ruta relativa dentro de la serie)",
+        "intent_key (string: clave estable de la intención)",
+        "expect_sha (obligatorio en agente: revisionSha observado al inspeccionar)",
+        "save (opcional, bool: false = solo ensayo)"
+      ],
+      "outputs": [
+        "saved (bool)",
+        "deduplicated (opcional, bool)",
+        "proposalId (opcional, string)",
+        "preview {seriesId (string), baseRevision (int), baseSha (string), resourceId (string), replacementPath (string), replacementSha256 (string), replacementSize (int), planSha (string), impactTotals[] {kind (string), count (int), episodes (int), unit (string)}, planTotals[] {kind (string), action (string), count (int)}, episodes[] {episodeId (string), projectId (string), cutId (opcional, string), declaredSha256 (string), declaredKind (string), causes[] (string), work[] {kind (string), count (int), unit (string), detail (string)}}, blockedNodes[] {episodeId (string), nodeId (string), kind (string), action (string), reason (string), detail (string)}}"
+      ],
+      "errors": [
+        "expect_sha_required",
+        "stale_revision",
+        "intent_conflict",
+        "invalid_operation",
+        "series_not_found",
+        "series_incompatible_version",
+        "rejected"
+      ],
+      "example": "director_series_update_propose {\"series_id\":\"fabric-demo\",\"resource_id\":\"toma-fabric\",\"replacement_path\":\"corregidas/toma-fabric.mp4\",\"intent_key\":\"fabric-corregida-1\",\"expect_sha\":\"\u003crevisionSha\u003e\",\"save\":true}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director series update-propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_series_update_propose"
+        }
+      ]
+    },
+    {
+      "id": "director.toolplan_read",
+      "description": "Lee el plan de herramientas con el MISMO inventario que la CLI tools (IKF-431/441): una herramienta por id o el inventario completo con id vacío (ffmpeg/ffprobe y perfiles de navegador browser-test/web-browser), con estado, versiones esperada/observada, licencia, gestor responsable, tamaños declarados y operaciones desbloqueadas (resolución IKF-429/430). Solo lectura: jamás crea la raíz privada, jamás descarga ni instala; preparar es propuesta del propietario (director.toolprep_propose) ejecutada, si acaso, por la CLI tools con autorización explícita.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "id (opcional: tool id del inventario tools o perfil de navegador; vacío = inventario completo)"
+      ],
+      "outputs": [
+        "plans[] {id,displayName,kind,state,expectedVersion,observedVersion,platform,license,provenance,manager,downloadBytes,diskBytes,components[],operationsUnlocked[],externalSelection?}"
+      ],
+      "errors": [
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_toolplan_read {\"id\":\"web-browser\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent toolplan"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_toolplan_read"
+        }
+      ]
+    },
+    {
+      "id": "director.toolprep_propose",
+      "description": "Propone la preparación de UNA herramienta o perfil SIN instalar nada (IKF-441): pasos declarados con su actor (siempre el propietario: selección externa o instalador del proveedor del lock), estado observado y remedio, reutilizando el inventario y el plan de tools (IKF-431..433). Ninguna receta ni propuesta instala por sí sola: sin autoridad la instalación se deniega; el propietario prepara con la CLI tools (tools install/update con --yes explícito) y el agente solo puede releer el plan tras la preparación.",
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": false,
+      "inputs": [
+        "id (obligatorio: tool id del inventario tools o perfil de navegador)"
+      ],
+      "outputs": [
+        "id",
+        "displayName",
+        "state",
+        "steps[] {action, actor}",
+        "requiresOwner (bool, siempre true)",
+        "install (denied_without_owner_authority)",
+        "remedy (opcional)",
+        "notice"
+      ],
+      "errors": [
+        "invalid_operation",
+        "rejected"
+      ],
+      "example": "director_toolprep_propose {\"id\":\"browser-test\"}",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "director agent toolprep-propose"
+        },
+        {
+          "transport": "mcp",
+          "name": "director_toolprep_propose"
+        }
+      ]
+    },
+    {
+      "id": "discovery.read",
+      "description": "Proyección versionada de capacidades, operaciones de transporte, este catálogo semántico y las autorizaciones por operación, rol y transporte (IKF-401; misma autoridad en CLI, MCP y GET /api/status). Solo lectura: no instala ni arranca nada.",
+      "effect": "read",
+      "permission": "agent",
+      "requiresExpectSha": false,
+      "idempotent": true,
+      "cancellable": true,
+      "inputs": [
+        "section (opcional, MCP: destacar en texto)"
+      ],
+      "outputs": [
+        "capabilities",
+        "operations",
+        "semanticOperations",
+        "authorizations"
+      ],
+      "errors": [
+        "rejected"
+      ],
+      "example": "ikasforge discover --json",
+      "bindings": [
+        {
+          "transport": "cli",
+          "name": "discover"
+        },
+        {
+          "transport": "mcp",
+          "name": "discover"
+        },
+        {
+          "transport": "http",
+          "name": "/api/status",
+          "method": "GET"
+        }
+      ]
+    }
+  ],
+  "authorizations": [
+    {
+      "operation": "author.lesson_propose",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "acp",
+        "cli"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "author.lesson_validate",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "author.preview_open",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "http",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "author.proposals_read",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "http"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "codemode.execute",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "codemode.status",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.discover",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.inspect",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.montage_preview",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "director.narrate_batch",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.proposal_read",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.propose",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "director.propose_longscreen",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.propose_webcapture",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_cards_render",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_delivery_plan",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_delivery_verify",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_impact",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_inspect",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_pilot_inspect",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_pilot_plan",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_pilot_render",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "director.series_pilot_verify",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_proposal_read",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_propose",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "director.series_rebuild_plan",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.series_update_propose",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent",
+      "requiresExpectSha": true
+    },
+    {
+      "operation": "director.toolplan_read",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    },
+    {
+      "operation": "director.toolprep_propose",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "mcp"
+      ],
+      "effect": "propose",
+      "permission": "agent"
+    },
+    {
+      "operation": "discovery.read",
+      "role": "agent",
+      "proposable": true,
+      "restriction": "none",
+      "allowedSurfaces": [
+        "cli",
+        "http",
+        "mcp"
+      ],
+      "effect": "read",
+      "permission": "agent"
+    }
+  ]
+}

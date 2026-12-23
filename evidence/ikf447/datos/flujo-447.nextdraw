@@ -1,0 +1,366 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "nextdraw",
+  "elements": [
+    {
+      "angle": 0.0,
+      "backgroundColor": "#e1edfc",
+      "boundElements": [
+        {
+          "id": "ejecuta",
+          "type": "arrow"
+        }
+      ],
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "key": "cambio",
+          "sourceRef": "entrega-01"
+        }
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 80.0,
+      "id": "cambio",
+      "index": "a0",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "roughness": 0,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 11,
+      "strokeColor": "#193347",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "rectangle",
+      "version": 2,
+      "width": 120.0,
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "#ffecb3",
+      "boundElements": [
+        {
+          "id": "ejecuta",
+          "type": "arrow"
+        },
+        {
+          "id": "acepta",
+          "type": "arrow"
+        },
+        {
+          "id": "rechaza",
+          "type": "arrow"
+        }
+      ],
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "key": "pruebas",
+          "sourceRef": "entrega-01"
+        }
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 80.0,
+      "id": "pruebas",
+      "index": "a1",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "roughness": 0,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 12,
+      "strokeColor": "#193347",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "diamond",
+      "version": 2,
+      "width": 120.0,
+      "x": 285.0,
+      "y": 0.0
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "#c8f1db",
+      "boundElements": [
+        {
+          "id": "acepta",
+          "type": "arrow"
+        }
+      ],
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "key": "entrega",
+          "sourceRef": "entrega-01"
+        }
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 80.0,
+      "id": "entrega",
+      "index": "a2",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "roughness": 0,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 13,
+      "strokeColor": "#193347",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "rectangle",
+      "version": 2,
+      "width": 120.0,
+      "x": 570.0,
+      "y": 0.0
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "#ffdacf",
+      "boundElements": [
+        {
+          "id": "rechaza",
+          "type": "arrow"
+        }
+      ],
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "key": "fallos",
+          "sourceRef": "entrega-01"
+        }
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 80.0,
+      "id": "fallos",
+      "index": "a3",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "roughness": 0,
+      "roundness": {
+        "type": 3
+      },
+      "seed": 14,
+      "strokeColor": "#193347",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "rectangle",
+      "version": 2,
+      "width": 120.0,
+      "x": 285.0,
+      "y": 180.0
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "transparent",
+      "boundElements": null,
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "sourceRef": "entrega-01"
+        }
+      },
+      "elbowed": false,
+      "endArrowhead": "arrow",
+      "endBinding": {
+        "elementId": "pruebas",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 0.0,
+      "id": "ejecuta",
+      "index": "a4",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          285.0,
+          0.0
+        ]
+      ],
+      "roughness": 1,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 21,
+      "startArrowhead": null,
+      "startBinding": {
+        "elementId": "cambio",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "arrow",
+      "version": 4,
+      "width": 285.0,
+      "x": 60.012,
+      "y": 40.007999999999996
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "transparent",
+      "boundElements": null,
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "sourceRef": "entrega-01"
+        }
+      },
+      "elbowed": false,
+      "endArrowhead": "arrow",
+      "endBinding": {
+        "elementId": "entrega",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 0.0,
+      "id": "acepta",
+      "index": "a5",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          284.99999999999994,
+          0.0
+        ]
+      ],
+      "roughness": 1,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 22,
+      "startArrowhead": null,
+      "startBinding": {
+        "elementId": "pruebas",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "arrow",
+      "version": 4,
+      "width": 284.99999999999994,
+      "x": 345.012,
+      "y": 40.007999999999996
+    },
+    {
+      "angle": 0.0,
+      "backgroundColor": "transparent",
+      "boundElements": null,
+      "created": null,
+      "customData": {
+        "nextdrawSemantics": {
+          "sourceRef": "entrega-01"
+        }
+      },
+      "elbowed": false,
+      "endArrowhead": "arrow",
+      "endBinding": {
+        "elementId": "fallos",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "fillStyle": "solid",
+      "frameId": null,
+      "groupIds": [],
+      "height": 180.0,
+      "id": "rechaza",
+      "index": "a6",
+      "isDeleted": false,
+      "link": null,
+      "locked": false,
+      "opacity": 100,
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          180.0
+        ]
+      ],
+      "roughness": 1,
+      "roundness": {
+        "type": 2
+      },
+      "seed": 23,
+      "startArrowhead": null,
+      "startBinding": {
+        "elementId": "pruebas",
+        "fixedPoint": [
+          0.5001,
+          0.5001
+        ],
+        "mode": "inside"
+      },
+      "strokeColor": "#1e1e1e",
+      "strokeStyle": "solid",
+      "strokeWidth": 2.0,
+      "type": "arrow",
+      "version": 4,
+      "width": 0.0,
+      "x": 345.012,
+      "y": 40.007999999999996
+    }
+  ],
+  "appState": {},
+  "files": {}
+}

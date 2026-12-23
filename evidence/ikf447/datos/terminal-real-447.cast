@@ -1,0 +1,7 @@
+{"version": 2, "width": 72, "height": 12, "timestamp": 1798019341, "env": {"TERM": "xterm-256color", "SHELL": "/bin/sh"}, "markers": [[0.4, "inicio-447"]]}
+[0.603, "o", "\u001b[?2004h$ "]
+[1.255, "o", "echo PASO-1-antes\r\n\u001b[?2004l\rPASO-1-antes\r\n\u001b[?2004h$ "]
+[1.907, "o", "x=41\r\n\u001b[?2004l\r\u001b[?2004h$ "]
+[2.559, "o", "echo $((x+1))\r\n\u001b[?2004l\r42\r\n\u001b[?2004h$ "]
+[3.21, "o", "echo PASO-2-despues\r\n\u001b[?2004l\rPASO-2-despues\r\n\u001b[?2004h$ "]
+[3.511, "o", "exit\r\n\u001b[?2004l\rexit\r\n"]
