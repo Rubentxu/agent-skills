@@ -79,11 +79,11 @@ smoke Podman de Code Mode, GUI Wails/VS Code, suite completa del producto.
 Rama `ikf-457`, base `22da1a5`, sin push. Mensajes convencionales
 ≤100 caracteres:
 
-- `docs(ikf457): rutas, errores tipados y D1-D12 en la skill canónica`
+- `c0dd9ba` `docs(ikf457): rutas, errores tipados y D1-D12 en la skill canónica`
   (cambios en la skill)
-- `test(ikf457): evidencia y evaluación con agente fresco`
+- `9fd1464` `test(ikf457): evidencia y evaluación con agente fresco`
   (esta evidencia, sin los hashes finales)
-- el commit que añade los hashes de los dos anteriores (ver abajo).
+- el commit que añade estos hashes (`docs(ikf457): hashes de commits de la entrega en el resumen`).
 
 ## Límites honestos
 
