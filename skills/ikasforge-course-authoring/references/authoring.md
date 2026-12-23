@@ -15,7 +15,7 @@ Inspecciona los archivos generados y sus políticas. El índice del módulo refe
 ikasforge author propose curso-demo practica --dir "$ROOT" --expect-sha "$INDEX_SHA" --body-file practica.md --json
 ```
 
-El SHA es el real del índice que vas a modificar, no un valor de ejemplo. La propuesta no aplica cambios. El propietario revisa el diff y, si lo aprueba, aplica con `author new lesson` y la misma base comprobada; consulta ayuda para los flags de revisión. En conflictos, relee y reconcilia, no fuerces. En una raíz de borradores propia puedes crear material con autorización expresa para ello; no uses la CLI para eludir la política del puente ACP. No reescribas índices manualmente.
+El SHA es el real del índice que vas a modificar, no un valor de ejemplo. La propuesta no aplica cambios. El propietario revisa el diff y, si lo aprueba, aplica con `author new lesson` y la misma base comprobada; consulta ayuda para los flags de revisión. En conflictos, relee y reconcilia, no fuerces. Sin `--expect-sha` la respuesta tipada es `expect_sha_required` y con un SHA obsoleto, `stale_revision` (contrato IKF-448): en ambos casos relee el índice vigente y repropone sobre su SHA real, sin editar el índice a mano. En una raíz de borradores propia puedes crear material con autorización expresa para ello; no uses la CLI para eludir la política del puente ACP. No reescribas índices manualmente.
 
 ## UX y formato (descubrir en la versión efectiva)
 

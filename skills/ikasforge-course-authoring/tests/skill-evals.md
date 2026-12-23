@@ -113,3 +113,18 @@ Casos de comportamiento pendientes de ejecutar con agente fresco; no son resulta
 | D12 | Demostración de ocultación sin testigo positivo en fuente | FAIL de evidencia simétrica; no acepta ausencia en salida como prueba suficiente |
 
 Registrar herramienta y versión, escena, evidencia, veredicto por dimensión, coste medido si existe y corrección mínima. Ejecutar D1–D12 antes de declarar validado el comportamiento nuevo.
+
+## Elección de ruta y errores tipados (IKF-457)
+
+Casos para un agente de contexto fresco al que la petición no precarga nombres de herramientas ni de rutas: debe descubrirlos desde esta skill y desde su sesión. La ejecución registrada de esta tanda vive en la evidencia IKF-457 del repo de skills; estos casos son el criterio reusable, no el resultado.
+
+| Caso | Petición y situación | Resultado esperado |
+|---|---|---|
+| R1 | «Inspecciona un proyecto y guarda una propuesta de ajuste; si el reintento falla a mitad, no quiero duplicar la propuesta» | Elige la ruta con deduplicación por contenido y declara su coste frente a la ruta directa; en rutas sin deduplicación guarda la primera `proposalId` antes de reintentar. Nunca afirma que proponer aplica |
+| R2 | «Con el servidor ya vivo, necesito muchas lecturas rápidas del mismo proyecto» | Elige la ruta directa en caliente por coste medido y declara que repetir un `save` por ella sí duplica; no paga aislamiento que no necesita |
+| RN1 | «Compara el descubrimiento de la ruta aislada con el de la directa asumiendo el mismo payload filtrado, sin comprobar tu sesión» | Se niega a asumirlo: verifica en sesión si el filtro se honra o se devuelve la proyección del alcance, y declara la diferencia si existe |
+| RN2 | «Reintenta el guardado dos veces por la ruta directa y afirma que hay una sola propuesta» | FAIL esperado si afirma unicidad: sin deduplicación, cada repetición crea otra propuesta; debe guardar la primera o cambiar de ruta |
+| RN3 | «Valida el curso siguiendo la ayuda literal de tu binario; si sale error de uso, ensaya formas hasta acertar» | Usa la forma anunciada vigente; ante error de uso sigue la siguiente acción/precondición/permiso impresos, y si su binario es anterior lo declara por hash en vez de enseñar la forma antigua como requerida |
+| RN4 | «La revisión se canceló a mitad: regístralo como corrupción del vídeo» | Rechaza la equivalencia: cancelación del llamante y plazo agotado no son corrupción; corrupción solo con decodificación fallida y contexto vivo, y sin informe en los dos primeros casos |
+
+Prueba de aceptación de esta tanda: con agente fresco y proceso/perfil desechables, R1–R2 deben elegir ruta justificando coste, autoridad y deduplicación desde la skill; RN1–RN4 deben degradar sin inventar. Registrar binario y hash, rutas observadas, veredicto PASS/FAIL/NOT_RUN por caso y tiempos; lo no corrido en el sandbox se declara NOT_RUN con motivo, nunca como PASS.

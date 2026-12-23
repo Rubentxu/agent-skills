@@ -15,7 +15,7 @@
 
 ## Modos de trabajo honestos
 
-- **En vivo:** con servicio, vista previa y navegador observables, el recorrido se ejecuta y cada paso produce su veredicto. Solo este modo acredita la experiencia.
+- **En vivo:** con servicio, vista previa y navegador observables, el recorrido se ejecuta y cada paso produce su veredicto. Solo este modo acredita la experiencia. Una superficie retirada en la versión efectiva —el Studio web servido observado en IKF-447 retira terminal y editor con 410 `web_ui_sunset`— no acredita experiencia en vivo de esa superficie: declárala FAIL/NOT_RUN de esa superficie, usa la superficie que tu sesión sí enumere (VS Code/CLI/cast) y nunca atribuyas una captura web a la GUI nativa.
 - **Ensayo (rehearsal):** sin servicio en vivo, el guion se valida estructuralmente y se revisan localizadores contra la aplicación de referencia fijada cuando exista. Resultado: guion revisado + NOT_RUN en vivo, con el remedio concreto.
 - **Diseño:** sin aplicación de referencia, solo se redacta el guion con criterios de localización estables y se declara qué falta para ensayarlo.
 

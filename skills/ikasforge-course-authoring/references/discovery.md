@@ -19,6 +19,8 @@ ikasforge doctor --json
 
 Confirma antes de usar cada subcomando: la salida de `discover` y las ayudas son la lista blanca. Un comando presente en otra versión o en la documentación de desarrollo no está habilitado en este binario hasta observarlo aquí.
 
+Atribución del binario efectivo: un build desde el árbol puede declarar `commit: "unknown"` en `--version --json` (hallazgo H-447-06, reproducido en IKF-457) y dos binarios con aspecto parecido pueden obedecer contratos distintos —en IKF-457, el `ikasforge` del `PATH` (0.8.0-dev) rechazaba la forma anunciada de `validate` que el binario compilado del fuente actual sí acepta—. Atribuye cada evidencia al binario real con la revisión externa (`git rev-parse HEAD` del árbol compilado, si aplica) y el `sha256sum` del ejecutable usado, no solo con la cadena de versión autorreportada.
+
 ## Cómo leer una capacidad
 
 Cada capacidad declara su estado efectivo por capas, y las capas no se sustituyen entre sí:
@@ -56,11 +58,24 @@ Si un hecho falta, la lente correspondiente no desaparece: cambia de modo. Dise�
 
 Para [Director](director.md) los hechos que cambian la decisión por escena son tres y se leen de esta misma sesión, nunca de memoria: la huella que `director create` guardó y su reverificación con `director inspect` —solo `ok` autoriza reutilizar la toma—, el estado de OBS (`obs/studio` y `director obs status`), y el diagnóstico de ffmpeg/ffprobe de `director doctor`. Una toma con huella discordante no se «repara» reetiquetándola: se declara no válida y el gesto queda pendiente con su remedio.
 
+## Elección de ruta: MCP directo, CLI/SDK y Code Mode por coste y autoridad
+
+Las cuatro rutas comparten el catálogo como autoridad, pero no cuestan igual, no sirven el mismo conjunto en cada transporte y no reintentan igual. Elige por hechos de tu sesión —servidor vivo, bindings enumerados, necesidad de aislamiento o de reintento sin duplicar— y mide en tu entorno; las cifras siguientes son las medianas del lote dependiente *inspect→propose* del benchmark IKF-447 (3 reps, misma revisión `0237c8e1`, fixture de 100 fotogramas), una referencia de orden, no una certificación:
+
+| Ruta | Cuándo elegirla | Coste medido (IKF-447) | Autoridad y reintento |
+|---|---|---|---|
+| MCP directo | Servidor MCP vivo y llamadas repetidas o en caliente | Lote 0,0024 s; consulta simple caliente ~0,001 s | Mismo catálogo; `director.propose` **no** deduplica: repetir un `save` crea otra `prp-*` |
+| SDK generado | Código cliente tipado ya existente sobre un transporte inyectado | Lote 0,0033 s sobre MCP | Sin transporte propio: exige un `invokeFn` real y hereda MCP, incluida la no deduplicación. Método presente en el SDK ≠ operación servida en todo transporte (IKF-448, H1) |
+| CLI | Sin servidor que la opere, binding solo CLI, o canal humano/propietario | Lote 0,0358 s (arranque de proceso por operación) | Vista completa sin servidor; `director.propose` **no** deduplica al repetir |
+| Code Mode | Aislamiento de sesión, lote con lógica condicional dentro, o reintento seguro que no duplique | Lote 0,4350 s (1 ronda del harness, 2 llamadas internas) | Alcance del token de la sesión, con revocación y presupuesto tipados; el broker **sí** deduplica un `save` repetido por contenido (misma `prp-*`, `deduplicated=true`). Se paga ~180× frente a MCP en caliente a cambio de aislamiento y reintento seguro, no de velocidad |
+
+Reglas que no dependen de la cifra: (1) ninguna ruta de agente aplica ni aprueba —proponer nunca es aplicar, y las operaciones de propietario llegan `reserved_to_person` también por Code Mode—; (2) guarda la primera `proposalId` antes de reintentar un `save` por CLI/MCP/SDK, porque repetir crea otra propuesta (asimetría declarada en el catálogo y la guía de recetas desde IKF-450; excepción declarada: `director.series_update_propose` sí deduplica por clave de intención en todas las vías); (3) anunciada o presente en el SDK no significa servida en tu transporte: verifica el binding enumerado en esa vía, y si responde no servida usa la vía que la sirve o declara NOT_RUN (ver la recuperación tipada en [Ensayo](validation.md)); (4) en descubrimiento por el broker no asumas payload idéntico entre vías sin observarlo: en IKF-447 la vía *invoke* ignoraba el filtro `q` y devolvía la proyección del alcance del token (H-447-07), y desde IKF-450 *invoke* honra la `q` declarada en el catálogo —comprueba en tu sesión qué conjunto devuelve antes de comparar—; (5) para recuperarte de CAS, revocación, presupuesto o revisión cancelada/plazo/corrupta usa la [referencia compacta de Ensayo](validation.md), no reintentos a ciegas.
+
 ## MCP, sin confusión de autoridades
 
 Si MCP está disponible, utiliza el listado real de herramientas y sus esquemas de esta sesión; la lista cambia entre versiones, así que no la des por fija. `discover` por MCP, cuando existe, es la misma autoridad que la CLI. Una herramienta de propuesta no es una de escritura: la propuesta del agente nunca aplica cambios, y las herramientas que sí escriben no se invocan para aplicar propuestas ni para retirar borradores. Los permisos, la raíz y la lista de herramientas se configuran al iniciar el servidor; no amplíes el alcance por inferencia y pide autorización antes de iniciar o configurar un servidor nuevo para el propietario.
 
-CLI, MCP y API son tres accesos al mismo producto, no tres fuentes de verdad. Si discrepan, manda la salida observada en esta sesión y se declara la discrepancia.
+CLI, MCP, API, SDK y Code Mode son accesos al mismo producto, no tres fuentes de verdad: comparten catálogo, pero su conjunto servido, su coste y su deduplicación difieren por transporte (sección anterior). Si discrepan, manda la salida observada en esta sesión y se declara la discrepancia.
 
 ## Qué no hacer desde esta lente
 

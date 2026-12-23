@@ -4,17 +4,42 @@
 
 No conviertas el proceso en una batería fija. Decide según el cambio y su riesgo; reutiliza evidencia vigente. Registra versión del Core, revisión de contenido y tecnología, entorno, comandos, resultado y límites.
 
+**Etiquetas D1–D12 (origen declarado).** La numeración D1–D12 no venía etiquetada en esta skill: la introdujo el benchmark IKF-447 (hallazgo H-447-01) y esta revisión la adopta como referencia común, sin fingir otro origen. D1 es [Descubrimiento](discovery.md); D2–D10 son las dimensiones de esta lente en su orden; D11 y D12 son las producciones de terminal real grabada y de workflow/diagrama progresivo. No confundirlas con los casos de regresión audiovisual D1–D12 de IKF-406 en [skill-evals.md](../tests/skill-evals.md), que miden otra cosa.
+
 | Dimensión | Evidencia mínima |
 |---|---|
-| Estructura | `ikasforge author validate <id> --dir <raíz> --json` o `ikasforge validate <dir> --json`; salida y código |
-| Fidelidad | API y ejemplos contrastados con versión/revisión; ejecutar ejemplos representativos cuando sea posible |
-| Práctica | Sandbox autorizado: estado inicial incorrecto produce FAIL con pista, respuesta correcta produce PASS; error de entorno separado |
-| Experiencia | Vista previa o VS Code: código visible, navegación, editor/terminal y acciones comprensibles; UI real si se afirma UI real |
-| No regresión | Hash/diff de lecciones previas no afectadas, revisar solo contratos y rutas modificados |
-| Preparación | Plan sin efectos de la versión efectiva, si existe: dependencia presente, ausente o con remedio, sin descargar ni arrancar nada |
-| Transporte | Paquete, identidad y digest; importación en perfil desechable y lectura |
-| Publicación | Índice/artefactos HTTPS desde consumidor sin credenciales e instalación real |
-| Jerga no presentada | Pasada local sobre el texto antes de sintetizar: avisos con término, capítulo, segmento y sugerencia; ver [comprobación «jerga no presentada»](#comprobación-jerga-no-presentada) |
+| Descubrimiento (D1) | Hechos de [descubrimiento](discovery.md) en esta sesión: versión y hash del binario, capacidades y bindings por transporte; sin hechos, modo diseño y NOT_RUN |
+| Estructura (D2) | `ikasforge author validate <id> --dir <raíz> --json` o `ikasforge validate <dir> --json`; salida y código |
+| Fidelidad (D3) | API y ejemplos contrastados con versión/revisión; ejecutar ejemplos representativos cuando sea posible |
+| Práctica (D4) | Sandbox autorizado: estado inicial incorrecto produce FAIL con pista, respuesta correcta produce PASS; error de entorno separado. En notebook lee el `status`/`evalue` por celda, nunca solo el rc del proceso: una celda en `status:error` puede cerrar con rc 0 (IKF-447, H-447-05) |
+| Experiencia (D5) | Vista previa o VS Code: código visible, navegación, editor/terminal y acciones comprensibles; UI real si se afirma UI real. Una superficie retirada (p. ej. el 410 `web_ui_sunset` del Studio web observado en IKF-447) es FAIL de esa superficie, nunca experiencia acreditada ni evidencia de otra superficie |
+| No regresión (D6) | Hash/diff de lecciones previas no afectadas, revisar solo contratos y rutas modificados |
+| Preparación (D7) | Plan sin efectos de la versión efectiva, si existe: dependencia presente, ausente o con remedio, sin descargar ni arrancar nada |
+| Transporte (D8) | Paquete, identidad y digest; importación en perfil desechable y lectura |
+| Publicación (D9) | Índice/artefactos HTTPS desde consumidor sin credenciales e instalación real; sin destino autorizado, NOT_RUN |
+| Jerga no presentada (D10) | Pasada local sobre el texto antes de sintetizar: avisos con término, capítulo, segmento y sugerencia; ver [comprobación «jerga no presentada»](#comprobación-jerga-no-presentada) |
+| Terminal real grabada (D11) | Sesión real grabada (asciicast/PTY) importada e inspeccionada en al menos tres instantes —inicio, cuerpo y resultado—, nunca solo la cola ni una tarjeta estática (IKF-406 aplicado en IKF-447) |
+| Workflow gráfico y diagrama progresivo (D12) | Captura real de la superficie objetivo con acción, control y cambio de estado; diagrama progresivo con etapas verificadas. Sin superficie abierta, NOT_RUN con motivo, sin atribuir una captura a otra GUI |
+
+La forma anunciada de `validate` es el contrato vigente desde IKF-449: `ikasforge validate <dir> --json` se acepta tal cual (las formas legadas `-json <dir>` se conservan por compatibilidad, no como redescubrimiento obligado). Si tu binario responde un error de uso (rc=2), ese error ya trae siguiente acción, precondición y permiso (`agent`/`read`, solo lectura): sigue lo impreso en esa sesión en vez de ensayar formas a ciegas, y si tu binario es anterior al arreglo decláralo por su hash (ver [Descubrimiento](discovery.md)) en lugar de enseñar la forma antigua como vigente.
+
+## Recuperación ante errores tipados (referencia compacta)
+
+Los nombres siguientes son los observados en las revisiones IKF-448/451; si tu sesión emite otros, manda tu sesión y declara la discrepancia. Nunca conviertas un error tipado en un PASS ni en un reintento a ciegas:
+
+| Error observado | Lectura | Recuperación |
+|---|---|---|
+| `expect_sha_required` (CAS ausente) | Falta la revisión base observada; nada se guardó | Inspecciona, toma el `revisionSha`/SHA vigente de esa salida y repropone con él |
+| `stale_revision` (CAS obsoleto, p. ej. 409) | La huella ya no es la vigente; nada se aplicó | Relee la revisión actual y repropone sobre ella; no fuerces la huella humana ni edites índices a mano |
+| `reserved_to_person` / 403 `operation_not_allowed` | Operación de propietario pedida como agente | Derívala al canal humano (CLI/propietario); el agente propone, la persona aplica |
+| 501 `unsupported_operation` en una vía pese a estar anunciada o en el SDK | Anunciada ≠ servida en ese transporte (IKF-448, H1: solo binding CLI) | Usa la vía que sí la sirve en tu `discover`, o declara NOT_RUN de esa vía con el motivo; no afirmes soporte por el método del SDK |
+| `proposal_not_authorized` (ajena) / propuesta inexistente indistinguible | Sin vínculo raíz+proyecto, o no existe | Verifica raíz y proyecto de la sesión; no enumeres propuestas ajenas |
+| 403 `broker_denied` tras revocar / 401 `unauthorized` con token falso | Sesión muerta o credencial inválida; revocada ni valida el lote | Inicia sesión nueva solo con autorización; no reutilices el token revocado |
+| 429 `budget_exceeded` | Presupuesto de ejecución agotado, con el límite en el detalle | Reduce el lote o espera nueva sesión autorizada; no trocees para evadir el límite |
+| Revisión cancelada por el llamante (`ErrReviewCancelled`) | Contexto cancelado: sin informe y sin hallazgo de corrupción | Relanza solo con contexto vivo y registrándolo como cancelación, nunca como defecto del artefacto |
+| Revisión con plazo agotado (`ErrReviewTimeout`) | Plazo del llamante vencido: sin informe, distinto de cancelada y de corrupta | Amplía el plazo solo si el contrato lo permite y repite la revisión completa |
+| Corrupción de decodificación (hallazgo bloqueo) | La decodificación falló con el contexto vivo | Trata el artefacto como corrupto: rehace la fuente/toma; no lo confundas con cancelación ni plazo (IKF-451) |
+| Ejecución en `running` (estado desconocido) / replay de clave | Reejecutar duplicaría el efecto | Conserva la reserva hasta conocer el estado terminal; misma clave e identidad = mismo resultado sin reejecutar. Misma clave con otro script: error tipado de mismatch, sin ejecutar |
 
 Registra cada dimensión como PASS (evidencia observada), FAIL (defecto reproducido), NOT_RUN (sin ejecución o sin infraestructura) o N/A (justificado). Un draft, mock, fixture, validador o importación no acreditan un laboratorio real. Un error de entorno no es un fallo del alumno.
 
