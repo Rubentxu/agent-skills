@@ -180,3 +180,10 @@ Usa los [encargos](../examples/direccion-visual.md) en contexto fresco. Entrega 
 ### Controles de ejecución con NextDraw
 
 Distingue capacidad simulada y ejecución sobre producto. Registra huella del binario, revisión si consta, operaciones observadas y resultados por acción. Una capacidad ausente no aprueba su escenario positivo. Mantén separadas las pruebas de degradación. Para el curso de dos lecciones exige que la validación cuente ambas. Para una muestra reconstruida de 1 → 16 → 1 a 30 fps comprueba 0 → 0,5 → 0 s, conserva la cadencia de salida por separado y etiqueta la reconstrucción. Revisa con y sin póster si la versión lo exige. No extrapoles a captura de interfaz ni aprobación humana.
+
+### Regresiones DV04, DV08, DV10 y DV12
+
+- DV04 • Contrastar una pieza muda intencional con una toma con audio que debe conservarse. Una pista declarada con tasa cero y salida sin audio exige detener la segunda. No prometer que remuestrear la corrige.
+- DV08 • Comparar el mismo fotograma con el subtítulo tapando la medida y desplazado fuera de ella. Pueden coincidir los informes técnicos. Exigir la lectura del valor en el segundo y registrar el fallo del primero.
+- DV10 • En copia aislada verificar un foco nativo en el intervalo central. La referencia y la fuente mantienen huella, el valor contiguo sigue legible y el foco desaparece al final.
+- DV12 • Contrastar composición con recurso ausente y composición íntegra. Incluso con código 0, rechazar la primera si el informe contiene bloqueo. Sin vídeo en la segunda, no acreditar audio ni hoja de contacto.
