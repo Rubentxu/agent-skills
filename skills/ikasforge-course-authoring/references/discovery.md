@@ -8,7 +8,7 @@ Esta lente es la puerta de entrada. Observa sin efectos y deja por escrito los h
 2. La herramienta MCP `discover`, cuando el servidor MCP efectivo la ofrece, y `GET /api/status` del Studio cuando hay un servidor vivo, proyectan la misma autoridad. Un transporte no enumerado en ese proceso se declara not-run explícito, nunca como ausencia del producto.
 3. Si el binario no anuncia `discover` — ocurre en builds anteriores a su incorporación —, la autoridad pasa a ser `ikasforge --version --json` más las ayudas observadas (`--help`, `author help` y la ayuda de cada subcomando que se vaya a usar). En ese caso `discover` queda NOT_RUN y ninguna capacidad se da por anunciada sin haberla visto en una ayuda o en una ejecución real.
 
-Sin binario en el `PATH`, no hay hechos de Core: la salida es el diseño o el borrador y NOT_RUN para todo lo dependiente, más el comando público de instalación para que el propietario decida. No instales nada sin consentimiento y no leas rutas privadas del host para suplir la observación.
+Comprueba la ruta explícita facilitada si existe. Sin CLI accesible, conserva el trabajo posible en Studio o con el material proporcionado. Si se necesita el Core ofrece la [descarga oficial](https://rubentxu.github.io/pipelinek-academy/ikasforge/) sin instalar. Verifica qué incluye la distribución. Una compilación de Core puede carecer de Director.
 
 ```bash
 ikasforge --version --json
@@ -52,13 +52,13 @@ La intención de la petición propone una ruta; los hechos deciden el modo. Ejem
 | Validador del binario efectivo sobre el artefacto real | [Ensayo](validation.md) estructural; la práctica exige además sandbox autorizado |
 | Comandos de paquete, catálogo o bundle enumerados | [Distribución](distribution.md); la publicación sigue exigiendo aprobación explícita |
 | Revisión nueva o feedback enumerable contra lecciones concretas | [Evolución](maintenance.md) |
-| Subcomandos `director` enumerados (`create`/`inspect`/`plan`/`export`) y `director doctor` sin ausencias bloqueantes | [Director](director.md) en ejecución para montaje y exportación; sin `export` enumerado, ficha y plan en diseño |
+| Operación de Director disponible y autorizada en la superficie efectiva | [Director](director.md) por operación. Sin exportación conserva inspección, plan o vista previa comprobables y marca solo la exportación solicitada como NOT_RUN |
 | `obs/studio` no disponible o `director obs status` sin servidor | [Director](director.md) sin captura nueva: reutiliza solo tomas con huella verificada por `inspect` y deja el gesto pendiente con su remedio; OBS ausente nunca bloquea lo demás |
 | ffmpeg/ffprobe declarados ausentes o incompatibles por `director doctor` | [Director](director.md) degradado: `inspect`/`plan` accesibles, exportación NOT_RUN con el remedio; sin herramienta no hay MP4 que afirmar |
 
 Si un hecho falta, la lente correspondiente no desaparece: cambia de modo. Diseña, prepara el borrador o la propuesta y devuelve NOT_RUN con el remedio concreto — qué instalar, qué autorizar o qué arrancar — sin ejecutarlo por cuenta propia. La ausencia de Core, de Nix, de Playwright o de clúster nunca se rellena inventando flags, servicios, puertos ni API de terceros.
 
-Para [Director](director.md) los hechos que cambian la decisión por escena son tres y se leen de esta misma sesión, nunca de memoria: la huella que `director create` guardó y su reverificación con `director inspect` —solo `ok` autoriza reutilizar la toma—, el estado de OBS (`obs/studio` y `director obs status`), y el diagnóstico de ffmpeg/ffprobe de `director doctor`. Una toma con huella discordante no se «repara» reetiquetándola: se declara no válida y el gesto queda pendiente con su remedio.
+Para [Director](director.md) tres ejemplos de hechos que cambian la decisión por escena varían según la operación y se leen de esta misma sesión, nunca de memoria: la huella que `director create` guardó y su reverificación con `director inspect` —solo `ok` autoriza reutilizar la toma—, el estado de OBS (`obs/studio` y `director obs status`), y el diagnóstico de ffmpeg/ffprobe de `director doctor`. Una toma con huella discordante no se «repara» reetiquetándola: se declara no válida y el gesto queda pendiente con su remedio.
 
 ## Elección de ruta: MCP directo, CLI/SDK y Code Mode por coste y autoridad
 

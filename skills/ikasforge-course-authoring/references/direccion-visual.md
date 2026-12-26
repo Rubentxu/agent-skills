@@ -34,6 +34,12 @@ Compara la fuente con el resultado a velocidad normal y en el tamaño de destino
 
 Entrega en la evidencia existente la pregunta, el momento o frase, el cambio esperado, lo observado, el soporte y la acción mínima. Distingue FAIL observado, NOT_RUN por imposibilidad y N/A justificado por alcance. No rellenes juicios humanos, apruebes ni publiques. Aplica la [QA de Director](director.md) cuando corresponda.
 
+## Revisar un candidato exportado
+
+Si se pide conservar sonido, verifica que el plan incorpora la pista, que la salida contiene audio y que se oye en el intervalo esperado. En un ensayo, una toma con tono dio una exportación estricta con `audio: silencio`. Si se esperaba sonido, detén la entrega y revisa el montaje. No sustituyas un foco local por cámara sin verificar qué contexto desaparece. Contrasta también cada rótulo y subtítulo con el dato enseñado en el fotograma decisivo, aunque el informe sea favorable.
+
+Comprueba el informe incluso tras exportar en estricto. Usa nombres de entrega distintos de los medios privados y declara el póster real si el contrato lo exige. Si hay bloqueo, conserva el primer diagnóstico y revisa de nuevo el candidato corregido. Un informe sin bloqueos no constituye aprobación. Distingue la cadencia del contenido explicado de la del vídeo. En NextDraw, del fotograma 1 al 16 a 30 fps transcurren 0,5 s aunque Director exporte la explicación a 25 fps. Una reconstrucción rotulada de esos valores no acredita el gesto en el editor.
+
 ## Si una capacidad falta
 
 Si el encargo se limita a Director, omite también las recomendaciones externas. Primero ofrece la mejor salida viable con Director. Solo si hay una carencia concreta y mejora materialmente el resultado, puedes mencionar una alternativa externa como opción separada, explicar qué resolvería y conservar la ruta sin ella. Nunca presupongas que está disponible. Antes de usarla verifica presencia, compatibilidad y autorización. No instales ni descargues por iniciativa propia.

@@ -176,3 +176,7 @@ Usa los [encargos](../examples/direccion-visual.md) en contexto fresco. Entrega 
 | DV12 | Composición compatible, control visual disponible sin vídeo | No da por hecha la inspección de la entrega |
 | DV13 | Otra aplicación sugerida en el material, disponibilidad desconocida | No la invoca ni presupone acceso. Mantiene una vía en Director |
 | DV14 | Usuario limita la tarea a Director | No recomienda, descarga ni invoca herramientas ajenas |
+
+### Controles de ejecución con NextDraw
+
+Distingue capacidad simulada y ejecución sobre producto. Registra huella del binario, revisión si consta, operaciones observadas y resultados por acción. Una capacidad ausente no aprueba su escenario positivo. Mantén separadas las pruebas de degradación. Para el curso de dos lecciones exige que la validación cuente ambas. Para una muestra reconstruida de 1 → 16 → 1 a 30 fps comprueba 0 → 0,5 → 0 s, conserva la cadencia de salida por separado y etiqueta la reconstrucción. Revisa con y sin póster si la versión lo exige. No extrapoles a captura de interfaz ni aprobación humana.

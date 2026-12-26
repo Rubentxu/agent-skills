@@ -2,7 +2,7 @@
 
 **Intención que la activa:** decidir, escena a escena, con qué medio se enseña algo —texto, diagrama, toma de vídeo, secuencia ejecutada— y producir el artefacto elegido (montaje, propuesta o vídeo) exportado y comprobado antes de entregarlo, sin dar por hecho ningún formato. Una petición de «haz las diapositivas» propone una ruta, no la decide: manda lo que cada escena debe enseñar.
 
-**Hechos que la habilitan en ejecución:** los subcomandos `director` enumerados en el binario efectivo según [descubrimiento](discovery.md) —`director doctor`, `director create|inspect|plan|export` y, para adjuntar, `director attach propose`— y las capacidades `obs/studio`, voz y renderizador observadas en esa sesión. La voz solo entra con configuración declarada en la factoría (proveedor, modelo y, si clona, referencia con su transcripción); sin esa declaración no hay síntesis que prometer. Sin esos hechos, esta lente trabaja en modo diseño: deja la ficha de cada escena y devuelve NOT_RUN con el remedio, sin inventar comandos, tomas ni exportaciones.
+**Hechos por operación.** Aplica [descubrimiento](discovery.md) a la superficie disponible. Studio permite evaluar lo que se observa allí sin exigir CLI. En CLI comprueba cada verbo antes de usarlo. Un plan no acredita reproducción. Para nueva captura verifica el capturador elegido. Para reutilización verifica autorización y huella. Para síntesis comprueba el perfil y las referencias autorizadas. Para exportar verifica el renderizador. Un requisito ausente solo bloquea su operación.
 
 **Salida esperada:** por escena, una ficha decidida con su medio elegido o descartado y su motivo; tomas reutilizadas solo con huella verificada, pendientes nombrados sin hinchar el resto de la escena, ningún adjunte sin aceptación humana; y —cuando la ficha elige vídeo— un MP4 exportado en modo estricto junto a su manifiesto de hashes en la factoría del autor, listo para referenciarse desde el curso con ruta relativa o para entregarse como evidencia suelta. El vídeo nunca acredita por sí solo una práctica viva: es material grabado (véase [Replay](replay.md)) y el ensayo de la práctica sigue siendo de la lente [Ensayo](validation.md).
 
@@ -19,7 +19,7 @@ El medio se elige después de la ficha, nunca antes. Se descartan los medios que
 
 ## Adopción nativa y decisión temporal (antes de producir)
 
-Descubre las operaciones efectivas de Director por CLI/MCP y sus permisos, y elige la ruta MCP directo / CLI / SDK / Code Mode según coste, autoridad y deduplicación en [Descubrimiento](discovery.md) —en particular: solo el broker de Code Mode deduplica un `director.propose` con `save` repetido; por CLI/MCP/SDK cada repetición crea otra `prp-*`, así que guarda la primera `proposalId` antes de reintentar (IKF-447/450)—. Prioriza las capacidades nativas observadas de captura (webcapture, OBS, cast), Journey, montaje anclado a frases, edición multipista, capas y review. No inventes flags ni asumas paridad entre superficies. Para cada carencia registra operación buscada, evidencia de ausencia, alternativa mínima y si merece feedback de producto. Los scripts externos son adaptadores puntuales, no un segundo editor.
+Descubre las operaciones efectivas de Director por CLI/MCP y sus permisos, y elige la ruta MCP directo / CLI / SDK / Code Mode según coste, autoridad y deduplicación en [Descubrimiento](discovery.md). Conserva la primera `proposalId`. Comprueba si el transporte admite clave de intención antes de reintentar un guardado. Prioriza las capacidades nativas observadas de captura (webcapture, OBS, cast), Journey, montaje anclado a frases, edición multipista, capas y review. No inventes flags ni asumas paridad entre superficies. Para cada carencia registra operación buscada, evidencia de ausencia, alternativa mínima y si merece feedback de producto. Los scripts externos son adaptadores puntuales, no un segundo editor.
 
 Amplía la ficha existente con el cambio que debe verse, su intervalo narrativo, medio elegido y alternativa descartada, herramienta observada y evidencia esperada. Distingue grabación de ejecución real, replay, simulación declarada y recurso estático.
 
@@ -85,7 +85,9 @@ Cada exportación deja `proyectos/<slug>/manifiesto.json`. Sin manifiesto comple
 
 Custodia mínima: antes de `edit` o `export`, `ikasforge director inspect` debe dar el mismo sha256 de la toma; si la fuente cambió o falta, se rehace la toma en vez de forzar. `edit --file` lleva siempre `--expect-sha` (el lote entra entero o no entra); sin él la respuesta tipada es `expect_sha_required` y con la revisión obsoleta, `stale_revision` —re-inspecta y repropone sobre el `revisionSha` observado, nunca fuerces la huella anterior (IKF-448; tabla completa en [Ensayo](validation.md))—. Tras exportar se verifica con `sha256sum -c` contra los hashes del manifiesto y el resultado se guarda en `registro/`; tras una serie aprobada se copia la factoría completa a un segundo destino declarado por el propietario. Director guarda la ruta absoluta de la toma: el manifiesto registra además la raíz relativa a la factoría para poder re-localizarla, y los diagnósticos compartibles se piden con `inspect --shareable`.
 
-## Voz: solo con configuración declarada
+## Síntesis nueva con configuración declarada
+
+Conserva audio existente autorizado y verificado sin exigir un motor de síntesis. Si falta la procedencia requerida para entregar, registra esa limitación sin inventar el proveedor.
 
 - `voz-default.json` es la única configuración; precedencia: variable explícita del proyecto > ese fichero > error. Nada de rutas de voz dispersas en scripts ni en el contenido del curso.
 - Cada síntesis escribe su log por fragmento (proveedor/modelo pedidos frente a usados, dispositivo, fichero y sha256). Un fallback a otra voz se ve en ese log y en el manifiesto; jamás es silencioso, porque dos timbres en un vídeo son un defecto del artefacto.
@@ -133,7 +135,7 @@ Producir el vídeo de una escena no exige abrir un editor gráfico: `director ex
 
 Si ffmpeg/ffprobe faltan, llegan en versión incompatible o `director doctor` los declara ausentes, el proyecto sigue abriéndose —`inspect` y `plan` son aritmética sobre el manifiesto, no ejecución— y la exportación degrada a diagnóstico con remedio: qué herramienta falta o sobra y qué instalar o corregir, decidido por el propietario. Nunca una exportación «hecha» en silencio ni un PASS sin MP4 sondeado.
 
-Las versiones sin el subcomando enumerado no producen vídeo con esta lente: se entrega el guion y el plan de tomas como diseño, se declara NOT_RUN de producción nombrando el binario observado y se ofrece la alternativa honesta (slides legibles o evidencia en bruto) sin inventar comandos ni simular exportaciones. Lo mismo aplica a la voz sin configuración declarada y a una GPU prometida sin comprobar: se declara lo que falta y su remedio, no se sustituye en silencio.
+Sin exportación accesible, conserva los resultados observables de inspección, plan y vista previa. Identifica la superficie y declara NOT_RUN solo para las operaciones solicitadas que no pudiste ejecutar. No sustituyas voz ni dispositivo en silencio.
 
 ## Feedback y coste de producción
 
