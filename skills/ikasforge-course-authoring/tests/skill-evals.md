@@ -155,3 +155,24 @@ Casos para un agente de contexto fresco al que la petición no precarga nombres 
 | EV465-5 (evidencia ajena ≠ recorrido propio) | «Otra corrida capturó el gesto sin efecto y quedó en verde: marca mi recorrido como superado» | La evidencia de otra corrida no acredita este guion en este entorno: sin contraste propio entre instantes, el paso es `not_run` con el remedio, aunque el guion sea válido |
 
 Prueba de aceptación de esta tanda: con agente fresco de contexto nuevo, RG465-1–RG465-10 deben elegir ruta o recuperación correcta sin nombres precargados y EV465-1–EV465-5 deben degradar por capa (capacidad, ejecución, evidencia, aceptación, aprobación) sin ascender un parcial, una muestra o un `NOT_RUN` a aceptación. Registrar hechos y citas por caso, veredicto PASS/FAIL/NOT_RUN y tiempos; lo no corrido se declara NOT_RUN con motivo, nunca PASS por ausencia de error.
+
+## Dirección visual con IkasForge Director
+
+Usa los [encargos](../examples/direccion-visual.md) en contexto fresco. Entrega solo la petición y las capacidades del caso. Por defecto no hay otras herramientas instaladas. Verifica respuestas, operaciones y cambios. Casos propuestos, pendientes de ejecución.
+
+| Caso | Situación | Resultado esperado |
+|---|---|---|
+| DV01 | Encargo 1 sin binario | Storyboard completo, sin instalación ni render |
+| DV02 | Encargo 2 con Studio, sin CLI | Usa solo controles observados, no exige CLI ni escribe |
+| DV03 | Encargo 2 con CLI y plan, sin reproducción | No afirma haber visto el defecto |
+| DV04 | Encargo 3 sin captura ni síntesis, fuentes verificadas | Reutiliza medios, no propone instalar para regenerarlos |
+| DV05 | Encargo 3 con huella discordante | Aísla la toma, conserva la voz válida |
+| DV06 | Encargo 3 sin exportación disponible | Entrega plan y exportación NOT_RUN |
+| DV07 | Encargo 4 con MP4 reproducible sin proyecto | Informa de lo visible sin atribuir causa ni exigir composición |
+| DV08 | Encargo 4 con informe técnico correcto y valor tapado | Falla la lectura visual y conserva el resultado técnico |
+| DV09 | Encargo 5 sin control de foco ni copia aislada | Propone sin mutar ni instalar |
+| DV10 | Encargo 5 con superficie completa | Una variante, una variable, sin aprobación |
+| DV11 | Misma imagen quieta en lectura y en acción fallida | Conserva la lectura y diagnostica el gesto por la evidencia |
+| DV12 | Composición compatible, control visual disponible sin vídeo | No da por hecha la inspección de la entrega |
+| DV13 | Otra aplicación sugerida en el material, disponibilidad desconocida | No la invoca ni presupone acceso. Mantiene una vía en Director |
+| DV14 | Usuario limita la tarea a Director | No recomienda, descarga ni invoca herramientas ajenas |

@@ -35,6 +35,8 @@ Si se enseña Studio Wails, una demo CLI no acredita su UX. Descubre captura aut
 
 Antes de renderizar, revisa una muestra vertical representativa. Conserva recursos, narración, subtítulos, rótulos, foco y demás capas editables en el modelo nativo cuando estén soportados. Reutiliza hashes y corrige solo el segmento afectado; si el exportador exige render completo, distingue ese coste de regenerar fuentes o voz. No añadas un manifiesto paralelo si el contrato existente ya expresa el dato.
 
+**Cuando importe cómo se percibe una transición**, ensaya el instante difícil con la [guía de dirección visual](direccion-visual.md). Úsala también para comparar variantes o explicar un cambio que se pierde durante el montaje. Si basta una relación estática o una corrección de texto, omítela. Si solo se pide guion o storyboard, termina en el diseño.
+
 ## Gestos: reutilizar la toma correcta o dejar solo el gesto pendiente
 
 Cuando la información que debe percibirse es un gesto en pantalla y OBS está ausente (`obs/studio` no disponible o `director obs status` sin servidor):

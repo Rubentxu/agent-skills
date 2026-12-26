@@ -23,6 +23,8 @@ No conviertas el proceso en una batería fija. Decide según el cambio y su ries
 
 La forma anunciada de `validate` es el contrato vigente desde IKF-449: `ikasforge validate <dir> --json` se acepta tal cual (las formas legadas `-json <dir>` se conservan por compatibilidad, no como redescubrimiento obligado). Si tu binario responde un error de uso (rc=2), ese error ya trae siguiente acción, precondición y permiso (`agent`/`read`, solo lectura): sigue lo impreso en esa sesión en vez de ensayar formas a ciegas, y si tu binario es anterior al arreglo decláralo por su hash (ver [Descubrimiento](discovery.md)) en lugar de enseñar la forma antigua como vigente.
 
+Para un cambio audiovisual que dependa de distinguir dos estados, usa el [contraste de la escena](direccion-visual.md#contraste-de-la-escena) dentro de las dimensiones aplicables. Distingue lo medido por Director, lo observado en pantalla y lo que pudo reproducir un alumno. No transfieras el veredicto entre ellas. Mantén los controles bloqueantes de [Director](director.md).
+
 ## Recuperación ante errores tipados (referencia compacta)
 
 Los nombres siguientes son los observados en las revisiones IKF-448/451; si tu sesión emite otros, manda tu sesión y declara la discrepancia. Nunca conviertas un error tipado en un PASS ni en un reintento a ciegas:
