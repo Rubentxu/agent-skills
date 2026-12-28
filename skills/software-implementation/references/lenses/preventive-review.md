@@ -22,3 +22,18 @@ Compara ampliar aquí con la mejor alternativa real. Elige reutilizar, modificar
 Si el lugar solicitado es inadecuado, busca otro dentro del alcance autorizado. Cuando la extracción sea necesaria y exceda permisos o reservas, devuelve el conflicto concreto. Si es opcional, conserva el cambio seguro y comunica la oportunidad aparte. Nunca abras trabajo lateral automáticamente.
 
 Reconsidera la decisión si cambia el objetivo, el propietario, el contrato, el comportamiento observado o la revisión relevante. Una edición mecánica de varios ficheros que comparten decisión admite una sola revisión. Al terminar comprueba el diff y verifica que la nueva regla tiene un propietario y que se mantiene el contrato.
+
+## Activación por señales
+
+Al examinar el cambio, identifica hechos observables y contrasta sus consecuencias. El agente o el host detecta las señales. El selector puro las convierte en lecturas locales antes de editar. Sin selector, aplica la misma correspondencia.
+
+| Indicio observado | signals | Lentes |
+|---|---|---|
+| Otra razón independiente para cambiar o métodos imposibles de implementar | new-responsibility, unsupported-methods | responsibility-analysis |
+| Un valor con significados incompatibles o unidades intercambiables | ambiguous-state, mixed-units | semantic-types |
+| Misma regla en varios sitios o dependencia de una secuencia implícita | duplicate-rule, order-dependency | coupling-analysis |
+| API obsoleta o elemento aparentemente sin uso | deprecated-api, unused-candidate | code-lifecycle |
+| Prueba que busca código fuente en vez de observar el efecto | source-text-test | coupling-analysis y test-economics |
+| Recorridos repetidos o prueba más costosa de lo necesario | repeated-work, expensive-test | test-economics |
+
+Incluye solo los identificadores observados. Una señal basta. Sin indicios, la revisión general es suficiente. Prioriza el riesgo sobre el tamaño. Descarta falsos positivos antes de modificar. Si aparecen señales nuevas, vuelve a placement pendiente. No actives herramientas externas por estas señales.

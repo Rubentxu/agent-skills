@@ -133,6 +133,10 @@ def route(s):
     decision = "READY"
 
     def link(rel, **kwargs):
+        if rel in {"prepare-and-implement", "delegate-after-preflight"} and "software-implementation" in skills:
+            kwargs["implementationGuidance"] = {"skill": "software-implementation",
+                                                "when": "before-code-edit",
+                                                "purpose": "preventive-review"}
         links.append({"rel": rel, **kwargs})
 
     def provider(rel, skill, operation):

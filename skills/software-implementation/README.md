@@ -16,3 +16,7 @@ Ver [evaluaciones](tests/skill-evals.md). No confundir tests del router con un p
 ## Antes de editar
 
 Aplica la [revisión preventiva](references/lenses/preventive-review.md) antes de elegir ubicación. El ejemplo fast-path devuelve ahora resolve-need sin activar proveedores. Tras decidir, el ejemplo after-review muestra la ruta implement. Los clientes que usen el router deben devolver la decisión según la [navegación](references/navigation.md). Sin router se aplican las mismas preguntas en la tarea.
+
+## Selección preventiva
+
+El agente identifica señales en la tarea y el código. Antes de decidir, `python3 scripts/affordances.py examples/preventive-signals.json` devuelve revisión general y lecturas especializadas deduplicadas. Los clientes deben recorrer todos los enlaces locales read-lens de esa respuesta. Las señales no conceden autoridad ni activan servicios externos. Consulta la [correspondencia](references/lenses/preventive-review.md#activación-por-señales).

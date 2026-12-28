@@ -9,7 +9,7 @@ Descubrir por nombre las skills disponibles y utilizar sus SKILL.md/operaciones 
 | Readiness técnica | backlog-agile-workflow | technical_readiness, anclajes/AC/DoD y taskDigest |
 | Plan de pruebas | delivery-first-testing | verification_plan, guiar pruebas afectadas y evidencia reutilizable |
 | Autoridad | backlog-agile-workflow | context_handoff prepare/receive, revisión Git completa y procedencia |
-| Implementación | software-implementation | Guía técnica opcional del worker; ruta directa y lentes bajo demanda, sin transferir autoridad |
+| Implementación | software-implementation | Si está disponible, trasladar al worker la revisión preventiva antes de editar. El campo opcional implementationGuidance orienta al host para ambas rutas de implementación. No acredita lectura ni concede permisos |
 | Contexto | software-knowledge | context-pack por tarea, anclas, verified_facts, perfiles quick/normal/deep |
 | Bloqueo | backlog-agile-workflow | lente flow-recovery, intención stalled-work |
 | Contraste | goldfish-review | contrato de solicitud, perfiles none/lite/focused/deep, aggregate/resolution |
@@ -37,3 +37,5 @@ Cuando exista incertidumbre material de código, descubrir cognicode por nombre 
 ## Adopción opcional de proveedores
 
 Si el objetivo requiere habilitar CogniCode o Guard y no están operativos, descubrir cognicode/guard-engineering por nombre y seguir su ruta bootstrap-and-discovery con autorización. El supervisor coordina un único actor para instalar/configurar por entorno efectivo, comparte versión, interfaz, alcance y resultado de smoke como referencia del handoff; los demás workers no repiten instalación ni consulta de releases. Si no existe permiso, plataforma o presupuesto, declarar límite y continuar trabajo autorizado. No convertir setup en tarea o fase obligatoria ni Guard en gate.
+
+El implementador contrasta señales en el código y usa la selección automática local del proveedor si su versión la admite. El supervisor transmite el propósito sin copiar el catálogo ni importar scripts internos. Una tarea preparada sigue necesitando esta decisión técnica antes de editar.
