@@ -1,6 +1,6 @@
 ---
 name: software-implementation
-description: "Guía al implementador de software autónomo o delegado: entrega cambios simples, coherentes y verificables, descubre skills por necesidad y reutiliza conocimiento sin añadir ceremonia."
+description: "Guía al implementador de software autónomo o delegado: revisa la mantenibilidad antes de elegir dónde editar y entrega cambios simples, coherentes y verificables."
 ---
 
 # Software Implementation
@@ -10,12 +10,13 @@ description: "Guía al implementador de software autónomo o delegado: entrega c
 ## Bucle adaptable
 
 - **Comprender:** consume el handoff y AC/DoD existentes, instrucciones aplicables y evidencia vigente. Localiza código, responsables, contratos, consumidores y comportamiento que importa. Reutiliza antes de crear; investiga dudas materiales. No confundir intención con implementación.
+- **Antes de elegir fichero, clase, función o módulo**, aplica la [revisión preventiva](references/lenses/preventive-review.md) en todo cambio de código, incluso trivial, delegado o en curso. Considera siempre responsabilidad y tamaño, SOLID, Clean Code, smells, tipos, connascence, duplicación, código inactivo y API obsoleta, coste operativo y coste de pruebas. Decide dónde pertenece la regla, qué preservar y cómo comprobarlo. Reutiliza una decisión vigente para el mismo ámbito.
 - **Diseñar:** elige el incremento consumible más pequeño. Prefiere módulos profundos, lenguaje ubicuo, invariantes explícitas, interfaces pequeñas, efectos aislados y cambios locales. No imponer patrones, abstracciones, dependencias ni refactors por cuota.
 - **Implementar:** completa el recorrido real del consumidor, conserva comportamiento ajeno al cambio y maneja errores, recursos, seguridad y compatibilidad aplicables. No esconder fallos, introducir mocks como funcionalidad ni corregir deuda fuera del alcance.
-- **Verificar:** usa el plan y runner vigentes. Adopta operaciones y evidencia compatibles antes de ejecutar; prueba garantías afectadas, no todo por rutina. Guard solo asesora, nunca bloquea ni reemplaza pruebas.
+- **Verificar:** contrasta el diff con la decisión previa y elimina deuda evitable introducida dentro del alcance. Usa el plan y runner vigentes. Adopta operaciones y evidencia compatibles antes de ejecutar; prueba garantías afectadas, no todo por rutina. Guard solo asesora, nunca bloquea ni reemplaza pruebas.
 - **Entregar:** compara resultado con los criterios originales y destino real. Conserva candidato, evidencia, gaps y siguiente acción. Worker devuelve resultado al supervisor; agente autónomo usa únicamente la autoridad que realmente posee. No declarar Done por un commit ni PASS por falta de medición. Destila solo aprendizaje durable.
 
-Estas son preguntas de razonamiento, no fases ni artefactos obligatorios. Si el encargo está claro, **empieza directamente**; no prepares otro plan, pack, informe o revisión. Si falta autoridad, resuélvela antes de producir efectos. Si una duda cambia contrato, alcance, riesgo o garantía material, consulta la autoridad; las decisiones internas reversibles son del implementador.
+La claridad del encargo permite abreviar la revisión previa. Hazla también cuando omitas el router. No exige otro informe, aprobación ni ejecución de herramientas por rutina. Si falta autoridad, resuélvela antes de producir efectos. Si una duda cambia contrato, alcance, riesgo o garantía material, consulta la autoridad; las decisiones internas reversibles son del implementador.
 
 ## Navegación bajo demanda
 

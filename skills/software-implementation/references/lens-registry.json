@@ -94,6 +94,52 @@
         "software-knowledge",
         "agent-context-audit"
       ]
+    },
+    {
+      "id": "preventive-review",
+      "href": "references/lenses/preventive-review.md",
+      "purpose": "Decidir ubicación y preparación antes de editar",
+      "providers": []
+    },
+    {
+      "id": "responsibility-analysis",
+      "href": "references/lenses/responsibility-analysis.md",
+      "purpose": "Examinar cohesión, SOLID y límites",
+      "providers": [
+        "cognicode"
+      ]
+    },
+    {
+      "id": "semantic-types",
+      "href": "references/lenses/semantic-types.md",
+      "purpose": "Expresar invariantes mediante tipos",
+      "providers": [
+        "pure-functional-design"
+      ]
+    },
+    {
+      "id": "coupling-analysis",
+      "href": "references/lenses/coupling-analysis.md",
+      "purpose": "Localizar connascence y reglas duplicadas",
+      "providers": [
+        "cognicode"
+      ]
+    },
+    {
+      "id": "code-lifecycle",
+      "href": "references/lenses/code-lifecycle.md",
+      "purpose": "Comprobar consumidores, obsolescencia y migración",
+      "providers": [
+        "cognicode"
+      ]
+    },
+    {
+      "id": "test-economics",
+      "href": "references/lenses/test-economics.md",
+      "purpose": "Elegir pruebas proporcionales y medir coste",
+      "providers": [
+        "delivery-first-testing"
+      ]
     }
   ]
 }
