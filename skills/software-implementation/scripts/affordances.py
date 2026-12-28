@@ -51,8 +51,11 @@ def route(state):
     for key, allowed in STATES.items():
         if state.get(key) not in allowed:
             raise ValueError(f'Invalid or absent {key}')
-    if set(state) - {'schema_version', 'intent', 'need', 'available_skills', 'signals', *STATES}:
+    if set(state) - {'schema_version', 'intent', 'need', 'placement', 'available_skills', 'signals', *STATES}:
         raise ValueError('Unknown session field')
+    placement = state.get('placement', 'pending')
+    if placement not in ('pending', 'reuse', 'extend', 'prepare', 'separate', 'out-of-scope'):
+        raise ValueError('Invalid placement decision')
     need = state.get('need')
     if need is not None and (not isinstance(need, str) or need not in lenses):
         raise ValueError('Unknown need')
@@ -103,7 +106,11 @@ def route(state):
         return result('inspect-candidate', 'Delivery requires a recoverable candidate', 'verification-delivery', True)
     if intent == 'design':
         return result('propose-design', 'Resolve design question; implementation requires its own authorized scope', 'evolutionary-design', True)
-    return result('implement', 'Context sufficient; proceed with smallest useful change, no extra ceremony')
+    if placement == 'pending':
+        return result('resolve-need', 'Decide ownership, preserved behavior and test before editing', 'preventive-review')
+    if placement == 'out-of-scope':
+        return result('checkpoint', 'Required change exceeds scope; preserve findings and return control')
+    return result('implement', f'Placement selected: {placement}. Preserve the contract and check the diff')
 
 
 def main():

@@ -14,8 +14,34 @@ def session(**changes):
 
 
 class RouterTests(unittest.TestCase):
+    def test_prevention_before_clear_or_resumed_edit(self):
+        for intent in ('feature', 'bug', 'refactor', 'contract'):
+            for mode in ('worker', 'autonomous'):
+                for change in ('not-started', 'in-progress'):
+                    out = route(session(intent=intent, mode=mode, change=change))
+                    self.assertEqual(out['decision'], 'resolve-need')
+                    self.assertEqual([x['id'] for x in out['_links']], ['preventive-review'])
+
+    def test_decision_is_local_not_authority(self):
+        for choice in ('reuse', 'extend', 'prepare', 'separate'):
+            self.assertEqual(route(session(placement=choice))['decision'], 'implement')
+            for intent in ('review', 'design', 'delivery'):
+                self.assertNotEqual(route(session(intent=intent, placement=choice))['decision'], 'implement')
+            self.assertEqual(route(session(placement=choice, authority='conflict'))['decision'], 'resolve-authority')
+        self.assertEqual(route(session(placement='out-of-scope'))['decision'], 'checkpoint')
+        for bad in (True, 'done', None, []):
+            with self.assertRaises(ValueError):
+                route(session(placement=bad))
+
+    def test_deepening_is_selective(self):
+        for need in ('responsibility-analysis', 'semantic-types', 'coupling-analysis',
+                     'code-lifecycle', 'test-economics'):
+            out = route(session(need=need))
+            self.assertEqual([x['id'] for x in out['_links']], [need])
+            self.assertEqual(out['decision'], 'resolve-need')
+
     def test_fast_path_does_not_activate_skills(self):
-        out = route(session(available_skills=['cognicode', 'guard-engineering']))
+        out = route(session(placement='extend', available_skills=['cognicode', 'guard-engineering']))
         self.assertEqual(out['decision'], 'implement')
         self.assertEqual(out['_links'], [])
         self.assertTrue(out['advisory'])
@@ -72,7 +98,7 @@ class RouterTests(unittest.TestCase):
 
     def test_catalog_and_bad_input(self):
         out = route({'schema_version': 1, 'intent': 'catalog'})
-        self.assertEqual(len(out['_links']), 9)
+        self.assertEqual(len(out['_links']), 15)
         self.assertIn('delivery-first-testing', out['known_skills'])
         for bad in (session(schema_version=True), session(need='../evil'), session(available_skills='cognicode'),
                     session(authority='PASS'), session(extra='execute'), session(available_skills=['x', 'x']),
