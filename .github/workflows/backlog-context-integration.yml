@@ -27,7 +27,8 @@ jobs:
           bun-version: '1.4.4'
       - name: Install real CLI tools in ephemeral runner
         run: |
-          npm install --global @anthropic-ai/claude-code backlog.md
+          # This fixture exercises the v1 JSON and doc CLI contract (2.x uses schema v3).
+          npm install --global @anthropic-ai/claude-code backlog.md@1.55.3
           bun install --global groma.md
           claude --version
           backlog --version

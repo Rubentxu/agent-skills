@@ -22,6 +22,16 @@ def state(intent="triage", mode="read", task=None, config=None, **kwargs):
 
 
 class RouterTests(unittest.TestCase):
+    def test_prevention_is_implementation_guidance_only(self):
+        for intent, available, expected in (("execute", ["software-implementation"], True),
+                                             ("execute", [], False), ("verify", ["software-implementation"], False)):
+            result = router.affordances(state(intent=intent, available_skills=available))
+            hints = [x for x in result["_links"] if x.get("skill_id") == "software-implementation"]
+            self.assertEqual(len(hints), int(expected))
+            if hints:
+                self.assertIn("preventiva", hints[0]["why"])
+
+
     def test_existing_home_backlog_never_falls_back_to_code_board(self):
         r=router.affordances(state(intent="execute",home_backlog="present",authority_location="legacy",
                                    available_skills=["software-knowledge"]))

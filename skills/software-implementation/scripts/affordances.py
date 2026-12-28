@@ -66,7 +66,8 @@ def route(state):
         raise ValueError('Duplicate available_skills')
 
     signals = state.get('signals', [])
-    known_signals = {signal for skill in skills.values() for signal in skill.get('signals', [])}
+    known_signals = {signal for item in (*skills.values(), *lenses.values())
+                     for signal in item.get('signals', [])}
     if not isinstance(signals, list) or any(not isinstance(x, str) or x not in known_signals for x in signals):
         raise ValueError('Invalid signals')
     if len(set(signals)) != len(signals):
@@ -98,6 +99,15 @@ def route(state):
             decision = 'return-result' if state['mode'] == 'worker' else 'deliver-result'
             return result(decision, 'Caller reports sufficient assigned evidence; acceptance remains with its authority')
         return result('verify-candidate', 'Resolve assigned guarantees and preserve independent requirements', 'verification-delivery', True)
+    if (intent in ('feature', 'bug', 'refactor', 'contract')
+            and placement == 'pending' and need in (None, 'preventive-review')):
+        review = result('resolve-need', 'Decide ownership, preserved behavior and test before editing', 'preventive-review')
+        observed = set(signals)
+        for lens in lenses.values():
+            matched = sorted(observed.intersection(lens.get('signals', [])))
+            if matched:
+                review['_links'].append({**lens_link(lens), 'matched_signals': matched})
+        return review
     if need is not None:
         return result('resolve-need', 'One material question before continuing; reobserve afterwards', need, True)
     if intent == 'review':
@@ -106,8 +116,6 @@ def route(state):
         return result('inspect-candidate', 'Delivery requires a recoverable candidate', 'verification-delivery', True)
     if intent == 'design':
         return result('propose-design', 'Resolve design question; implementation requires its own authorized scope', 'evolutionary-design', True)
-    if placement == 'pending':
-        return result('resolve-need', 'Decide ownership, preserved behavior and test before editing', 'preventive-review')
     if placement == 'out-of-scope':
         return result('checkpoint', 'Required change exceeds scope; preserve findings and return control')
     return result('implement', f'Placement selected: {placement}. Preserve the contract and check the diff')

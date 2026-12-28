@@ -16,6 +16,20 @@ def rels(result):
     return {v["rel"] for v in result["_links"]}
 
 class RouterTests(unittest.TestCase):
+    def test_prevention_follows_implementer_without_new_dispatch(self):
+        for prepared in ("unknown", "prepared"):
+            s = self.minimal_state(preflight=prepared)
+            old = route(s)
+            new = route(s | {"availableSkills": s["availableSkills"] + ["software-implementation"]})
+            guidance = new["_links"][0].pop("implementationGuidance")
+            self.assertEqual(guidance["when"], "before-code-edit")
+            self.assertEqual(guidance["purpose"], "preventive-review")
+            self.assertEqual(new, old)
+            blocked = route(s | {"availableSkills": s["availableSkills"] + ["software-implementation"],
+                                 "resourceState": "unknown"})
+            self.assertTrue(all("implementationGuidance" not in a for a in blocked["_links"]))
+
+
     def minimal_state(self, **changes):
         return state(workflowProfile="fast", preflightRef="existing:handoff",
                      taskReadiness={"state": "sufficient", "taskId": "EXAMPLE-1",

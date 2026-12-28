@@ -156,7 +156,7 @@
       "intents": [
         "execute"
       ],
-      "reason": "Guía técnica del implementador si está disponible, sin cambiar autoridad ni exigir otra fase."
+      "reason": "Si el encargo incluye código, transmitir al implementador la revisión preventiva antes de elegir ubicación. Reutilizar el encargo y preservar la autoridad."
     }
   ]
 }
