@@ -15,6 +15,8 @@ Responde una pregunta concreta sobre el código o una campaña global elegida. U
 - Respeta la autorización existente para ejecutar, instalar, modificar o enviar datos a terceros. Una revisión de solo lectura puede terminar con evidencia estática y límites explícitos. No expongas secretos en los hallazgos.
 - Comparte el plan y presupuesto de validación vigente. Una revisión focal no dispara doce dimensiones, herramientas adicionales, suite completa ni un gate nuevo.
 
+Al revisar un evolutivo activa `evolution-review` para reconstruir la intención, cuestionar el instrumento y separar lo ejecutado, inspeccionado e inferido. Intenta refutar la conclusión con datos crudos antes de recomendar cierre.
+
 ## Ruta mínima
 
 1. Recupera el diff o componente y las fuentes necesarias. Reutiliza evidencia cuando su revisión, alcance y condiciones sigan siendo válidos; consulta [método y severidad](references/01-evidence-workflow.md) para clasificarla.

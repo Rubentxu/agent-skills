@@ -15,6 +15,8 @@ Entregar capacidades consumibles con evidencia suficiente y coste controlado. El
 - Conservar garantías de seguridad, integridad, privacidad, aislamiento, persistencia, recuperación y concurrencia. Reducir pruebas solo con protección equivalente demostrada; preservar oráculos independientes y obligaciones del proyecto.
 - Distinguir `PASS`, `FAIL`, `BLOCKED`, `NOT_RUN` y evidencia obsoleta. Cero casos, caché sin procedencia, `SKIP`, timeout o salida cero que oculta fallos nunca acreditan aceptación. Clasificar un rojo antes de repetir o cambiar contratos.
 
+Si cambia un criterio o una gate impide evolucionar, aplica `evolution-review`. Exige que el instrumento rechace una mutación y admita una mejora compatible. Invalida evidencia si cambia el contrato, artefacto pertinente o instrumento. Separa el diagnóstico de la aceptación.
+
 ## Elegir una ruta
 
 | Decisión pendiente | Referencia |

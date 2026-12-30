@@ -11,6 +11,8 @@ Investigar el trabajo anterior **no es hacer una review del diff**. Una review b
 
 > Esta skill es un router. Carga sólo la referencia del modo actual.
 
+Ante una entrega cuestionada enlaza con `evolution-review`. Localiza el primer fallo en producto, especificación, prueba o supervisión, reproduce el escape y contrasta el aprendizaje con una mejora válida. Registra coste y reincidencia en la tarea de origen.
+
 ## Modos
 
 | Modo | Cuándo | Referencias |
