@@ -146,3 +146,65 @@ class PlanTests(unittest.TestCase):
         obs=dict(schemaVersion=1,kind="verification-observations",planDigest=digest(p),
                  treeDigest="2"*64,environmentDigest="5"*64,receipts=[],scopeProofs=[proof,proof])
         with self.assertRaises(ValueError):receipts(p,obs)
+
+    def test_prune_subsumed_checks_only_when_optional(self):
+        f = fixture()
+        f["candidates"] = [candidate("small", ["AC1"], cost=1),
+                           candidate("broad", ["AC1", "AC2"], cost=30)]
+        p = compile_plan(f | {"budgetMs": 30})
+        self.assertEqual([c["id"] for c in p["checks"]], ["broad"])
+        self.assertFalse(p["overBudget"])
+        self.assertEqual(p["excluded"][0]["id"], "small")
+        small = f["candidates"][0]
+        for flags in (dict(mandatory=True), dict(independent=True, stage="supervisor")):
+            f["candidates"][0] = small | flags
+            self.assertEqual({c["id"] for c in compile_plan(f)["checks"]}, {"small", "broad"})
+
+    def test_pruning_respects_stage_and_global_gate(self):
+        f = fixture()
+        f["candidates"] = [candidate("early", ["AC1"], cost=1),
+                           candidate("late", ["AC1", "AC2"], stage="supervisor", cost=30)]
+        self.assertEqual([c["id"] for c in compile_plan(f)["checks"]], ["early", "late"])
+        f["scope"] = "global"
+        f["candidates"][0].update(globalGate=True, mandatory=True)
+        f["candidates"][1].update(stage="worker")
+        p = compile_plan(f)
+        self.assertEqual(p["status"], "PLANNED")
+        self.assertEqual([c["id"] for c in p["checks"]], ["early", "late"])
+
+    def test_replan_preserves_only_same_destination(self):
+        f = fixture() | {"destination": "merge"}
+        p = compile_plan(f)
+        obs = dict(schemaVersion=1, kind="verification-observations", planDigest=digest(p),
+                   treeDigest="a"*64, environmentDigest="b"*64, receipts=[
+                       dict(id=c["id"], treeDigest="a"*64, environmentDigest="b"*64, outcome="PASS",
+                            runnerRef="ci:" + c["id"], executed=1, failed=0, skipped=0, role="worker")
+                       for c in p["checks"]])
+        def pending(current):
+            result = replan(dict(input=current, previousPlan=p, observations=obs))
+            return {c["id"] for c in result["assessment"]["remainingChecks"]}
+        self.assertEqual(pending(f | {"budgetMs": 1}), set())
+        for current in (f | {"destination": "release"}, fixture()):
+            self.assertEqual(pending(current), {"both", "critical"})
+        self.assertNotIn("destination", compile_plan(fixture()))
+        with self.assertRaises(ValueError):
+            compile_plan(f | {"destination": ""})
+
+    def test_replan_retains_pass_when_broader_check_blocks(self):
+        f = fixture()
+        f["candidates"] = [candidate("A", ["AC1"])]
+        old = compile_plan(f | {"guarantees": f["guarantees"][:1]})
+        passed = dict(id="A", treeDigest="a"*64, environmentDigest="b"*64, outcome="PASS",
+                      runnerRef="ci:A", executed=1, failed=0, skipped=0, role="worker")
+        obs = dict(schemaVersion=1, kind="verification-observations", planDigest=digest(old),
+                   treeDigest="a"*64, environmentDigest="b"*64, receipts=[passed])
+        f["candidates"].append(candidate("B", ["AC1", "AC2"]))
+        first = replan(dict(input=f, previousPlan=old, observations=obs))
+        self.assertEqual(first["observations"]["receipts"], [passed])
+        self.assertEqual([c["id"] for c in first["assessment"]["remainingChecks"]], ["B"])
+        first["observations"]["receipts"].append(
+            passed | dict(id="B", outcome="BLOCKED", executed=0, runnerRef="ci:B"))
+        second = replan(dict(input=f, previousPlan=first["plan"], observations=first["observations"]))
+        self.assertTrue(second["requiresFailureTriage"])
+        self.assertEqual(second["observations"]["receipts"], [passed])
+        self.assertEqual([c["id"] for c in second["assessment"]["remainingChecks"]], ["B"])

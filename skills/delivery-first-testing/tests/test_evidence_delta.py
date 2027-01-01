@@ -54,6 +54,33 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             project(p)
 
+    def test_destination_matches_governor(self):
+        p = packet()
+        source = p["verificationPlan"]
+        source["destination"] = "release"
+        p["observations"]["planDigest"] = digest(source)
+        self.assertEqual(len(project(p)["reused"]), 1)
+        p["governor"]["policy"]["destination"] = "merge"
+        with self.assertRaisesRegex(ValueError, "different destination"):
+            project(p)
+
+    def test_scope_proof_cannot_waive_new_mandatory_target(self):
+        p = packet()
+        source, obs = p["verificationPlan"], p["observations"]
+        check = source["checks"][0]
+        check["mandatory"] = False
+        obs["planDigest"] = digest(source)
+        p["confirmed"][0]["checkDigest"] = digest(check)
+        obs["receipts"][0]["treeDigest"] = "c"*64
+        obs["scopeProofs"] = [dict(id="smoke", checkDigest=digest(check),
+            fromTreeDigest="c"*64, toTreeDigest=obs["treeDigest"], complete=True,
+            previousDependencyDigest="d"*64, currentDependencyDigest="d"*64,
+            proofRef="host:impact")]
+        with self.assertRaisesRegex(ValueError, "mandatory target"):
+            project(p)
+        p["governor"]["plan"]["mandatoryCheckIds"] = []
+        self.assertEqual(len(project(p)["reused"]), 1)
+
     def test_original_failure_requires_triage(self):
         p = packet()
         p["confirmed"] = []

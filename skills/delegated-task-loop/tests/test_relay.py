@@ -40,3 +40,65 @@ class RelayTests(unittest.TestCase):
     def test_snapshot_mismatch(self):
         e,o=sample();o["snapshots"][0]["baseSha"]="f"*40
         with self.assertRaises(ValueError):compile_baton(e,o)
+
+    def test_journey_survives_rotation_and_cannot_be_weakened(self):
+        e,o=sample()
+        e["deliveryTarget"]["consumerJourney"][0]["surface"]="native"
+        o["checkpoint"]["briefDigest"]=digest(e)
+        b=compile_baton(e,o)
+        n=e|dict(attemptId="next",pacing=schedule("default",1000,4600),continuity=dict(previousAttemptId=e["attemptId"],batonRef="baton",batonDigest=digest(b)))
+        j=journal(e,b,n)
+        fresh=validate_successor(e,b,n,o,j)["freshEyes"]
+        self.assertEqual(fresh["pendingJourney"],["public"])
+        self.assertEqual(fresh["deliveryTargetDigest"],digest(e["deliveryTarget"]))
+        self.assertNotIn("deliveryTarget",fresh)
+        self.assertNotIn("journey",fresh)
+        target=e["deliveryTarget"]
+        for change in ({"authorityHandoffRef":"other"}, {"reviewProfile":"deep" if e["reviewProfile"]!="deep" else "lite"},
+                       {"deliveryTarget":target|{"authorityRef":"other"}},
+                       {"deliveryTarget":target|{"scope":"internal","consumerJourney":[]}},
+                       {"deliveryTarget":target|{"consumerJourney":[target["consumerJourney"][0]|{"surface":"web"}]}}):
+            with self.assertRaises(ValueError):validate_successor(e,b,n|change,o,j)
+        del n["deliveryTarget"]
+        with self.assertRaises(ValueError):validate_successor(e,b,n,o,j)
+
+    def test_existing_baton_reconstructs_steps_from_pinned_brief(self):
+        e,o=sample()
+        b=compile_baton(e,o)
+        for key in ("deliveryTarget","pendingJourney","journey","surfaceMismatches"):
+            del b[key]
+        n=e|dict(attemptId="next",pacing=schedule("default",1000,4600),continuity=dict(previousAttemptId=e["attemptId"],batonRef="baton",batonDigest=digest(b)))
+        self.assertEqual(validate_successor(e,b,n,o,journal(e,b,n))["freshEyes"]["pendingJourney"],["public"])
+
+    def test_journey_remains_supervisor_work_after_all_criteria_pass(self):
+        e,o=sample()
+        e["deliveryTarget"]["consumerJourney"][0]["surface"]="native"
+        o["checkpoint"].update(briefDigest=digest(e),completedCriteria=["AC-1","DOD-1"],pendingCriteria=[])
+        o["evidence"]=[dict(criterionId=cid,evidenceRefs=["proof:"+cid],validationRef="supervisor") for cid in o["checkpoint"]["completedCriteria"]]
+        row=dict(status="PASS",surface="web",evidenceRefs=["web:run"],resumeWhen="native reservation released")
+        o["journey"]={"public":row}
+        b=compile_baton(e,o)
+        self.assertEqual(b["nextRole"],"supervisor")
+        self.assertEqual(b["pendingCriteria"],[])
+        self.assertEqual(b["pendingJourney"],["public"])
+        self.assertEqual(b["surfaceMismatches"],["public"])
+        self.assertEqual(b["journey"],o["journey"])
+        for bad in ({"other":row}, {"public":row|{"checkId":"test"}}, {"public":row|{"evidenceRefs":[]}}):
+            with self.assertRaises(ValueError):compile_baton(e,o|{"journey":bad})
+        with self.assertRaisesRegex(ValueError,"verify completed delivery"):
+            compile_baton(e,o|{"journey":{"public":row|{"surface":"native"}}})
+
+    def test_journey_revision_matches_snapshot_and_no_target_stays_legacy(self):
+        e,o=sample()
+        snapshot=o["snapshots"][0]
+        e["deliveryTarget"]["integration"]=dict(repository=snapshot["repository"],contractDigest="sha256:"+"a"*64)
+        o["checkpoint"]["briefDigest"]=digest(e)
+        row=dict(status="PASS",revision=snapshot["headSha"],evidenceRefs=["run:1"])
+        b=compile_baton(e,o|{"journey":{"public":row}})
+        self.assertEqual(b["pendingJourney"],[])
+        with self.assertRaisesRegex(ValueError,"stale observation"):
+            compile_baton(e,o|{"journey":{"public":row|{"revision":"d"*40}}})
+        del e["deliveryTarget"]
+        o["checkpoint"]["briefDigest"]=digest(e)
+        self.assertNotIn("journey",compile_baton(e,o))
+        with self.assertRaises(ValueError):compile_baton(e,o|{"journey":{"public":row}})
