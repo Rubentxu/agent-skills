@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import runpy
 import tempfile
@@ -6,6 +8,47 @@ from pathlib import Path
 
 api = runpy.run_path(str(Path(__file__).parents[1] / "scripts/check_review.py"))
 digest = api["digest"]
+
+
+class ScopeTests(unittest.TestCase):
+    def test_retained_and_unrelated(self):
+        diff = api["compare_scope"]({"A": "save native"}, {"A": "save  native", "B": "play"})
+        self.assertEqual(diff, {"A": {"status": "MATCH", "candidates": ["A"]}})
+
+    def test_renumbering_and_reuse(self):
+        diff = api["compare_scope"]({"A": "save", "B": "inspect native"},
+                                    {"A": "create", "B": "inspect web", "C": "save"})
+        self.assertEqual(diff["A"], {"status": "RENUMBERED", "candidates": ["C"]})
+        self.assertEqual(diff["B"], {"status": "CHANGED", "candidates": ["B"]})
+
+    def test_ambiguous(self):
+        diff = api["compare_scope"]({"A": "save"}, {"B": "save", "C": "save"})
+        self.assertEqual(diff["A"]["status"], "AMBIGUOUS")
+
+    def test_exact_match_reserved_even_when_encountered_last(self):
+        proposed = {"B": "save", "A": "save"}
+        diff = api["compare_scope"](proposed, {"A": "save"})
+        self.assertEqual(diff["A"], {"status": "MATCH", "candidates": ["A"]})
+        self.assertEqual(diff["B"], {"status": "MISSING", "candidates": []})
+        diff = api["compare_scope"](proposed, {"A": "save", "C": "save"})
+        self.assertEqual(diff["B"], {"status": "RENUMBERED", "candidates": ["C"]})
+
+    def test_competing_originals_cannot_reuse_one_candidate(self):
+        diff = api["compare_scope"]({"A": "save", "B": " save "}, {"C": "save"})
+        for key in ("A", "B"):
+            self.assertEqual(diff[key], {"status": "AMBIGUOUS", "candidates": ["C"]})
+
+    def test_missing_is_advisory_even_for_empty_board(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proposal, board = Path(tmp) / "p", Path(tmp) / "b"
+            proposal.write_text('{"required":["A"],"expected":{"A":"play"}}')
+            board.write_text('{"required":[],"expected":{}}')
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                status = api["main"](["--compare-scope", str(proposal), str(board)])
+            self.assertEqual(status, 0)
+            self.assertEqual(json.loads(out.getvalue())["A"], {"status": "MISSING", "candidates": []})
+            with self.assertRaises(ValueError):
+                api["obligations"](board.read_bytes())
 
 
 class ReviewTests(unittest.TestCase):

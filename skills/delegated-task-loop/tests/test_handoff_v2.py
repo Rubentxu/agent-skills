@@ -84,8 +84,8 @@ class DeliveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate("amendment",e,delta(e,{"deliveryTarget":e["deliveryTarget"]|{"scope":"internal","consumerJourney":[]}}))
 
-    def test_project_acceptance_pins_integrated_observations(self):
-        e=fixture();repo=e["repositories"][0]["id"]
+    def integrated(self, e):
+        repo=e["repositories"][0]["id"]
         pin="sha256:"+"c"*64
         e["deliveryTarget"]["integration"]={"repository":repo,"contractDigest":pin}
         r=result(e)
@@ -97,6 +97,13 @@ class DeliveryTests(unittest.TestCase):
             integration=dict(contractDigest=pin,candidateCommit=r["revisions"][0]["headSha"],targetCommit=target,generation=2),
             checkResults=[dict(id=c["id"],repository=repo,revision=target,**good)
                           for stage in ("workerChecks","supervisorChecks") for c in e["verificationPlan"][stage]])
+        return r, checks
+
+    def test_project_acceptance_pins_integrated_observations(self):
+        e = fixture()
+        r, checks = self.integrated(e)
+        target = checks["integration"]["targetCommit"]
+        pin = e["deliveryTarget"]["integration"]["contractDigest"]
         assessment=project_acceptance(e,r,checks)
         self.assertEqual(assessment["status"],"CANDIDATE_READY")
         self.assertEqual(assessment["targetCommit"],target)
@@ -104,3 +111,35 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(project_acceptance(e,r,checks|{"checkResults":[]})["status"],"NOT_RUN")
         checks["checkResults"][0]["revision"]="e"*40
         with self.assertRaises(ValueError):project_acceptance(e,r,checks)
+
+    def test_direct_and_projected_observations_need_the_requested_surface(self):
+        e = fixture()
+        e["deliveryTarget"]["consumerJourney"][0]["surface"] = "native"
+        r, checks = self.integrated(e)
+        direct = self.observation(e, r) | {"integration": checks["integration"]}
+        direct["journey"]["public"] = direct["journey"]["public"].copy()
+        for surface, expected in ((None, "NOT_RUN"), ("web", "NOT_RUN"), ("native", "CANDIDATE_READY")):
+            with self.subTest(surface=surface):
+                if surface:
+                    direct["journey"]["public"]["surface"] = surface
+                    checks["checkResults"][1]["surface"] = surface
+                self.assertEqual(assess_acceptance(e, r, direct)["status"], expected)
+                self.assertEqual(project_acceptance(e, r, checks)["status"], expected)
+
+    def test_product_verdict_cannot_be_overridden_by_green_runner_or_hide_failure(self):
+        e = fixture()
+        r, checks = self.integrated(e)
+        for verdict, expected in (("NOT_VERIFIED", "NOT_RUN"), ("PARTIAL", "NOT_RUN"),
+                                  ("BLOCKED", "BLOCKED"), ("FAIL", "FAIL"), ("PASS_VERIFIED", "CANDIDATE_READY")):
+            value = project_acceptance(e, r, checks | {"globalVerdict": verdict})
+            self.assertEqual(value["status"], expected)
+        checks["checkResults"][1]["status"] = "FAIL"
+        self.assertEqual(project_acceptance(e, r, checks | {"globalVerdict":"PASS"})["status"], "FAIL")
+
+    def test_conflicting_target_or_unknown_verdict_rejected(self):
+        e = fixture()
+        r, checks = self.integrated(e)
+        for override in ({"targetRef":"unrelated"}, {"globalVerdict":"exit=0"},
+                         {"targetEvidence":checks["targetEvidence"] | {"revision":"e"*40}}):
+            with self.assertRaises(ValueError):
+                project_acceptance(e, r, checks | override)

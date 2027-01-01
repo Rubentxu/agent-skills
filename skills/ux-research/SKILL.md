@@ -33,7 +33,7 @@ Si el siguiente paso está claro, hazlo. Para una duda concreta abre solo la ref
 
 Para navegación programática opcional, [contrato](references/navigation.md) y `python3 scripts/affordances.py -` desde la carpeta de la skill. El host aporta las herramientas. El router sugiere recursos, no controla la interfaz. Activa el laboratorio solo si se solicita ese modo. Prepara dependencias solo cuando lo pidan. Las consultas y las grabaciones no activan instalaciones.
 
-En paridad activa `evolution-review`. Contrasta el objetivo original y el candidato con el mismo estado, tema y entorno efectivo. Valida regiones, acciones y efecto persistido. Separa comparación histórica de aceptación visual. Captura ausente o medición inválida deja pendiente el criterio.
+En paridad activa `evolution-review`. Compara referencia y producto con estado, tema y entorno equivalentes. En destino verifica foco, efecto y persistencia aplicable. Ante solapes, pulsa centro y borde desde el mismo estado. Sin medición válida deja pendiente el criterio. Ante una brecha, tras el intento puedes localizar el consumidor con `cognicode` y consultar a `guard-engineering` como asesor no bloqueante.
 
 ## Límites y cierre
 
