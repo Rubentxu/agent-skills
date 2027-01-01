@@ -143,3 +143,57 @@ class DeliveryTests(unittest.TestCase):
                          {"targetEvidence":checks["targetEvidence"] | {"revision":"e"*40}}):
             with self.assertRaises(ValueError):
                 project_acceptance(e, r, checks | override)
+
+    def test_channel_receipts_and_resume_conditions_survive_partial_delivery(self):
+        e=fixture()
+        steps=e["deliveryTarget"]["consumerJourney"]
+        steps[0]["surface"]="native"
+        steps.append(dict(id="web",statement="Web entry",checkId="browser",surface="web"))
+        plan=e["verificationPlan"]["supervisorChecks"]
+        plan.append(plan[0]|{"id":"browser"})
+        r,checks=self.integrated(e)
+        checks["globalVerdict"]="PASS"
+        checks["checkResults"][1].update(status="BLOCKED",resumeWhen="reservation released",evidenceRefs=["claim:ui"])
+        checks["checkResults"][2].update(surface="web",evidenceRefs=["web:result"])
+        a=project_acceptance(e,r,checks)
+        self.assertEqual(a["status"],"BLOCKED")
+        self.assertTrue(a["verdictConflict"])
+        self.assertEqual(a["pendingCriteria"],["DOD-1"])
+        self.assertEqual(a["pendingJourney"],["public"])
+        self.assertEqual(a["journey"]["public"]["resumeWhen"],"reservation released")
+        self.assertEqual(a["journey"]["web"]["evidenceRefs"],["web:result"])
+        self.assertEqual(a["journey"]["web"]["revision"],checks["integration"]["targetCommit"])
+        self.assertEqual(a["sourceChecksDigest"],digest(checks))
+        self.assertEqual(a["deliveryTarget"],e["deliveryTarget"])
+        checks["checkResults"][1].update(status="PASS",surface="web")
+        a=project_acceptance(e,r,checks)
+        self.assertEqual(a["surfaceMismatches"],["public"])
+        self.assertEqual(a["status"],"NOT_RUN")
+        self.assertEqual(a["pendingJourney"],["public"])
+        self.assertEqual(a["pendingCriteria"],[])
+        checks["checkResults"][1].update(surface="native")
+        self.assertFalse(project_acceptance(e,r,checks)["verdictConflict"])
+
+    def test_explicit_authority_and_step_check_must_match(self):
+        e=fixture()
+        r,checks=self.integrated(e)
+        o=self.observation(e,r)|{"integration":checks["integration"]}
+        with self.assertRaises(ValueError):project_acceptance(e,r,checks|{"authorityRef":"other"})
+        with self.assertRaises(ValueError):assess_acceptance(e,r,o|{"authorityRef":"other"})
+        with self.assertRaises(ValueError):assess_acceptance(e,r,o|{"journey":{"public":o["journey"]["public"]|{"checkId":"test"}}})
+
+    def test_source_digest_preserves_receipts_hidden_by_failed_aggregate(self):
+        e=fixture()
+        plan=e["verificationPlan"]["workerChecks"]
+        plan.append(plan[0]|{"id":"second"})
+        r,checks=self.integrated(e)
+        checks["checkResults"][1].update(status="FAIL",evidenceRefs=["run:failed"])
+        first=project_acceptance(e,r,checks)
+        self.assertEqual(first["sourceChecksDigest"],digest(checks))
+        self.assertNotIn("checkResults",first)
+        checks["checkResults"][0]["evidenceRefs"]=["run:changed"]
+        second=project_acceptance(e,r,checks)
+        self.assertEqual(second["status"],"FAIL")
+        self.assertEqual(first["observationDigest"],second["observationDigest"])
+        self.assertNotEqual(first["sourceChecksDigest"],second["sourceChecksDigest"])
+        self.assertEqual(second["sourceChecksDigest"],digest(checks))

@@ -5,6 +5,7 @@
   "repository": "example",
   "baseRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "scope": "bounded",
+  "destination": "merge",
   "impactRef": "synthetic:impact",
   "selector": "manual",
   "budgetMs": 120000,

@@ -20,6 +20,8 @@ def project(packet):
     evaluate(payload)
     plan, obs = payload["plan"], payload["observation"]
     require(source["repository"] == plan["project"], "repository identity mismatch")
+    if "destination" in source:
+        require(source["destination"] == payload["policy"]["destination"], "different destination")
     checks = {c["id"]: c for c in source["checks"]}
     target = {c["id"]: c for c in plan["checks"]}
     rows = {r["id"]: r for r in obs["checks"]}
@@ -35,6 +37,8 @@ def project(packet):
                 "unknown or duplicate confirmation")
         text(c["verificationRef"])
         old, new = checks[cid], target[cid]
+        if original[cid]["treeDigest"] != observations["treeDigest"]:
+            require(cid not in plan["mandatoryCheckIds"], "mandatory target needs current tree evidence")
         spec = packet["commands"].get(cid)
         require(isinstance(spec, dict) and spec.get("argv") == old["argv"] and spec.get("cwd") == old["cwd"],
                 "different instrument")

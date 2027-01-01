@@ -38,8 +38,11 @@ def integer(v, maxv=10**9):
     return v
 
 def compile_plan(v, *, preferred=()):
+    destination = {}
+    if isinstance(v, dict) and "destination" in v:
+        destination["destination"] = txt(v["destination"])
     obj(v, ("schemaVersion","kind","taskId","repository","baseRevision","scope","impactRef","selector",
-            "budgetMs","guarantees","candidates"))
+            "budgetMs","guarantees","candidates",*destination))
     if type(v["schemaVersion"]) is not int or v["schemaVersion"]!=1 or v["kind"]!="verification-plan-input":
         raise ValueError("invalid plan input")
     for k in ("taskId","repository","impactRef"):
@@ -104,7 +107,8 @@ def compile_plan(v, *, preferred=()):
             uncovered-=set(c["covers"])
     # Reuse preferences are supplied only by replan after matching original
     # observations, unchanged check definitions and covered guarantees.
-    for cid in sorted(set(preferred) & set(candidates)):
+    preferred = set(preferred) & set(candidates)
+    for cid in sorted(preferred):
         if uncovered.intersection(candidates[cid]["covers"]):
             selected.add(cid)
             uncovered -= set(candidates[cid]["covers"])
@@ -120,6 +124,17 @@ def compile_plan(v, *, preferred=()):
         c=min(options,key=rank)
         selected.add(c["id"])
         uncovered-=set(c["covers"])
+    # A later, broader invocation may subsume an earlier greedy choice.
+    # Remove one at a time so overlapping alternatives never leave a gap.
+    optional = [candidates[k] for k in selected - preferred
+                if not (candidates[k]["mandatory"] or candidates[k]["independent"])]
+    def discard_order(c):
+        return (c["costMs"] is None, c["costMs"] or 0, c["id"])
+    for c in sorted(optional, key=discard_order, reverse=True):
+        covered = {g for k in selected if k != c["id"] and candidates[k]["stage"] == c["stage"]
+                   for g in candidates[k]["covers"]}
+        if set(c["covers"]) <= covered:
+            selected.remove(c["id"])
     ordered=sorted((candidates[x] for x in selected),key=lambda c: (("worker","supervisor","integration").index(c["stage"]),c["costMs"] is None,c["costMs"] or 0,c["id"]))
     blocking=[]
     if v["scope"]=="unknown" or v["selector"]=="unverified" or (v["scope"]=="global" and not any(c.get("globalGate") for c in ordered)):
@@ -128,7 +143,7 @@ def compile_plan(v, *, preferred=()):
         blocking.append("UNCOVERED_GUARANTEES")
     costs=[c["costMs"] for c in ordered if c["stage"]!="integration"]
     known=sum(x for x in costs if x is not None)
-    return {"schemaVersion":1,"kind":"verification-plan","taskId":v["taskId"],"repository":v["repository"],
+    return {**destination,"schemaVersion":1,"kind":"verification-plan","taskId":v["taskId"],"repository":v["repository"],
             "baseRevision":v["baseRevision"],"inputDigest":digest(v),"scope":v["scope"],
             "status":"NEEDS_REFINEMENT" if blocking else "PLANNED","blocking":blocking,
             "guarantees":list(guarantees.values()),"checks":ordered,
@@ -211,6 +226,7 @@ def replan(payload):
             failures.append({"id": cid, "outcome": r["outcome"], "runnerRef": r["runnerRef"]})
         old_check = old_checks[cid]
         if (assessment["checks"][cid] == "REUSABLE_CANDIDATE"
+                and old.get("destination") == draft.get("destination")
                 and new_candidates.get(cid) == old_check
                 and all(old_guarantees[g] == new_guarantees.get(g) for g in old_check["covers"])
                 and (r["treeDigest"] == obs["treeDigest"]
