@@ -103,6 +103,25 @@ class RuntimeMeterTests(unittest.TestCase):
         self.assertEqual(observations["evidence"]["value"]["state"], "insufficient")
         self.assertNotIn("decision", result)
 
+    def test_optional_tool_bytes_are_partial_and_independent_of_tokens(self):
+        baseline = project(meter())
+        self.assertNotIn("toolOutputBytes", baseline["observations"])
+        for count in (0, len("áé".encode("utf-8"))):
+            result = project(meter(observations={"toolOutputBytes": source(count, "host:tools")}))
+            self.assertEqual(result["observations"].pop("toolOutputBytes"),
+                             {**source(count, "host:tools"), "ageMs": 500, "unit": "bytes",
+                              "basis": "observed-utf8", "coverage": "partial"})
+            self.assertEqual(result, baseline)
+        unknown = project(meter(observations={"toolOutputBytes": source(None)}))
+        self.assertIsNone(unknown["observations"]["toolOutputBytes"]["value"])
+
+    def test_invalid_tool_bytes(self):
+        for record in (source(True), source(-1), source(0.5), {"value": 2},
+                       source(2, basis="tokens"), source(2, basis="complete"),
+                       source(2, coverage="complete"), source(2, at=1501)):
+            with self.subTest(record=record), self.assertRaises(ValueError):
+                project(meter(observations={"toolOutputBytes": record}))
+
     def test_rejects_misattributed_malformed_or_future_observations(self):
         bad = [source(True), source(-1), source(5, at=1501), {"value": 5},
                source(5, ref=""), source(5, at=True)]

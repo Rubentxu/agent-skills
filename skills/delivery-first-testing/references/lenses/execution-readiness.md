@@ -15,4 +15,4 @@ Antes de lanzar trabajo caro, observar el recorrido elegido, no ejecutar una seg
 
 ## Probes ejecutables mínimos
 
-Usar execution_preflight.py y la [slice local](local-execution.md) para detectar ejecutables, archivos, variables presentes, disco y endpoints TCP explícitos antes de ejecutar. El inventario debe cubrir dependencias reales; estas sondas no prueban credenciales ni compatibilidad de versiones por sí solas. Un opcional ausente no bloquea garantías suficientes. Conservar evidencia y no volver a hacer un preflight caro por cambio de agente si sigue vigente.
+Usar execution_preflight.py y la [slice local](local-execution.md) para detectar ejecutables, archivos, variables presentes, disco y endpoints TCP explícitos antes de ejecutar. Estas sondas no prueban credenciales ni compatibilidad. Ante dudas, contrasta pronto el subcomando real (`--help`) y los archivos del checkout con la ruta elegida. Si falta un módulo del producto, una prueba focal aislada solo acredita su ámbito. Un opcional ausente no bloquea garantías suficientes.
