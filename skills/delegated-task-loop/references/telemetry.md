@@ -54,6 +54,14 @@ evidencia `{state: sufficient|insufficient|unknown, ref}`. Los estados conocidos
 que afirman trabajo/evidencia requieren referencia primaria. No son veredictos de
 aceptación y no sustituyen el inventario de recursos.
 
+Si el host ya mide la salida textual acumulada de herramientas en UTF-8, puede
+añadir a `observations` por ejemplo
+`"toolOutputBytes":{"value":420,"sourceRef":"host:tools","observedAtEpochMs":1000}`.
+Para enteros no negativos devuelve `unit=bytes`, `basis=observed-utf8` (única base
+admitida) y `coverage=partial`. Solo cuenta lo observado, incluso si hubo recortes.
+No sumar checkpoints acumulados ni usarlo como umbral. Sin dato, omitir la clave
+conserva la salida anterior.
+
 La entrada es una proyección efímera del host. Solo el adaptador confiado atribuye
 archivo/intento, unidad y semántica de contadores; JSON estructuralmente válido no
 demuestra esa atribución. No introducir tokens de contexto calculados a partir de

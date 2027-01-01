@@ -10,7 +10,8 @@ from evaluate_runs import number, string
 
 MAX_BYTES = 1048576
 UNITS = {"contextTokens": "tokens", "contextWindowTokens": "tokens", "wallElapsedMs": "ms",
-         "budgetRemainingMs": "ms", "costUsd": "USD", "operation": "state", "evidence": "state"}
+         "budgetRemainingMs": "ms", "costUsd": "USD", "operation": "state", "evidence": "state",
+         "toolOutputBytes": "bytes"}
 USAGE_FIELDS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
 
@@ -104,6 +105,11 @@ def run_projection(record, now):
 def observation(name, record, now):
     out = {**provenance(record, now), "value": None, "unit": UNITS[name]}
     value = record.get("value") if record is not None else None
+    if name == "toolOutputBytes":
+        if out.get("basis", "observed-utf8") != "observed-utf8":
+            raise ValueError("expected observed UTF-8 bytes")
+        if value is not None:
+            out.update(basis="observed-utf8", coverage="partial")
     if value is None:
         return out
     if name in ("operation", "evidence"):
@@ -138,7 +144,8 @@ def project(value):
     return {"schemaVersion": 1, "kind": "runtime-meter", "nowEpochMs": now,
             "worker": worker_projection(value.get("workerMetrics"), now),
             "run": run_projection(value.get("roleCost"), now),
-            "observations": {name: observation(name, observations.get(name), now) for name in UNITS},
+            "observations": {name: observation(name, observations.get(name), now) for name in UNITS
+                             if name != "toolOutputBytes" or name in observations},
             "authorized": False, "runtimeVerified": False}
 
 
