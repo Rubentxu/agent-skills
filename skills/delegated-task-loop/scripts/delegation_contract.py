@@ -242,7 +242,9 @@ def delivery_target(e):
     checks = {c["id"] for c in e["verificationPlan"]["supervisorChecks"]}
     seen = set()
     for step in steps:
-        obj(step, ("id", "statement", "checkId"))
+        obj(step, ("id", "statement", "checkId"), ("surface",))
+        if "surface" in step:
+            text(step["surface"], "required surface")
         sid = text(step["id"], "journey step")
         text(step["statement"], "consumer observable", 4096)
         if sid in seen or step["checkId"] not in checks:
@@ -257,7 +259,7 @@ def assess_acceptance(e, r, observation):
         raise ValueError("delivery target required for acceptance; legacy briefs need revalidation")
     header(observation, "acceptance-observation",
            ("briefRevision", "briefDigest", "resultDigest", "taskDigest",
-            "reviewerRef", "targetRef", "targetEvidence", "criteria", "journey"), ("integration",), version=2)
+            "reviewerRef", "targetRef", "targetEvidence", "criteria", "journey"), ("integration", "globalVerdict"), version=2)
     match(observation, e)
     if observation["resultDigest"] != digest(r) or observation["taskDigest"] != e["taskDigest"]:
         raise ValueError("stale worker result or task")
@@ -278,8 +280,22 @@ def assess_acceptance(e, r, observation):
         if rev is None or rev["headSha"] != integration["candidateCommit"]:
             raise ValueError("candidate differs from worker result")
     outcomes = []
-    def check(row):
-        obj(row, ("status", "evidenceRefs"))
+    # A test runner can exit successfully with an unverified product.
+    if "globalVerdict" in observation:
+        verdict = observation["globalVerdict"]
+        if verdict in ("FAIL", "BLOCKED"):
+            outcomes.append(verdict)
+        elif verdict in ("NOT_VERIFIED", "NOT_RUN", "PARTIAL"):
+            outcomes.append("NOT_RUN")
+        elif verdict not in ("PASS", "PASS_VERIFIED"):
+            raise ValueError("invalid global verdict")
+
+    def check(row, surface=None):
+        obj(row, ("status", "evidenceRefs"), ("surface", "revision"))
+        if "revision" in row and (not integration or row["revision"] != integration["targetCommit"]):
+            raise ValueError("stale observation revision")
+        if "surface" in row:
+            text(row["surface"], "observed surface")
         state = row["status"]
         if state not in ("PASS", "FAIL", "BLOCKED", "NOT_RUN"):
             raise ValueError("invalid observation status")
@@ -287,14 +303,18 @@ def assess_acceptance(e, r, observation):
         if state != "NOT_RUN" and not evidence:
             raise ValueError("observation needs primary evidence")
         outcomes.append(state)
+        if surface and row.get("surface") != surface:
+            outcomes.append("NOT_RUN")
+
+    surfaces = {s["id"]: s.get("surface") for s in target["consumerJourney"]}
     check(observation["targetEvidence"])
     for field, ids in (("criteria", {c["id"] for c in e["criteria"]}),
                        ("journey", {s["id"] for s in target["consumerJourney"]})):
         entries = observation[field]
         if not isinstance(entries, dict) or set(entries) != ids:
             raise ValueError("incomplete or unknown " + field + " evidence")
-        for row in entries.values():
-            check(row)
+        for key, row in entries.items():
+            check(row, surfaces.get(key) if field == "journey" else None)
     status = next((s for s in ("FAIL", "BLOCKED", "NOT_RUN") if s in outcomes), "CANDIDATE_READY")
     if r["outcome"] != "READY_FOR_REVIEW" and status == "CANDIDATE_READY":
         status = "NOT_RUN"
@@ -320,7 +340,7 @@ def project_acceptance(e, r, checks):
     target = e["deliveryTarget"]
     header(checks, "acceptance-check-observations",
            ("briefRevision", "briefDigest", "resultDigest", "reviewerRef", "targetEvidence",
-            "checkResults", "integration"), version=2)
+            "checkResults", "integration"), ("globalVerdict", "targetRef"), version=2)
     match(checks,e)
     if checks["resultDigest"] != digest(r):
         raise ValueError("check receipts for another result")
@@ -335,13 +355,15 @@ def project_acceptance(e, r, checks):
         raise ValueError("multi-repository target pins require explicit observations")
     actual={}
     for entry in items(checks["checkResults"],"check observations",64):
-        obj(entry,("id","repository","revision","status","evidenceRefs"))
+        obj(entry,("id","repository","revision","status","evidenceRefs"), ("surface",))
         cid=entry["id"]
         if cid in actual or cid not in planned or entry["repository"] != planned[cid]["repository"]:
             raise ValueError("duplicate or unrelated check observation")
         if entry["revision"] != binding["targetCommit"]:
             raise ValueError("stale check observation")
         actual[cid]={"status":entry["status"],"evidenceRefs":entry["evidenceRefs"]}
+        if "surface" in entry:
+            actual[cid]["surface"] = text(entry["surface"], "observed surface")
     def aggregate(ids):
         rows=[actual.get(cid,{"status":"NOT_RUN","evidenceRefs":[]}) for cid in ids]
         if not rows:
@@ -357,9 +379,12 @@ def project_acceptance(e, r, checks):
     observation={k:e[k] for k in ("schemaVersion",*IDENTITY)}
     observation.update(kind="acceptance-observation",briefRevision=e["briefRevision"],briefDigest=digest(e),
         taskDigest=e["taskDigest"],resultDigest=digest(r),reviewerRef=checks["reviewerRef"],
-        targetRef=target["targetRef"],targetEvidence=checks["targetEvidence"],integration=binding,
+        targetRef=checks.get("targetRef", target["targetRef"]),targetEvidence=checks["targetEvidence"],integration=binding,
         criteria={c["id"]:aggregate([cid for cid,p in planned.items() if c["id"] in p["covers"]]) for c in e["criteria"]},
-        journey={s["id"]:aggregate([s["checkId"]]) for s in target["consumerJourney"]})
+        journey={s["id"]:actual.get(s["checkId"], {"status":"NOT_RUN","evidenceRefs":[]})
+                 for s in target["consumerJourney"]})
+    if "globalVerdict" in checks:
+        observation["globalVerdict"] = checks["globalVerdict"]
     return assess_acceptance(e,r,observation)
 
 

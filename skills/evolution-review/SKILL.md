@@ -10,8 +10,9 @@ Trabaja en lectura salvo autorización de cambio. Elige el caso de mayor riesgo.
 ## Reconstruir antes de juzgar
 
 1. Fija revisión, artefacto, alcance y fuentes originales. Recupera el paquete, especificación y referencia acordada, incluidos instrumentos auxiliares. Distingue la versión anterior, el objetivo y la base de regresión aprobada. Señala contradicciones en la propuesta del propio auditor. No deduzcas intención de un test ni de Done.
-2. Por capacidad clasifica conservar, evolucionar, sustituir, deprecar, retirar u observar. Registra sucesor y autoridad para excepciones. Traza requisito → código alcanzable → interacción → efecto persistido → comprobación → evidencia. Identifica dependencias de entorno y supuestos históricos. Usa CogniCode o Guard si están disponibles y contrasta sus resultados con la fuente.
-3. Reproduce el flujo real. En GUI mide condiciones efectivas tras inicializar, regiones completas, foco, interacción y resultado tras recargar. Cuando proceda contrasta el estado del dominio por los canales agénticos. Si falta el ejecutable, limita tu juicio a las fuentes y evidencias reproducibles.
+2. Si se importó o cambió el plan, contrasta los criterios aprobados con las obligaciones efectivas antes de delegar. Para contratos ya estructurados usa [scripts/check_review.py](scripts/check_review.py) con `--compare-scope propuesta.json vigente.json` si ahorra trabajo. Confirma los posibles cambios de ID y alcance en origen.
+3. Por capacidad clasifica conservar, evolucionar, sustituir, deprecar, retirar u observar. Registra sucesor y autoridad para excepciones. Traza requisito → código alcanzable → interacción → efecto persistido → comprobación → evidencia. Identifica dependencias de entorno y supuestos históricos. Usa CogniCode o Guard si están disponibles y contrasta sus resultados con la fuente.
+4. Reproduce el flujo real. En GUI mide condiciones efectivas tras inicializar, regiones completas, foco, interacción y resultado tras recargar. Cuando proceda contrasta el estado del dominio por los canales agénticos. Si falta el ejecutable, limita tu juicio a las fuentes y evidencias reproducibles.
 
 ## Intentar refutar
 

@@ -22,3 +22,9 @@ python3 -m unittest discover -s tests
 Un código distinto de cero bloquea la recomendación de cierre. Cero confirma coherencia estructural. Comprueba además identidad independiente, contenido de las trazas y correspondencia con los requisitos. El script confía en el contrato y el ID suministrados, no autentica firmas, acciones ni juicios. No escribe en Backlog.md. Si se usa otra herramienta conserva las mismas comprobaciones. Ninguna prioridad del tablero sustituye la aceptación.
 
 Para preparar un paquete incluye intención y exclusiones, contratos que cambian, referencias con huellas, escenarios reproducibles y matriz requisito → tarea → prueba → evidencia. Antes de entregar intenta satisfacer literalmente cada tarea con una solución equivocada. Si es posible, precisa el criterio y registra el contraejemplo.
+
+## Comparación opcional tras importar o replanificar
+
+Si ya tienes ambos contratos en el formato `required` y `expected` anterior, usa `python3 scripts/check_review.py --compare-scope propuesta.json vigente.json`. Obtén las obligaciones vigentes del tablero efectivo, incluso las ya cerradas. Para pocas filas compara directamente las fuentes.
+
+El diagnóstico emite JSON por ID original. `MATCH` conserva identificador y texto salvo espacios. `CHANGED` cambia el texto y `MISSING` no encuentra el criterio. Cada `MATCH` reserva su destino. Entre los restantes, `RENUMBERED` propone una correspondencia textual uno a uno. Si varios originales compiten por un candidato o hay varios candidatos, indica `AMBIGUOUS`. Comprueba canal, efecto y autoridad antes de reconocer una sustitución o denunciar una omisión. Las altas ajenas se ignoran. En este modo cero significa comparación realizada incluso con diferencias, y 2 indica entrada inválida. El diagnóstico no acepta tareas ni modifica contratos.

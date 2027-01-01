@@ -11,9 +11,9 @@ Entregar capacidades consumibles con evidencia suficiente y coste controlado. El
 
 - Identificar capacidad, AC/DoD, revisión/artefacto, destino y garantías indispensables. Inspeccionar wrappers reales; no inventar comandos ni otro CI. Una garantía describe comportamiento; un test es un instrumento.
 - Reutilizar la autorización vigente del usuario y del objetivo, incluidos perfil, presupuesto y publicación cuando estén cubiertos. Si falta una decisión material, presentar opciones concretas. No pedir permiso por cada check ni convertir perfiles en formularios.
-- Adoptar operaciones compatibles y evidencia primaria vigente antes de ejecutar. Un cambio de agente no invalida por sí solo un resultado. Replanificar por impacto descubierto, no por ceremonia.
+- Adoptar operaciones compatibles y evidencia primaria vigente incluso al cambiar de agente. Antes de suites costosas, priorizar y reutilizar la acción mínima que pueda refutar la entrega en destino.
 - Conservar garantías de seguridad, integridad, privacidad, aislamiento, persistencia, recuperación y concurrencia. Reducir pruebas solo con protección equivalente demostrada; preservar oráculos independientes y obligaciones del proyecto.
-- Distinguir `PASS`, `FAIL`, `BLOCKED`, `NOT_RUN` y evidencia obsoleta. Cero casos, caché sin procedencia, `SKIP`, timeout o salida cero que oculta fallos nunca acreditan aceptación. Clasificar un rojo antes de repetir o cambiar contratos.
+- Distinguir `PASS`, `FAIL`, `BLOCKED`, `NOT_RUN` y evidencia obsoleta. Contrastar salida, veredicto global y casos obligatorios del mismo alcance. Un exit 0 con `NOT_VERIFIED` deja la aceptación pendiente. Cero casos, caché sin procedencia, `SKIP` o timeout tampoco acreditan el caso. Clasificar antes de repetir.
 
 Si cambia un criterio o una gate impide evolucionar, aplica `evolution-review`. Exige que el instrumento rechace una mutación y admita una mejora compatible. Invalida evidencia si cambia el contrato, artefacto pertinente o instrumento. Separa el diagnóstico de la aceptación.
 

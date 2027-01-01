@@ -28,7 +28,7 @@ Aplicar [aislamiento](references/isolation.md): no transferir historial, razonam
 | Reconciliar hallazgos y discrepancias | [Resolución](references/resolution.md) |
 | Evaluar delegación real | [Pilotos](references/pilots.md) |
 
-Un encargo puede contener una sola pregunta decisiva. El revisor elige su estrategia de contraste y recupera solo fuentes pertinentes. Aportar ejemplos o una receta si necesita orientación adicional, conservando la misma rúbrica y garantías. No ejecutar todas las dimensiones por costumbre.
+Una pregunta puede bastar. Dar al verificador objetivo, criterios originales y candidato. Recoger su observación del destino antes de contrastarla con las conclusiones del autor. Si un cierre contradice un criterio abierto, citar ambos y conservar la discrepancia.
 
 ## Cierre
 
