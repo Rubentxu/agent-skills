@@ -1,0 +1,14 @@
+# ¿Cómo validar efectos, evolución y cierre externo?
+
+Ejecuta los comandos desde la raíz de la skill salvo indicación distinta.
+
+## Contrato común
+
+- Usar el Backlog del Home Repo observado como autoridad del ecosistema; distinguir su raíz del checkout de producto. No crear otro tablero, copiar conocimiento privado al producto ni modificar Markdown/frontmatter gestionado directamente. Si falta ubicación, consultar [descubrimiento](lenses/discovery.md) y [configuración](configuration.md).
+- Respetar autorización vigente, alcance y políticas del proyecto. Antes de una operación con efectos, comprobar su configuración relevante: autoCommit, remoteOperations, bypassGitHooks y onStatusChange. Lecturas, etiquetas, digests y recomendaciones no conceden permisos. No instalar, inicializar, cambiar configuración ni borrar tareas automáticamente.
+- Para escritores concurrentes, exigir claim confirmado sobre autoridad común, ámbitos compatibles y generación/fencing. isReady no significa libre. Un timeout no confirma parada ni libera recursos en cuarentena. Aplicar [coordinación](lenses/multi-agent-coordination.md) y [publicación](harness-interop.md) antes de afectar recursos compartidos.
+- Al preparar un evolutivo o ZIP activa `evolution-review` si está disponible. Fija por AC intención, referencia versionada, efecto observable, contraejemplo y contrato que cambia. Tras importar, contrasta propuesta y tablero efectivo antes de delegar (`--compare-scope` opcional). Resuelve discrepancias de alcance en origen. Para revisión formal ejecuta el comprobador de esa skill o verifica cobertura, controles y huellas equivalentes.
+- Antes de Done, también mediante un cierre externo, contrasta la matriz y los AC/DoD originales con evidencia primaria vigente del destino. Si ya hay `delivery-assessment`, úsalo como `deliveryAssessment` en la transición de [board_crud.py](../scripts/board_crud.py) o comprueba manualmente tarea, contrato, destino y veredicto. Los recibos de integración no prueban uso. Un criterio obligatorio abierto, NOT_RUN o contradicho conserva candidato y pendientes sin cerrar. Si ya se cerró, recomienda reabrir con historial. Solo actúa con autoridad.
+- Registrar cambios materiales y referencias en la tarea. WIP es orientación, nunca autorización; evitar gates administrativos, documentos de seguimiento paralelos y tareas por cada observación. Documentación técnica útil sí es producto. Archivar es distinto de cerrar; nunca archivar ni borrar por rutina.
+
+Al definir una tarea, escribe el AC como situación, acción del consumidor y efecto observable. Incluye la restricción que podría romperse. Sitúa en DoD la forma de comprobarlo y el destino exigido cuando corresponda. Separa límites de ejecución del éxito. Si cambia un requisito, conserva los demás y revisa solo las evidencias afectadas. Reutiliza los campos existentes.

@@ -4,6 +4,22 @@ Colección modular de **skills para agentes de IA**, mantenidas por separado e i
 
 > Cada skill es autocontenida: sus instrucciones, referencias, ejemplos, scripts y pruebas viven en `skills/<nombre>/`. Ninguna depende de archivos de otra skill.
 
+## Navegar por preguntas
+
+Lee la entrada de la skill activa. Aplica sus restricciones y elige la pregunta que corresponde al dato que falta. Si la evidencia ya permite actuar, continúa. Tras cada resultado revisa qué queda pendiente. Los enlaces orientan la lectura. Los permisos, el estado observado y las capacidades anunciadas por el producto determinan las acciones posibles.
+
+En una copia del catálogo puedes filtrar los enlaces sin cargar el contenido de las guías en la conversación.
+
+```sh
+python3 scripts/skill_routes.py technical-task-design --query tipos
+python3 scripts/skill_routes.py technical-task-design --seen references/code.md --limit 2
+python3 scripts/skill_routes.py nextdraw-authoring --query diagrama
+```
+
+El selector opcional devuelve hasta tres enlaces locales por defecto. Busca palabras completas en títulos y rutas, sin distinguir acentos. Con consulta también examina los índices `when-*.md` enlazados en la entrada. Si devuelve una lista vacía, reformula la consulta o usa el selector específico de la skill. No ejecuta operaciones ni mantiene estado. La instalación individual funciona sin este script.
+
+Para mantener el catálogo, conserva en la entrada el caso habitual, las restricciones críticas y el criterio de salida. Enlaza directamente las decisiones frecuentes y separa los casos especiales por pregunta. Prueba tanto el acierto como el rechazo de una ruta y mide el texto acumulado para resolverla. [Medición por skill y límites](docs/skill-navigation-study.md).
+
 ## Catálogo
 
 | Skill | Propósito | Estado |
