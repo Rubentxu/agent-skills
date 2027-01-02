@@ -15,6 +15,8 @@ Después de cada hito, identifica la primera obligación sin demostrar. Si queda
 
 Consume las decisiones de la tarea según su autoridad. Contrasta las anclas y reutiliza su ejemplo y pruebas. Si el código refuta una recomendación, elige una alternativa compatible y explica la evidencia. No cambies unilateralmente contratos vinculantes ni referencias de aceptación.
 
+En una extracción, comprueba los consumidores y el dueño acordado antes de trasladar símbolos compartidos. Separa caracterización de corrección. Si una nueva prueba falla en la base, identifica el cambio de comportamiento, su alcance autorizado y su evidencia. No lo presentes como equivalencia.
+
 ## Bucle adaptable
 
 - **Comprender:** consume el handoff y AC/DoD existentes, instrucciones aplicables y evidencia vigente. Localiza código, responsables, contratos, consumidores y comportamiento que importa. Reutiliza antes de crear; investiga dudas materiales. No confundir intención con implementación.

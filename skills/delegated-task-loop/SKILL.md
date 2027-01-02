@@ -9,6 +9,8 @@ El supervisor conserva objetivo, dependencias, reservas y aceptación. Cada work
 
 Antes del reparto usa technical-task-design cuando necesites resolver decisiones materiales. Transmite contrato, anclajes, ejemplo, contraejemplo y referencias relevantes mediante el handoff vigente. Evita volcar anexos comunes. El worker conserva libertad dentro de las decisiones vinculantes.
 
+Antes de repartir extracciones hermanas contrasta símbolos movidos y escritos, no solo nombres de tareas. Si dos agentes podrían mover la misma regla, fija un único propietario y orden de integración antes de editar. Reserva la unión y prueba el consumidor conjunto aunque cada candidato haya pasado por separado.
+
 ## Preparar
 
 Lee AGENTS.md y descubre capacidades y skills en el host. Backlog.md rige el trabajo, software-knowledge aporta contexto y delivery-first-testing orienta la verificación. Fija permisos, destino y presupuesto. Declara ausencias. Sin delegación nativa fresca devuelve NOT_RUN. Nunca lances otra instancia del agente.

@@ -9,4 +9,6 @@
 
 Para programación resuelve las decisiones materiales durante el refinamiento aunque el campo plan sea opcional. Aporta anclas verificadas o creaciones explícitas, contrato tipado, propietario de la regla, ejemplo y prueba que descarte una implementación falsa. En UI adjunta estados y recursos versionados. Distingue restricciones de recomendaciones y explica cuándo revisarlas.
 
+Al actualizar conserva el ID y los criterios ya demostrados. Contrasta notas recientes y prueba original. Adjunta únicamente decisiones pendientes, ejemplo de borde y evidencia a obtener. Si dos extracciones comparten fachada, acuerda el propietario por símbolo. No conviertas un conflicto de edición en dependencia de producto.
+
 **Salida:** resultado, AC concisos, primer incremento y dependencias auténticas.
