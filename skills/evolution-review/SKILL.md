@@ -14,6 +14,8 @@ Trabaja en lectura salvo autorización de cambio. Elige el caso de mayor riesgo.
 3. Por capacidad clasifica conservar, evolucionar, sustituir, deprecar, retirar u observar. Registra sucesor y autoridad para excepciones. Traza requisito → código alcanzable → interacción → efecto persistido → comprobación → evidencia. Identifica dependencias de entorno y supuestos históricos. Usa CogniCode o Guard si están disponibles y contrasta sus resultados con la fuente.
 4. Reproduce el flujo real. En GUI mide condiciones efectivas tras inicializar, regiones completas, foco, interacción y resultado tras recargar. Cuando proceda contrasta el estado del dominio por los canales agénticos. Si falta el ejecutable, limita tu juicio a las fuentes y evidencias reproducibles.
 
+Al revisar propuestas para agentes limitados intenta implementar mentalmente cada tarea desde sus enlaces. Identifica dos interpretaciones incompatibles que pasarían los AC, si existen, y concreta el caso que las distingue. Conserva la versión de referencia previa y permite mejoras que mantienen el resultado.
+
 ## Intentar refutar
 
 - Reconstruye prerrequisitos desde un checkout limpio sin configuración personal. Sigue cada dependencia hasta el resultado si falta. En transiciones de estado exige demostrar la salida del origen y el cumplimiento positivo del destino. Ensaya un tercer estado erróneo que también abandone el origen.

@@ -7,6 +7,8 @@ description: "Gestiona tareas, decisiones y entregas con Backlog.md: captura, pr
 
 Entregar incrementos útiles mediante la CLI/MCP oficial de Backlog.md. El tablero conserva tareas, decisiones, prioridades y evidencia; el agente elige cómo resolver el trabajo dentro del alcance autorizado. Esta skill aporta navegación y contratos, no otro gestor ni scheduler persistente.
 
+Para diseñar tareas técnicas antes de escribir, usa technical-task-design si está disponible. Si el destino es otro gestor, conserva el diseño y emplea sus capacidades autorizadas. Las instrucciones específicas de Backlog.md que siguen solo aplican cuando ese es el proveedor.
+
 ## Contrato común
 
 - Usar el Backlog del Home Repo observado como autoridad del ecosistema; distinguir su raíz del checkout de producto. No crear otro tablero, copiar conocimiento privado al producto ni modificar Markdown/frontmatter gestionado directamente. Si falta ubicación, consultar [descubrimiento](references/lenses/discovery.md) y [configuración](references/configuration.md).
@@ -15,6 +17,8 @@ Entregar incrementos útiles mediante la CLI/MCP oficial de Backlog.md. El table
 - Al preparar un evolutivo o ZIP activa `evolution-review` si está disponible. Fija por AC intención, referencia versionada, efecto observable, contraejemplo y contrato que cambia. Tras importar, contrasta propuesta y tablero efectivo antes de delegar (`--compare-scope` opcional). Resuelve discrepancias de alcance en origen. Para revisión formal ejecuta el comprobador de esa skill o verifica cobertura, controles y huellas equivalentes.
 - Antes de Done, también mediante un cierre externo, contrasta la matriz y los AC/DoD originales con evidencia primaria vigente del destino. Si ya hay `delivery-assessment`, úsalo como `deliveryAssessment` en la transición de [board_crud.py](scripts/board_crud.py) o comprueba manualmente tarea, contrato, destino y veredicto. Los recibos de integración no prueban uso. Un criterio obligatorio abierto, NOT_RUN o contradicho conserva candidato y pendientes sin cerrar. Si ya se cerró, recomienda reabrir con historial. Solo actúa con autoridad.
 - Registrar cambios materiales y referencias en la tarea. WIP es orientación, nunca autorización; evitar gates administrativos, documentos de seguimiento paralelos y tareas por cada observación. Documentación técnica útil sí es producto. Archivar es distinto de cerrar; nunca archivar ni borrar por rutina.
+
+Al definir una tarea, escribe el AC como situación, acción del consumidor y efecto observable. Incluye la restricción que podría romperse. Sitúa en DoD la forma de comprobarlo y el destino exigido cuando corresponda. Separa límites de ejecución del éxito. Si cambia un requisito, conserva los demás y revisa solo las evidencias afectadas. Reutiliza los campos existentes.
 
 ## Elegir el siguiente paso
 

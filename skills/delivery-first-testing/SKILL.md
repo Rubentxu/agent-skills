@@ -31,6 +31,8 @@ Elegir la comprobación más pequeña que pueda refutar la entrega en el destino
 
 Consultar el [catálogo](references/lens-registry.json) y la [navegación](references/navigation.md) bajo demanda. Elegir solo lentes `ready`.
 
+En el resultado existente enlaza cada garantía con lo esperado, lo observado, el candidato, la superficie y la fuente primaria. Si el runner devuelve 0, comprueba selección, casos ejecutados, omisiones y veredicto del producto. Un filtro vacío no demuestra el comportamiento. Si cambian entradas relevantes, revalida solo lo afectado. Expón al evaluador un resumen saneado de lo observado sin volcar logs.
+
 ## Presupuesto y cierre
 
 V0–V4 orientan la profundidad. Reservar tiempo de entrega dentro del reloj total. Una espera agotada no cancela el comando. Recuperar el handle, cancelar solo operaciones propias cancelables y reconciliar efectos antes de liberar reservas. Si faltan solo opcionales, continuar al destino autorizado. Si falta una garantía indispensable, conservar el candidato y resolverla o plantear una alternativa autorizada. Pedir solo decisiones materiales.

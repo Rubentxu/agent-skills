@@ -35,6 +35,10 @@ Información de ronda observada:
 
 Una ronda pendiente orienta la selección si no hay encargo fijado. No autoriza gates fuera del presupuesto ni modifica la tarea de un relevo.
 
+Tras cada hito, comprueba qué AC/DoD asignado sigue sin demostrar y ejecuta la siguiente acción viable dentro del presupuesto. Si falla, usa el dato observado para cambiar de hipótesis. Si interviene el usuario, conserva las obligaciones compatibles y respeta su petición de pausa o parada. Al informar, distingue qué esperabas, qué observaste y qué sigue sin verificar.
+
+Recupera de la tarea los anclajes, decisiones, ejemplos y recursos para el recorrido asignado. Conserva restricciones vinculantes. Si una recomendación ha quedado obsoleta explica la alternativa con evidencia en el resultado existente.
+
 ## Entrega y salida
 
 Contrasta AC/DoD originales con evidencia vigente y el destino autorizado. Para producto, comprueba el recorrido del consumidor exigido. Publicación, PR, merge y limpieza obedecen a políticas y autorización efectivas. No declares Done por un fixture o cambio de estado; no fabriques la observación externa de aceptación del supervisor.

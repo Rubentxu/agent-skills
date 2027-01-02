@@ -7,4 +7,6 @@
 5. Dependencias solo si el entregable de otra tarea se necesita para implementar/verificar la actual; no encadenar por orden, review o gate.
 6. Investigar incertidumbres técnicas solo lo suficiente para avanzar o crear un spike con resultado verificable. Si se repiten dos intentos sin nueva evidencia, activar [flow-recovery](flow-recovery.md): resolver, cambiar el corte, repriorizar o escalar en vez de extender indefinidamente el plan.
 
+Para programación resuelve las decisiones materiales durante el refinamiento aunque el campo plan sea opcional. Aporta anclas verificadas o creaciones explícitas, contrato tipado, propietario de la regla, ejemplo y prueba que descarte una implementación falsa. En UI adjunta estados y recursos versionados. Distingue restricciones de recomendaciones y explica cuándo revisarlas.
+
 **Salida:** resultado, AC concisos, primer incremento y dependencias auténticas.

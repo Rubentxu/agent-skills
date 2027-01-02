@@ -1,0 +1,33 @@
+{
+  "title":"Crear una tarea con plan técnico en una única llamada MCP",
+  "outcome":"Propuesta para Rubentxu/hodei-boards. Un cliente descubre el parámetro opcional, crea la tarea y recupera el plan sin una segunda mutación.",
+  "scope":"Solo MCP task_create. Conservar clientes, configuración y formato existentes. Sin cambios en web, CLI, permisos ni ciclo de vida. Revalidar los blobs y buscar trabajo equivalente antes de asignar.",
+  "anchors":[
+    "crates/hodei-boards/src/mcp/schemas.rs · task_create_schema · blob f1b647de436c46947d038904f145f96469b4d682 · additionalProperties false y sin plan",
+    "crates/hodei-boards/src/mcp/tools.rs · task_create · blob 92a04d8fb75228364fb9d9da2d978efe08cdce72 · implementation_plan queda en None",
+    "crates/hodei-boards-backlog/src/mutate.rs · CreateTaskInput y create_task_with_intent · blob 3c9e812e9d6f39c5172cc1b77109b57653a4419e · ya incluye el plan en la huella",
+    "crates/hodei-boards-backlog/tests/create_intent_journey.rs · simultaneous_same_intent_returns_same_task_once · blob 7f16d9787a2019d54252fac876be261ae25c52b2 · referencia de repetición"
+  ],
+  "required":["Preservar la semántica documentada de intentKey y el alta sin plan. Una repetición válida conserva el ID. Un cuerpo diferente con la misma clave debe fallar sin mutar el original."],
+  "design":[
+    "Propuesta de API para aprobar antes de publicar. Usar implementationPlan opcional, texto multilínea no vacío tras trim, máximo 10000 caracteres Unicode como límite propuesto. Rechazar null y otros tipos antes de mutar. Conservar saltos internos y sangría. Ausencia equivale a None. No aceptar alias adicionales al crear.",
+    "Plan significa pasos previstos. Notas registran ejecución y finalSummary describe resultado. Nunca enviar el plan a estos campos. En Rust reutilizar CreateTaskInput.implementation_plan de tipo Option<String>.",
+    "El adaptador declara y convierte la entrada. El dominio conserva escritura, validación común e idempotencia. Evitar crear y editar después, que introduce dependencia temporal y puede dejar una tarea incompleta. No duplicar el algoritmo de huella en MCP.",
+    "Libre elección de helpers privados. Si el serializador vigente altera un bloque válido, reproducirlo en la capa propietaria y revisar alcance antes de cambiar el formato común."
+  ],
+  "steps":[
+    "En crates/hodei-boards/tests/mcp_stdio.rs o el módulo de integración MCP vigente, añadir un caso que liste herramientas y envíe title=Revisar, implementationPlan=Leer seguido de salto de línea y dos espacios antes de Probar, intentKey=plan-ejemplo-01. Confirmar que falla por falta de soporte.",
+    "Añadir la propiedad opcional a task_create_schema. Comprobar si el validador normaliza espacios y usar el mecanismo existente de preservación. No relajar additionalProperties. Comprobar el rechazo de solo espacios.",
+    "En task_create sustituir None por str_arg(args, \"implementationPlan\") tras validar. Conservar la llamada existente a create_task_with_intent. Verificar en un proyecto temporal con defaults conocidos.",
+    "Ejecutar desde el workspace cargo test -p hodei-boards --test mcp_stdio y cargo test -p hodei-boards-backlog --test create_intent_journey si siguen siendo los targets vigentes. Confirmar ejecución de los casos nuevos, reabrir el proyecto y leer el plan persistido."
+  ],
+  "criteria":[
+    {"id":"AC1","expect":"tools/list anuncia el parámetro opcional y un alta sin él conserva los valores del proyecto.","reject":"Un cliente antiguo requiere ahora enviar cadena vacía.","proof":"Comparar esquema y lectura del alta clásica en el mismo proyecto temporal."},
+    {"id":"AC2","expect":"Al crear con el ejemplo, la relectura tras reiniciar conserva las dos líneas y la sangría del plan.","reject":"El plan se devuelve en el eco pero desaparece tras reiniciar o acaba en notas.","proof":"Inspeccionar la tarea persistida con el lector del dominio y constatar que notas y resumen no reciben el plan."},
+    {"id":"AC3","expect":"Repetir el ejemplo devuelve el mismo ID. Cambiar solo el plan con idéntica clave da conflicto y queda una tarea con el plan inicial.","reject":"Se crea una segunda tarea o se sobrescribe la primera.","proof":"Comparar IDs, número de tareas y contenido antes y después de ambas repeticiones por MCP."},
+    {"id":"AC4","expect":"Solo espacios, null, número y 10001 caracteres fallan sin crear tareas. Un plan de 10000 caracteres es válido.","reject":"Truncado silencioso o escritura antes del rechazo.","proof":"Parametrizar límites con texto Unicode y contrastar el inventario tras cada llamada."}
+  ],
+  "done":["Aportar revisión, selección real de pruebas, observaciones de MCP y relectura en proyecto temporal sin datos privados."],
+  "references":["crates/hodei-boards/src/mcp/schemas.rs","crates/hodei-boards/src/mcp/tools.rs","crates/hodei-boards-backlog/src/mutate.rs","crates/hodei-boards/tests/mcp_stdio.rs"],
+  "questions":["Confirmar nombre y límites de la extensión frente al contrato de compatibilidad vigente. Este diseño es un borrador de producto."]
+}

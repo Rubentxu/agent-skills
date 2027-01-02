@@ -15,6 +15,8 @@ El supervisor exterior configura, lanza, reconcilia y mide; cada sesión decide 
 4. Lanzar una sesión por tarea con deadlines absolutos y watchdog del host. Supervisar hechos materiales; no dedicar agentes a esperar ni importar transcripts al contexto. Medir finalización, continuidad y aceptación por separado.
 5. Registrar resultado y siguiente acción. Liberar únicamente recursos propios cuya terminación y falta de necesidad se hayan confirmado. Preservar el trabajo parcial; detenerse al cumplir el objetivo, agotar presupuesto, encontrar un bloqueo real o recibir una petición de parada.
 
+Reanuda desde la primera obligación pendiente tras comprobar cambios en el encargo, candidato y destino. Conserva pruebas compatibles. Un Goal que desaparece, un límite alcanzado o un turno que acaba no acreditan aceptación. Si se repite el mismo fallo sin información nueva, cambia la hipótesis o la comprobación antes de gastar otro intento.
+
 ## Presupuesto y garantías
 
 Adoptar autorización, perfil y presupuesto vigentes del objetivo. Si `delivery-first-testing` está disponible, usar su plan proporcional y reutilizar evidencia válida. El reloj no se reinicia al cambiar de sesión. Antes de ejecutar un gate, verificar recursos y control de duración; cancelar solo operaciones propias cancelables y conservar reservas hasta terminal confirmado. Cortar comprobaciones opcionales no convierte garantías pendientes en satisfechas.
